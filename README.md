@@ -2,11 +2,11 @@
 
 ## Unity-versie: de hoofdversie
 
-**[Download de nieuwste Windows-versie](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase23-preview-4259c060)** — pak het ZIP-bestand uit en start `BlueMapUnityProbe.exe`. Je komt in het titelscherm; je Godot-opslag importeer je via **Opslag en import**. Installeren is niet nodig.
+**[Download de nieuwste Windows-versie](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase24-preview-028e06bc)** — pak het ZIP-bestand uit en start `BlueMapQuest.exe`. Je komt in het titelscherm; je Godot-opslag importeer je via **Opslag en import**. Installeren is niet nodig.
 
 BlueMap Quest is van Godot naar Unity overgezet. **Waarom Unity?** De visie voor BlueMap Quest, in graphics en in systemen, is veel groter dan wat de game nu is; Unity geeft daar de ruimte voor. Eerst is de bestaande game overgezet, nu groeit hij in Unity verder.
 
-**Stand: alle 23 fases afgerond** (28 november 2026). Unity is de versie waarop verder wordt gebouwd. Overgezet: alle 37 gebieden, inventaris en opslag, uitrusting en uiterlijk, gevechten, gesprekken en quests, bewoners met dagroutines, de zeven beroepen, recepten, winkels en vissen, je eigen huis, erf en tuin, de bijzondere gebieden met sluizen, arena, kustavonturen en schietbaan, dag en nacht, weer, wereldkaart, snelreizen, prestaties en beestenboek, en het einde met Nieuw spel+. Je Godot-opslag kun je veilig importeren en je voortgang kan ook weer terug naar Godot. Nog niet gelijk aan de Godot-game: bewegend water en enkele effecten; de volledige lijst staat bij [fase 22](migration/phase-22/README.md) en [fase 23](migration/phase-23/README.md).
+**Stand: alle 23 fases afgerond** (28 november 2026). Unity is de versie waarop verder wordt gebouwd. Overgezet: alle 37 gebieden, inventaris en opslag, uitrusting en uiterlijk, gevechten, gesprekken en quests, bewoners met dagroutines, de zeven beroepen, recepten, winkels en vissen, je eigen huis, erf en tuin, de bijzondere gebieden met sluizen, arena, kustavonturen en schietbaan, dag en nacht, weer, wereldkaart, snelreizen, prestaties en beestenboek, en het einde met Nieuw spel+. Je Godot-opslag kun je veilig importeren en je voortgang kan ook weer terug naar Godot. Sinds versie 0.20 beweegt het water en kan de Unity-game eigen inhoud dragen. Nog niet gelijk aan de Godot-game: enkele effecten en beelden; de volledige lijst staat bij [fase 22](migration/phase-22/README.md) en [fase 23](migration/phase-23/README.md).
 
 - [Wat er per fase is overgezet](migration/README.md) en het [plan van 23 fases](migration/PLAN.md)
 - [Alle downloads, ook eerdere testversies](migration/DOWNLOADS.md)

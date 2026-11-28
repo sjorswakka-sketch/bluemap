@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.19](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase23-preview-4259c060) uit de afwerkronde hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.20](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase24-preview-028e06bc), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -17,6 +17,14 @@ Direct na de omschakeling is de opstart afgewerkt. De game begint nu met een **t
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase23-preview-4259c060), versie 0.19.0-phase23. ZIP `BlueMapUnityPreview-phase-23-4259c060-Windows-x64.zip`: 76,774,718 bytes, SHA256 `26fdedb8b39596df5f96d9e20c19eea148baf397d7500411f4533aabf4401dcf`. De echte Windows-speler slaagt voor 802 controles en alle 820 Python-tests zijn groen. Het titelscherm is in de automatische test getekend en op zijn keuzes gecontroleerd; de gewone opstart met muis en toetsenbord is niet door een mens nagelopen.
 
 Voor wie verder wil bouwen staat in [unity/UITBREIDEN.md](../../unity/UITBREIDEN.md) hoe de game in elkaar zit, hoe je inhoud en regels toevoegt en wat eerst een opknapbeurt nodig heeft voordat graphics en engine worden geüpgraded.
+
+## Versie 0.20: eigen naam, bewegend water en eigen Unity-inhoud
+
+- **Het programma heet `BlueMapQuest.exe`.** Eerdere downloads heten nog `BlueMapUnityProbe.exe` en blijven controleerbaar; de opslag staat los van de programmanaam.
+- **Het water beweegt**, volgens de regels van de Godot-game: glinsteringen op het meer (elke tegel in zijn eigen ritme), stroming op stromend water en rimpels op stil water, stoom boven de warmwaterbron en een geiser die elke twaalf seconden drie seconden spuit. De stoom is getekend met vierkante wolkjes in plaats van ronde. De waterval, de springende vis en vonken ontbreken nog.
+- **Unity kan eigen inhoud dragen.** Nieuwe voorwerpen en teksten staan in één bestand dat van de Unity-game zelf is en worden bovenop de oorspronkelijke catalogus gelegd; iets oorspronkelijks vervangen wordt geweigerd, door de game en door de controle `tools/unity_content.py`. Het bestand is leeg uitgeleverd. Kaarten, vijanden, gesprekken, opdrachten, recepten en winkels kunnen nog niet via deze laag worden uitgebreid; [unity/UITBREIDEN.md](../../unity/UITBREIDEN.md) beschrijft hoe dat per soort wordt opengesteld. De vergelijking met Godot blijft gelden voor alles wat oorspronkelijk is.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase24-preview-028e06bc), versie 0.20.0-phase24. ZIP `BlueMapUnityPreview-phase-24-028e06bc-Windows-x64.zip`: 76,777,959 bytes, SHA256 `500ea16903bc2743bf570b312f901cdb22d66c5d7abf39003a1a43589ef4ed13`. De echte Windows-speler slaagt voor 805 controles en alle 826 Python-tests zijn groen. In de eindtest is een proefvoorwerp toegevoegd, in beide talen getoond, opgeslagen, herladen en teruggeschreven voor Godot, en daarna weer verwijderd.
 
 ## Terug naar Godot blijft mogelijk
 
@@ -27,6 +35,6 @@ Voor wie verder wil bouwen staat in [unity/UITBREIDEN.md](../../unity/UITBREIDEN
 
 ## Eerlijk over wat "hoofdversie" nu betekent
 
-Unity is de versie waarop verder wordt gebouwd. De Unity-game is nog niet in alles gelijk aan de Godot-game: het kaartbeeld in de epiloog, bewegend water, stoom en vonken en de oefenpoppen in Rafs werkplaats ontbreken nog, en fases 20 en 21 zijn zonder Godot-opname overgezet. De volledige lijst staat bij [fase 22](../phase-22/README.md). De speler heet nog `BlueMapUnityProbe.exe`. GitHub bouwt de Unity-speler niet zelf: de Windows-versie wordt lokaal gebouwd en getest, en GitHub controleert bron en download. Een fysieke controller is niet handmatig getest. Wie de complete oorspronkelijke game wil spelen, gebruikt tot die punten zijn afgewerkt de Godot-download.
+Unity is de versie waarop verder wordt gebouwd. De Unity-game is nog niet in alles gelijk aan de Godot-game: het kaartbeeld in de epiloog, de waterval, de springende vis, vonken en de oefenpoppen in Rafs werkplaats ontbreken nog, en fases 20 en 21 zijn zonder Godot-opname overgezet. De volledige lijst staat bij [fase 22](../phase-22/README.md). GitHub bouwt de Unity-speler niet zelf: de Windows-versie wordt lokaal gebouwd en getest, en GitHub controleert bron en download. Een fysieke controller is niet handmatig getest. Wie de complete oorspronkelijke game wil spelen, gebruikt tot die punten zijn afgewerkt de Godot-download.
 
 De standaardbranch van de repository op GitHub is niet gewijzigd; beide branches wijzen na deze fase naar dezelfde commit. De branch `main` is niet aangeraakt.

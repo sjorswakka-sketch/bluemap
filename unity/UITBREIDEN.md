@@ -72,7 +72,7 @@ Dit kan, maar de game is nu gebouwd om de Godot-versie exact te volgen, niet om 
 
 ## Wat nog niet gelijk is aan de Godot-game
 
-Het water beweegt sinds versie 0.20 (glinsteringen op het meer, stroming en rimpels, stoom en de geiser), maar de rotsen rond bronnen, de waterval, de springende vis en vonken ontbreken nog. Verder: de zichtbare standen van doelwitten, spiegels, vuurkorven en het tijrad; het geschilderde kaartbeeld en de kaart in de epiloog; de oefenpoppen in Rafs werkplaats. Fases 20 en 21 zijn zonder Godot-opname overgezet. Niemand heeft de Unity-versie nog met de hand van begin tot eind uitgespeeld.
+Het water beweegt sinds versie 0.20 (glinsteringen op het meer, stroming en rimpels, stoom en de geiser), maar de waterval, de springende vis en vonken ontbreken nog, en stoom bestaat uit vierkante wolkjes. Verder: de zichtbare standen van doelwitten, spiegels, vuurkorven en het tijrad; het geschilderde kaartbeeld en de kaart in de epiloog; de oefenpoppen in Rafs werkplaats. Fases 20 en 21 zijn zonder Godot-opname overgezet. Niemand heeft de Unity-versie nog met de hand van begin tot eind uitgespeeld.
 
 ## Controleren voordat je iets deelt
 
