@@ -3,7 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using BlueMapMigration.Farm;
 using BlueMapMigration.Foundation;
+using BlueMapMigration.Home;
 using BlueMapMigration.Inventory;
 using BlueMapMigration.Persistence;
 using BlueMapMigration.Phase6;
@@ -251,6 +253,53 @@ namespace BlueMapMigration.Completion
             state.Hp = 3; yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); hearts &= route.Hud.LastFullHearts == 3 && route.Hud.LastHeartCount == route.Gameplay.MaxHp; state.Hp = route.Gameplay.MaxHp;
             if (!(startsOnNew && skips && wraps && onContinue && titleDrawn && hidden && latest && intro && introDone && skipped && hearts)) Detail("finish", ("new", startsOnNew), ("skips", skips), ("wraps", wraps), ("continue", onContinue), ("drawn", titleDrawn), ("hidden", hidden), ("latest", latest), ("intro", intro), ("introDone", introDone), ("skipped", skipped), ("hearts", hearts), ("count", route.Hud.LastHeartCount), ("full", route.Hud.LastFullHearts));
             check("completion_native_title_intro_and_hearts", startsOnNew && skips && wraps && onContinue && titleDrawn && hidden && latest && intro && introDone && skipped && hearts && captures == 4);
+
+            // --- Unity-owned content: added on top of the original catalogs, never in their place ---
+            var originalItems = route.Inventory.Oracle.Require("catalogs").Require("items"); int originalCount = originalItems.Entries.Count;
+            bool shippedEmpty = ContentExtensions.Ids("items").Count == 0 && ReferenceEquals(route.Inventory.Items, originalItems);
+            ContentExtensions.UseForTest("{\"schema\":\"bluemap.unity.extensions.v1\",\"items\":{\"ext_proefmunt\":{\"name\":\"Proefmunt van Unity\",\"desc\":\"Bestaat alleen in de test.\",\"icon\":2,\"type\":\"material\"}},\"translations\":{\"Proefmunt van Unity\":\"Unity test token\",\"Bestaat alleen in de test.\":\"Exists only in the test.\"}}");
+            bool added = route.Inventory.Items.Entries.Count == originalCount + 1 && route.Inventory.ItemIcon("ext_proefmunt") == 2 && route.Inventory.ItemType("ext_proefmunt") == "material"
+                && route.Inventory.ItemName("potion") != "" && ContentExtensions.Translate("Proefmunt van Unity", "nl") == null && ContentExtensions.Translate("Proefmunt van Unity", "en") == "Unity test token";
+            if (route.Locale != "nl") route.ToggleLanguage();
+            bool dutch = route.Inventory.ItemName("ext_proefmunt") == "Proefmunt van Unity" && route.Translate("Bestaat alleen in de test.") == "Bestaat alleen in de test.";
+            route.ToggleLanguage(); route.Tick(0); bool english = route.Locale == "en" && route.Translate("Bestaat alleen in de test.") == "Exists only in the test." && route.Translate("Dag") != "Dag";
+            route.ToggleLanguage(); route.Tick(0);
+            state.Set("inventory", InventoryModel.Replace(state.Get("inventory"), "ext_proefmunt", FoundationValue.Integer(3)));
+            bool ownCarried = route.Save() && route.Reload(false); route.Tick(0); state = route.Gameplay.State; ownCarried &= state.Count("ext_proefmunt") == 3;
+            var returned = LegacySaveExporter.Export(state.Snapshot());
+            bool toGodot = returned.UnknownToGodot.Count == 0 && importer.Import(returned.SaveJson).State.Count("ext_proefmunt") == 3;
+            bool noReplace = false; try { ContentExtensions.UseForTest("{\"schema\":\"bluemap.unity.extensions.v1\",\"items\":{\"potion\":{\"name\":\"Nep\",\"icon\":1}}}"); var ignored = route.Inventory.Items; } catch (FormatException) { noReplace = true; }
+            bool noUnknown = false; try { ContentExtensions.UseForTest("{\"schema\":\"bluemap.unity.extensions.v1\",\"quests\":{}}"); } catch (FormatException) { noUnknown = true; }
+            ContentExtensions.UseForTest(null);
+            state.Set("inventory", InventoryModel.Replace(state.Get("inventory"), "ext_proefmunt", FoundationValue.Integer(0), true));
+            bool restored = ReferenceEquals(route.Inventory.Items, route.Inventory.Oracle.Require("catalogs").Require("items")) && route.Save() && state.Count("ext_proefmunt") == 0;
+            if (!(shippedEmpty && added && dutch && english && ownCarried && toGodot && noReplace && noUnknown && restored)) Detail("content", ("empty", shippedEmpty), ("added", added), ("dutch", dutch), ("english", english), ("carried", ownCarried), ("godot", toGodot), ("noReplace", noReplace), ("noUnknown", noUnknown), ("restored", restored));
+            check("completion_native_unity_owned_content_layer", shippedEmpty && added && dutch && english && ownCarried && toGodot && noReplace && noUnknown && restored);
+
+            // --- Moving water: glints on the lake, flow and ripples, steam and the geyser ---
+            bool offByDefault = !route.WaterEffectsEnabled; route.WaterEffectsEnabled = true;
+            bool rhythm = Enumerable.Range(0, 240).Any(i => RouteWorldController.GlintsAt(3, 4, i * .05, out _)) && !Enumerable.Range(0, 240).All(i => RouteWorldController.GlintsAt(3, 4, i * .05, out _))
+                && Mathf.Abs(RouteWorldController.GeyserHeightAt(1.5) - 82) < .01f && RouteWorldController.GeyserHeightAt(6) == 0 && RouteWorldController.GeyserHeightAt(13.5) > 80;
+            Travel("lake"); var lake = WaterModel.Describe("lake").OrderByDescending(f => f.Cells.Count).First(); var lakeCell = lake.Cells[lake.Cells.Count / 2];
+            world.Teleport(new Vector2(lakeCell.X * 32 + 16, lakeCell.Y * 32 + 16)); world.FocusCameraOnPlayer(); int mostGlints = 0, mostMarks = 0;
+            for (int i = 0; i < 140; i++) { route.Tick(.05); mostGlints = Math.Max(mostGlints, route.WaterGlints); mostMarks = Math.Max(mostMarks, route.WaterFlowMarks); }
+            bool sparkle = route.WaterSparkles && route.WaterFeatureCount > 0 && mostGlints > 0 && mostMarks > 0;
+            string steamMap = WaterModel.MapIds.FirstOrDefault(id => WaterModel.Describe(id).Any(f => f.Kind == "hot_spring")); bool steam = steamMap != null;
+            if (steam)
+            {
+                Travel(steamMap); var spring = WaterModel.Describe(steamMap).First(f => f.Kind == "hot_spring"); world.Teleport(spring.Center + new Vector2(0, 70)); world.FocusCameraOnPlayer();
+                route.Tick(.1); steam = route.WaterSteamPuffs == 6 && !route.WaterSparkles; yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); Capture("water");
+            }
+            string geyserMap = WaterModel.MapIds.FirstOrDefault(id => WaterModel.Describe(id).Any(f => f.Kind == "geyser")); bool geyser = true;
+            if (geyserMap != null)
+            {
+                Travel(geyserMap); var vent = WaterModel.Describe(geyserMap).First(f => f.Kind == "geyser"); world.Teleport(vent.Center + new Vector2(0, 70)); world.FocusCameraOnPlayer();
+                bool erupted = false, rested = false; for (int i = 0; i < 130; i++) { route.Tick(.1); if (route.GeyserErupting) erupted = true; else rested = true; } geyser = erupted && rested;
+            }
+            route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
+            if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
+            check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.20.0-phase24");
         }
     }
 }

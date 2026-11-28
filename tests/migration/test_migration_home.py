@@ -96,7 +96,7 @@ class HomeContractTests(unittest.TestCase):
         version = package.PREVIEW_VERSIONS[phase]
         self.assertIn('phase != %d)' % phase, probe)
         self.assertIn('previewVersion != "%s"' % version, probe)
-        self.assertIn('fase %d"' % phase, hud)
+        self.assertIn('Unity-versie %s"' % '.'.join(version.split('.')[:2]), hud)
         self.assertIn('PREVIEW_VERSION = "%s"\nPHASE = %d' % (version, phase), builder.replace('\r\n', '\n'))
 
     def test_station_placeholder_is_gone(self) -> None:

@@ -173,7 +173,7 @@ class BuildDependencyTests(unittest.TestCase):
     def test_native_dll_witness_checks_the_actual_built_file(self):
         with tempfile.TemporaryDirectory(prefix="BlueMap-DLL-Witness-Tests-") as temporary:
             root = Path(temporary)
-            dll = root / "BlueMapUnityProbe_Data/Managed/Unity.InputSystem.dll"
+            dll = root / "BlueMapQuest_Data/Managed/Unity.InputSystem.dll"
             dll.parent.mkdir(parents=True)
             data = b"Deliberate non-runnable runtime DLL witness fixture"
             dll.write_bytes(data)
@@ -204,7 +204,7 @@ class OwnPlayerWindowTests(unittest.TestCase):
 
     def test_editor_stays_hidden_and_own_player_renders_without_activation(self):
         hidden = self.run_mocked(["C:/Unity/Unity.exe", "-batchmode"])
-        rendered = self.run_mocked(["C:/OwnedPreview/BlueMapUnityProbe.exe", "--probe-automated"], True)
+        rendered = self.run_mocked(["C:/OwnedPreview/BlueMapQuest.exe", "--probe-automated"], True)
         self.assertEqual((hidden.dwFlags, hidden.wShowWindow), (1, 0))
         self.assertEqual((rendered.dwFlags, rendered.wShowWindow), (1, 4))  # Normal window, without activation.
 

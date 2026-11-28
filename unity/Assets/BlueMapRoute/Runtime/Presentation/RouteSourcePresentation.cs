@@ -202,7 +202,7 @@ namespace BlueMapMigration.Route
             if(string.IsNullOrEmpty(item))throw new ArgumentException("A pickup item is required.",nameof(item));
             if(!float.IsFinite(sourcePosition.x)||!float.IsFinite(sourcePosition.y))throw new ArgumentOutOfRangeException(nameof(sourcePosition));
             string sheet=item=="coin"?"coin":item=="heart"?"heart":"items";int frame=0;
-            if(item!="coin"&&item!="heart"&&sourceItems.TryGet(item,out var info)){sheet=info.TryGet("sheet",out var value)?value.AsString():"items";frame=checked((int)info.Require("icon").AsInt64());}
+            if(item!="coin"&&item!="heart"&&ContentExtensions.Merge("items",sourceItems).TryGet(item,out var info)){sheet=info.TryGet("sheet",out var value)?value.AsString():"items";frame=checked((int)info.Require("icon").AsInt64());}
             var r=Node(address,Sheet(sheet,frame,0,new Vector2Int(16,16)),sourcePosition,Mathf.RoundToInt(sourcePosition.y),null);r.transform.localScale=Vector3.one*2;
             moving.Add(new MovingArt{Renderer=r,Address=address,Position=sourcePosition,Kind="pickup",Sheet=sheet,Cell=new Vector2Int(16,16),UniqueKey=uniqueKey??""});NativePickups++;
         }

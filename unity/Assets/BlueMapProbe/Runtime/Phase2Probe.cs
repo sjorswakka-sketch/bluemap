@@ -25,8 +25,8 @@ namespace BlueMapMigration.Probe
         public bool IsValid(out string error)
         {
             if (schemaVersion != 1) error = "schemaVersion must be 1.";
-            else if (phase != 23) error = "phase must be 23.";
-            else if (previewVersion != "0.19.0-phase23") error = "previewVersion must be 0.19.0-phase23.";
+            else if (phase != 24) error = "phase must be 24.";
+            else if (previewVersion != "0.20.0-phase24") error = "previewVersion must be 0.20.0-phase24.";
             else if (!IsHash(sourceCommit, 40)) error = "sourceCommit must contain 40 lowercase hexadecimal characters and cannot be a placeholder.";
             else if (!IsHash(inputFingerprint, 64)) error = "inputFingerprint must contain 64 lowercase hexadecimal characters and cannot be a placeholder.";
             else if (editorVersion != "6000.3.26f1") error = "editorVersion must be 6000.3.26f1.";
@@ -126,7 +126,7 @@ namespace BlueMapMigration.Probe
             Add("original_catalog_available", initialized);
             if (!initialized) { if (automated) Finish(); yield break; }
             Add("pinned_editor_version", Application.unityVersion == "6000.3.26f1");
-            Add("separate_test_identity", Application.companyName == "BlueMapMigrationTests" && Application.productName == "BlueMapUnityProbe");
+            Add("separate_test_identity", Application.companyName == "BlueMap" && Application.productName == "BlueMapQuest");
             Add("embedded_identity_consistent", identity != null && identity.editorVersion == Application.unityVersion && Application.platform == RuntimePlatform.WindowsPlayer);
             Add("preview_version", identity != null && Application.version == identity.previewVersion);
             Add("release_player", !Debug.isDebugBuild);

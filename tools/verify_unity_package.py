@@ -29,7 +29,7 @@ PREVIEW_VERSIONS = {3: PREVIEW_VERSION, 6: "0.2.0-phase6", 7: "0.3.0-phase7",
                     12: "0.8.0-phase12", 13: "0.9.0-phase13", 14: "0.10.0-phase14", 15: "0.11.0-phase15",
                     16: "0.12.0-phase16", 17: "0.13.0-phase17", 18: "0.14.0-phase18", 19: "0.15.0-phase19", 20: "0.16.0-phase20",
                     21: "0.17.0-phase21", 22: "0.18.0-phase22",
-                    23: "0.19.0-phase23"}
+                    23: "0.19.0-phase23", 24: "0.20.0-phase24"}
 RESIDENTS_THIRD_PARTY_NOTICE = '''Godot Engine (4.4.1) AStarGrid2D and SortArray behavior adaptation.
 https://github.com/godotengine/godot/tree/4.4.1-stable/core/math/a_star_grid_2d.cpp
 https://github.com/godotengine/godot/tree/4.4.1-stable/core/templates/sort_array.h
@@ -503,6 +503,9 @@ COMPLETION_FIELDS = {"schemaVersion", "identity", "success", "gameSaveAccessed",
 COMPLETION_FRAME_BUDGET_MS = 33.4
 # Added by the finishing round; the phase 22 download stays verifiable without it.
 FINISH_DETAIL_CHECKS = {"completion_native_title_intro_and_hearts"}
+# Added with version 0.20; earlier downloads stay verifiable without them.
+EXPANSION_DETAIL_CHECKS = {"completion_native_unity_owned_content_layer", "completion_native_moving_water",
+                           "completion_native_game_identity"}
 REQUIRED_FILES = {
     "BlueMapUnityProbe.exe", "UnityPlayer.dll", "UnityCrashHandler64.exe",
     "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll",
@@ -522,7 +525,26 @@ PE_FILES = {
 PLAYER_ROOTS = {
     "BlueMapUnityProbe.exe", "UnityPlayer.dll", "UnityCrashHandler64.exe",
     "MonoBleedingEdge", "BlueMapUnityProbe_Data", "D3D12",
+    "BlueMapQuest.exe", "BlueMapQuest_Data",
 }
+# From this phase on the player is the game itself and carries its own name; earlier downloads keep the probe name.
+GAME_PHASE = 24
+PROBE_NAME, PROBE_COMPANY, GAME_NAME, GAME_COMPANY = "BlueMapUnityProbe", "BlueMapMigrationTests", "BlueMapQuest", "BlueMap"
+
+
+def player_name(identity: dict) -> str:
+    return GAME_NAME if identity["phase"] >= GAME_PHASE else PROBE_NAME
+
+
+def company_name(identity: dict) -> str:
+    return GAME_COMPANY if identity["phase"] >= GAME_PHASE else PROBE_COMPANY
+
+
+def named(value, identity: dict):
+    """A path or a set of paths with the program name that belongs to this build."""
+    if isinstance(value, str):
+        return value.replace(PROBE_NAME, player_name(identity))
+    return {name.replace(PROBE_NAME, player_name(identity)) for name in value}
 METADATA_FILES = {"BUILD-IDENTITY.json", "RUNTIME-CHECKS.json", "FOUNDATION-CHECKS.json",
                   "PLAYER-CHECKS.json", "PERSISTENCE-CHECKS.json", "ROUTE-CHECKS.json", "WORLD-ACCESS-CHECKS.json",
                   "INVENTORY-CHECKS.json", "PROGRESSION-CHECKS.json", "COMBAT-CHECKS.json", "STORY-CHECKS.json", "RESIDENTS-CHECKS.json", "PROFESSIONS-CHECKS.json", "HOME-CHECKS.json", "FARM-CHECKS.json", "AREAS-CHECKS.json", "ATMOSPHERE-CHECKS.json", "COMPLETION-CHECKS.json", "FILES.json", "LEESMIJ.txt"}
@@ -654,8 +676,8 @@ def _validate_runtime(result: dict, identity: dict) -> None:
     require(result["success"] is True and result["gameSaveAccessed"] is False,
             "Runtime proof failed or accessed existing game saves")
     require(result["editorVersion"] == EDITOR_VERSION and
-            result["companyName"] == "BlueMapMigrationTests" and
-            result["productName"] == "BlueMapUnityProbe", "Wrong isolated-player runtime identity")
+            result["companyName"] == company_name(identity) and
+            result["productName"] == player_name(identity), "Wrong isolated-player runtime identity")
     require(result["captureMode"] == "Camera.Render to GPU RenderTexture; window overlay excluded",
             "Runtime proof did not use the verified camera capture")
     require(type(result["frames"]) is int and result["frames"] >= 60,
@@ -1098,6 +1120,8 @@ def validate_completion(result: dict, identity: dict) -> None:
     require(COMPLETION_DETAIL_CHECKS <= names, "Required completion checks are missing")
     if identity["phase"] >= 23:
         require(FINISH_DETAIL_CHECKS <= names, "Required title, intro and hearts check is missing")
+    if identity["phase"] >= 24:
+        require(EXPANSION_DETAIL_CHECKS <= names, "Required content layer, water and identity checks are missing")
     maps, average, slowest = result["frameMaps"], result["frameAverageMs"], result["frameSlowestMs"]
     require(isinstance(maps, list) and len(maps) == 5 and len(set(maps)) == 5 and all(isinstance(name, str) for name in maps),
             "Frame times must cover five different maps")
@@ -1134,7 +1158,7 @@ def _validate_runtime_inputs(receipt: dict, payload: dict[str, bytes]) -> None:
         require(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_.-]+\.dll", name) is not None and name not in seen,
                 "Unsafe or duplicate runtime DLL witness")
         seen.add(name)
-        target = "BlueMapUnityProbe_Data/Managed/" + name
+        target = named("BlueMapUnityProbe_Data/Managed/", receipt["identity"]) + name
         require(target in payload and type(row["bytes"]) is int and row["bytes"] == len(payload[target]) and
                 isinstance(row["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) is not None and
                 row["sha256"] == hashlib.sha256(payload[target]).hexdigest(),
@@ -1174,6 +1198,7 @@ def _instructions(identity: dict) -> bytes:
         21: "Migratiefase 21: het uur van de dag, donkere grotten, weer, lamplicht en achtergrondgeluid, de wereldkaart (N), snelreizen tussen altaren, prestaties (T), het beestenboek (B) en taal en geluid in het pauzemenu; nog niet de volledige overgezette game.\n",
         22: "Migratiefase 22: het einde met epiloog en aftiteling, Nieuw spel+, een veilige kopie terug naar de Godot-game, gemeten beeldtijden en een lange speelsessie door alle 37 gebieden. Unity is nog niet de hoofdversie; dat is de laatste fase.\n",
         23: "Fase 23: Unity is de hoofdversie. De game begint met een titelscherm (Doorgaan, Nieuw spel, Nieuw spel+, geluid, bediening, opslag en import) en de openingspagina's, en toont je levens als hartjes. Nog niet alles uit de Godot-game is overgezet; zie de pagina van fase 23 op GitHub.\n",
+        24: "Versie 0.20: het programma heet nu BlueMapQuest.exe, het water beweegt (glinsteringen op het meer, stroming, stoom en de geiser) en de game kan eigen Unity-inhoud dragen bovenop de oorspronkelijke catalogi. Nog niet alles uit de Godot-game is overgezet; zie de pagina van fase 23 op GitHub.\n",
     }
     controls = (
         "9: veilige opslag, import en instellingen; 8: loopwereld.\n"
@@ -1246,8 +1271,8 @@ def _instructions(identity: dict) -> bytes:
         "BLUEMAP QUEST - UNITY TECHNISCHE PREVIEW\n\n" +
         description[identity["phase"]] +
         "De bestaande Godot-game en het herstelpunt blijven apart beschikbaar.\n\n"
-        "Pak de volledige map uit en start BlueMapUnityProbe.exe.\n"
-        "Laat alle bijbehorende bestanden en de BlueMapUnityProbe_Data-map staan.\n"
+        "Pak de volledige map uit en start " + player_name(identity) + ".exe.\n"
+        "Laat alle bijbehorende bestanden en de " + player_name(identity) + "_Data-map staan.\n"
         + controls +
         ("Deze proef wijzigt geen opslagbestanden van de bestaande game.\n\n" if identity["phase"] >= 9 else
            "Deze proef gebruikt geen opslagbestanden van de bestaande game.\n\n") +
@@ -1423,16 +1448,16 @@ def package_player(player: Path, output: Path, identity: dict,
     manifest = {name: {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
                 for name, data in sorted(payload.items())}
     payload["FILES.json"] = _json_bytes(manifest)
-    require(REQUIRED_FILES <= set(payload), "Player output is missing required Windows runtime files")
+    require(named(REQUIRED_FILES, identity) <= set(payload), "Player output is missing required Windows runtime files")
     if identity["phase"] >= 8:
-        require(PLAYER_INPUT_DLL in payload, "Phase 8 native Input System runtime is missing")
-    for name in PE_FILES:
+        require(named(PLAYER_INPUT_DLL, identity) in payload, "Phase 8 native Input System runtime is missing")
+    for name in named(PE_FILES, identity):
         _validate_pe(payload[name], name)
     try:
-        app_info = payload["BlueMapUnityProbe_Data/app.info"].decode("utf-8-sig").splitlines()
+        app_info = payload[named("BlueMapUnityProbe_Data/app.info", identity)].decode("utf-8-sig").splitlines()
     except UnicodeError as error:
         raise PackageError("Player app.info is invalid UTF-8") from error
-    require(app_info == ["BlueMapMigrationTests", "BlueMapUnityProbe"],
+    require(app_info == [company_name(identity), player_name(identity)],
             "Player app.info has the wrong identity")
     with zipfile.ZipFile(package, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for name, data in sorted(payload.items()):
@@ -1502,9 +1527,9 @@ def verify_package(path: Path, receipt: dict, expected_source_commit: str | None
                 payload[info.filename[len(root) + 1:]] = archive.read(info)
     except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, zlib.error) as error:
         raise PackageError("ZIP structure, local header or CRC validation failed") from error
-    require(REQUIRED_FILES <= set(payload), "ZIP is missing required runtime files")
+    require(named(REQUIRED_FILES, identity) <= set(payload), "ZIP is missing required runtime files")
     if identity["phase"] >= 8:
-        require(PLAYER_INPUT_DLL in payload, "Phase 8 native Input System runtime is missing")
+        require(named(PLAYER_INPUT_DLL, identity) in payload, "Phase 8 native Input System runtime is missing")
     manifest = _json(payload["FILES.json"], "FILES.json")
     require(set(manifest) == set(payload) - {"FILES.json"},
             "Package manifest contains missing, extra or self-referential paths")
@@ -1661,13 +1686,13 @@ def verify_package(path: Path, receipt: dict, expected_source_commit: str | None
     if "phase" in receipt:
         require(type(receipt["phase"]) is int and receipt["phase"] == identity["phase"],
                 "Receipt phase differs from embedded identity")
-    for name in PE_FILES:
+    for name in named(PE_FILES, identity):
         _validate_pe(payload[name], name)
     try:
-        app_info = payload["BlueMapUnityProbe_Data/app.info"].decode("utf-8-sig").splitlines()
+        app_info = payload[named("BlueMapUnityProbe_Data/app.info", identity)].decode("utf-8-sig").splitlines()
     except UnicodeError as error:
         raise PackageError("Player app.info is invalid UTF-8") from error
-    require(app_info == ["BlueMapMigrationTests", "BlueMapUnityProbe"],
+    require(app_info == [company_name(identity), player_name(identity)],
             "Packaged player app.info has the wrong isolated identity")
     require(payload["LEESMIJ.txt"] == _instructions(identity), "Package instructions differ from identity")
     return {

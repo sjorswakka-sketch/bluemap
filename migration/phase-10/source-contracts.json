@@ -338,6 +338,10 @@
       "path": "unity/Assets/BlueMapRoute/Runtime/Session/StoryRouteController.cs"
     },
     {
+      "guid": "bf7007cfdc15520c7d8fc372bf7bde02",
+      "path": "unity/Assets/BlueMapRoute/Runtime/Session/WaterRouteController.cs"
+    },
+    {
       "guid": "3cd5e94efed498c2f1eda65b38e6edd7",
       "path": "unity/Assets/BlueMapRoute/Runtime/Session/WorldMapRouteController.cs"
     },

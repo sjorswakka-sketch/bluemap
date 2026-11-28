@@ -32,7 +32,8 @@ namespace BlueMapMigration.Inventory
         bool liveContext;
         public FoundationGameState State { get; }
         public FoundationValue Oracle { get; }
-        public FoundationValue Items=>Oracle.Require("catalogs").Require("items");
+        /// <summary>The original items with the Unity-owned ones behind them; without extensions it is the original catalog itself.</summary>
+        public FoundationValue Items=>ContentExtensions.Merge("items",Oracle.Require("catalogs").Require("items"));
         public string Language { get; set; }="nl";
         public Func<string,string> Translator { get; set; }=text=>text;
         public double Stamina { get; set; }=100;
@@ -84,7 +85,8 @@ namespace BlueMapMigration.Inventory
         }
         public FoundationValue ItemInfo(string id)=>Get(Items,id,FoundationValue.Object(new Dictionary<string,FoundationValue>{{"name",S(id)},{"icon",I(0)},{"desc",S("")}}));
         public string ItemName(string id)
-        {var names=Oracle.Require("catalogs").Require("names");return Get(Get(names,Language,Get(names,"nl",Empty())),id,Get(ItemInfo(id),"name",S(id))).AsString();}
+        {var names=Oracle.Require("catalogs").Require("names");return Get(Get(names,Language,Get(names,"nl",Empty())),id,S("")).AsString() is string known&&known!=""?known:OwnName(id);}
+        string OwnName(string id){string name=Get(ItemInfo(id),"name",S(id)).AsString();return ContentExtensions.Translate(name,Language)??name;}
         public string ItemDescription(string id)=>Get(ItemInfo(id),"desc",S("")).AsString();
         public string ItemType(string id)=>Get(ItemInfo(id),"type",S("")).AsString();
         public string ItemSheet(string id)=>Get(ItemInfo(id),"sheet",S("items")).AsString();

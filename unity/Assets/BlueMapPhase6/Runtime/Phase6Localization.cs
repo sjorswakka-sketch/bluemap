@@ -24,6 +24,11 @@ namespace BlueMapMigration.Phase6
             source = source ?? "";
             bool many = count != 1;
             if (!entries.TryGetValue(Key(context, source), out LocalizationDefinition entry))
+            {
+                // Text of Unity-owned content is not in the original translation table.
+                string own = BlueMapMigration.Foundation.ContentExtensions.Translate(source, locale); if (own != null) return own;
+            }
+            if (!entries.TryGetValue(Key(context, source), out entry))
                 return many && !string.IsNullOrEmpty(plural) ? plural : source;
             bool entryPlural = !string.IsNullOrEmpty(entry.plural);
             int index = entryPlural && many ? 1 : 0;

@@ -38,7 +38,7 @@ namespace BlueMapMigration.Editor
             public double durationSeconds;
             public string scriptingBackend = "Mono";
             public string renderPipeline = "Built-in";
-            public string scope = "Original world, player, safe profiles, equipment, combat, conversations and quests with bounded resident roaming, work and rest routines, remembered encounters and evening guests, plus professions, gathering, recipes, shops and lake fishing, the house and yard designers, the garden with irrigation, crops, orchard, compost, wine, honey and named water types, and the special areas: sluices, mirrors, braziers, desert and pass, archive, resonance trial, arena, coastal adventures, workshop, bow targets and the hot spring, plus the hour of the day, dark caves, weather, lamp light, ambience, the world atlas, travel between altars, achievements, the bestiary and in-game settings, and the ending with epilogue and credits, New Game+ and a proven return of progress to the Godot game. Unity is the main version; it starts with a title screen and the opening pages";
+            public string scope = "Original world, player, safe profiles, equipment, combat, conversations and quests with bounded resident roaming, work and rest routines, remembered encounters and evening guests, plus professions, gathering, recipes, shops and lake fishing, the house and yard designers, the garden with irrigation, crops, orchard, compost, wine, honey and named water types, and the special areas: sluices, mirrors, braziers, desert and pass, archive, resonance trial, arena, coastal adventures, workshop, bow targets and the hot spring, plus the hour of the day, dark caves, weather, lamp light, ambience, the world atlas, travel between altars, achievements, the bestiary and in-game settings, and the ending with epilogue and credits, New Game+ and a proven return of progress to the Godot game. Unity is the main version; it starts with a title screen and the opening pages, shows moving water and can carry Unity-owned content on top of the original catalogs";
             public PackageInput[] unityPackages;
             public DllInput[] runtimeDllInputs;
             public BuildIdentity identity;
@@ -73,8 +73,8 @@ namespace BlueMapMigration.Editor
 
                 EditorSettings.serializationMode = SerializationMode.ForceText;
                 EditorSettings.defaultBehaviorMode = EditorBehaviorMode.Mode2D;
-                PlayerSettings.companyName = "BlueMapMigrationTests";
-                PlayerSettings.productName = "BlueMapUnityProbe";
+                PlayerSettings.companyName = "BlueMap";
+                PlayerSettings.productName = "BlueMapQuest";
                 PlayerSettings.bundleVersion = report.identity.previewVersion;
                 PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, "nl.bluemap.migration.probe");
                 PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
@@ -129,7 +129,7 @@ namespace BlueMapMigration.Editor
                 var build = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = new[] { ScenePath },
-                    locationPathName = Path.Combine(output, "BlueMapUnityProbe.exe"),
+                    locationPathName = Path.Combine(output, "BlueMapQuest.exe"),
                     target = BuildTarget.StandaloneWindows64,
                     options = BuildOptions.None
                 });
@@ -139,7 +139,7 @@ namespace BlueMapMigration.Editor
                 report.totalWarnings = (int)summary.totalWarnings;
                 report.totalBytes = (long)summary.totalSize;
                 report.durationSeconds = summary.totalTime.TotalSeconds;
-                string inputDll = Path.Combine(output, "BlueMapUnityProbe_Data", "Managed", "Unity.InputSystem.dll");
+                string inputDll = Path.Combine(output, "BlueMapQuest_Data", "Managed", "Unity.InputSystem.dll");
                 if (summary.result == BuildResult.Succeeded)
                 {
                     byte[] bytes = File.ReadAllBytes(inputDll);

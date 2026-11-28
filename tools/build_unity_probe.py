@@ -28,9 +28,10 @@ PROJECT = ROOT / "unity"
 EXPECTED_VERSION = "6000.3.26f1"
 EXPECTED_REVISION = "de8167e7440c"
 TARGET = "StandaloneWindows64"
-EXE_NAME = "BlueMapUnityProbe.exe"
-PREVIEW_VERSION = "0.19.0-phase23"
-PHASE = 23
+EXE_NAME = "BlueMapQuest.exe"
+DATA_NAME = "BlueMapQuest_Data"
+PREVIEW_VERSION = "0.20.0-phase24"
+PHASE = 24
 
 from verify_unity_package import (PackageError, package_player, validate_identity, verify_package,
                                   validate_foundation, FOUNDATION_CHECKS, validate_player, PLAYER_CHECKS,
@@ -343,7 +344,7 @@ def validate_runtime_dll_inputs(rows: object, player: Path) -> None:
         require(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_.-]+\.dll", name) is not None and name not in seen,
                 "Unsafe or duplicate runtime DLL input name")
         seen.add(name)
-        path = player / "BlueMapUnityProbe_Data" / "Managed" / name
+        path = player / DATA_NAME / "Managed" / name
         require(type(row["bytes"]) is int and row["bytes"] > 0 and path.is_file() and
                 path.stat().st_size == row["bytes"] and isinstance(row["sha256"], str) and
                 re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) is not None and sha256(path) == row["sha256"],
@@ -426,7 +427,7 @@ def main() -> None:
     validate_runtime_dll_inputs(report.get("runtimeDllInputs"), player)
     executable = player / EXE_NAME
     validate_pe(executable)
-    require((player / "UnityPlayer.dll").is_file() and (player / "BlueMapUnityProbe_Data").is_dir(),
+    require((player / "UnityPlayer.dll").is_file() and (player / DATA_NAME).is_dir(),
             "Required Unity runtime files are missing")
     print("Windows x64 build verified; running the rendered player.", flush=True)
     run_hidden([str(executable), "-screen-width", "1152", "-screen-height", "648",
@@ -437,8 +438,8 @@ def main() -> None:
     require(result.get("success") is True and result.get("identity") == identity,
             "Runtime checks or embedded identity failed")
     require(result.get("editorVersion") == EXPECTED_VERSION and
-            result.get("companyName") == "BlueMapMigrationTests" and
-            result.get("productName") == "BlueMapUnityProbe" and result.get("gameSaveAccessed") is False,
+            result.get("companyName") == "BlueMap" and
+            result.get("productName") == "BlueMapQuest" and result.get("gameSaveAccessed") is False,
             "Runtime identity is not the isolated technical preview")
     graphics = result.get("graphicsDeviceType")
     require(isinstance(graphics, str) and bool(graphics.strip()) and graphics.lower() not in {"null", "none"},
@@ -525,7 +526,8 @@ def main() -> None:
                  "screenshot-atmosphere-night.png", "screenshot-atmosphere-atlas.png",
                  "screenshot-atmosphere-bestiary.png",
                  "screenshot-completion-epilogue.png", "screenshot-completion-stats.png",
-                 "screenshot-completion-new-game-plus.png", "screenshot-completion-title.png"):
+                 "screenshot-completion-new-game-plus.png", "screenshot-completion-title.png",
+                 "screenshot-completion-water.png"):
         captures[name] = validate_png(runtime / name)
     foundation = read_json(runtime / "foundation-result.json")
     validate_foundation(foundation, identity)

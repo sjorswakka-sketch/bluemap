@@ -1,6 +1,6 @@
 # BlueMap Quest in Unity uitbreiden
 
-Deze gids zegt waar de dingen staan, wat je veilig kunt veranderen en wat eerst een opknapbeurt nodig heeft. Hij beschrijft de stand na fase 23 (versie 0.19).
+Deze gids zegt waar de dingen staan, wat je veilig kunt veranderen en wat eerst een opknapbeurt nodig heeft. Hij beschrijft de stand van versie 0.20.
 
 ## Hoe de game in elkaar zit
 
@@ -19,6 +19,7 @@ Het Unity-project staat in `unity/` (Unity 6000.3.26f1, Windows x64, Mono, ingeb
 | `BlueMapResidents` | Bewoners met dagroutines en herinneringen |
 | `BlueMapProfessions`, `BlueMapHome`, `BlueMapFarm` | Beroepen en winkels, huis en erf, tuin en productie |
 | `BlueMapAreas`, `BlueMapAtmosphere`, `BlueMapCompletion` | Bijzondere gebieden, dag en nacht en kaart, einde, Nieuw spel+ en titelscherm |
+| `BlueMapExtensions` | Eigen Unity-inhoud bovenop de oorspronkelijke catalogi |
 | `BlueMapPersistence` | Unity-profielen, import van Godot-saves en de kopie terug naar Godot |
 | `BlueMapRoute` | De spelregie: één `RouteWorldController` (in delen per onderwerp) en het HUD |
 | `BlueMapProbe` | De opstart, de automatische eindtest en de build |
@@ -27,14 +28,29 @@ Elk onderwerp heeft dezelfde opbouw: een **model** met de spelregels (geen Unity
 
 ## Inhoud toevoegen
 
-De inhoud komt op dit moment nog uit de Godot-bron. Kaarten, voorwerpen, vijanden, gesprekken, opdrachten, recepten en vertalingen worden met de hulpmiddelen in `tools/` uit `scripts/` en `translations/` geëxporteerd naar `migration/portable/` en `migration/world/`, en van daaruit naar `unity/Assets/BlueMapContent`. Een contractbestand per fase (`migration/phase-NN/source-contracts.json`) bewaakt met hashes dat Unity nog precies dezelfde gegevens gebruikt.
+Er zijn twee soorten inhoud:
 
-Dat is veilig, maar het betekent ook: **wie nu een voorwerp of gesprek in de Unity-resources verandert, laat een contractcontrole afgaan.** Voor de eerste echte uitbreiding moet je daarom kiezen:
+- **Oorspronkelijke inhoud** komt uit de Godot-bron en blijft precies zoals hij is opgenomen. Kaarten, voorwerpen, vijanden, gesprekken, opdrachten, recepten en vertalingen zijn met de hulpmiddelen in `tools/` geëxporteerd, en een contractbestand per fase (`migration/phase-NN/source-contracts.json`) bewaakt met hashes dat Unity nog dezelfde gegevens gebruikt. Daar verander je niets aan.
+- **Eigen Unity-inhoud** staat in één bestand dat van Unity zelf is: `unity/Assets/BlueMapExtensions/Runtime/Resources/BlueMapExtensions.json`. De game legt die inhoud bovenop de oorspronkelijke catalogus zodra hij die leest. Een uitbreiding kan **toevoegen**, maar nooit iets oorspronkelijks vervangen of weghalen: de game en de controle weigeren dat.
 
-1. **Godot blijft de bron van de inhoud.** Je voegt inhoud toe in de GDScript-data en draait de export opnieuw. Alles blijft bewezen gelijk, maar je blijft aan Godot vastzitten.
-2. **Unity wordt de bron (aangeraden).** De catalogi in `BlueMapContent` worden de plek waar je inhoud bewerkt, en de contracten veranderen van "gelijk aan Godot" naar "gelijk aan de laatste goedgekeurde stand". De kopie terug naar Godot werkt dan alleen nog voor inhoud die Godot ook kent; nieuwe velden worden gemeld en niet stil weggegooid.
+Zo voeg je een voorwerp toe:
 
-Deze omschakeling is nog niet gedaan. Het is de eerste stap van een uitbreiding en een bewuste keuze, omdat de bit-exacte vergelijking met Godot daarna ophoudt voor alles wat nieuw is.
+```json
+{
+  "schema": "bluemap.unity.extensions.v1",
+  "items": {
+    "ext_zilveren_fluit": {"name": "Zilveren fluit", "desc": "Klinkt helder over het meer.", "icon": 3, "sheet": "items", "type": "material"}
+  },
+  "translations": {
+    "Zilveren fluit": "Silver flute",
+    "Klinkt helder over het meer.": "Rings clear across the lake."
+  }
+}
+```
+
+`python tools/unity_content.py --check` controleert het bestand: alleen bekende onderdelen, ids die niet botsen met oorspronkelijke inhoud en een Engelse tekst bij elke Nederlandse. Die controle draait ook op GitHub. Een eigen voorwerp verschijnt in je tas, wordt opgeslagen en geladen, en gaat mee in een kopie voor Godot; de Godot-game kent het voorwerp zelf niet en toont het dus zonder naam.
+
+**Wat de laag nu kan en wat nog niet.** Op dit moment kun je voorwerpen en teksten toevoegen. Het bestand is leeg uitgeleverd: er is geen nieuwe spelinhoud verzonnen. Kaarten, vijanden, gesprekken, opdrachten, recepten en winkels kunnen nog niet via deze laag worden uitgebreid; hun catalogi zitten verspreid over de opnamebestanden van de fases. Ze openstellen gaat per soort op dezelfde manier: de plek waar de game de catalogus leest laat je door `ContentExtensions.Merge("<soort>", ...)` lopen, je voegt de soort toe aan `ContentExtensions.Catalogs` en aan `tools/unity_content.py`, en je schrijft een controle in de eindtest. De vergelijking met Godot blijft daarbij geldig voor alles wat oorspronkelijk is; voor nieuwe inhoud bestaat geen Godot-vergelijking.
 
 ## Regels en systemen aanpassen
 
@@ -51,12 +67,12 @@ Dit kan, maar de game is nu gebouwd om de Godot-versie exact te volgen, niet om 
 - **De renderer is de ingebouwde pipeline** met eigen eenvoudige shaders voor dag/nacht en licht. Voor 2D-licht, schaduwen en nabewerking is de Universal Render Pipeline (URP 2D) de gebruikelijke stap; de sprites en tegels blijven dan bruikbaar, de twee eigen shaders worden vervangen.
 - **De wereld wordt uit data opgebouwd**, niet uit Unity-scènes. Dat is goed voor grote werelden, maar een ontwerper kan nu geen kaart in de Unity-editor bewerken. Een kaarteditor of import uit Tiled is een logische uitbreiding.
 - **De code is compact geschreven** (lange regels, weinig tussenstappen) om dicht bij de bron te blijven. Vóór een grote verbouwing loont het om de onderdelen die je aanpakt eerst leesbaar te maken en in eigen assemblies te zetten, zodat compileren sneller gaat en afhankelijkheden zichtbaar worden.
-- **De speler heet nog `BlueMapUnityProbe.exe`** en het bedrijf in de projectinstellingen is `BlueMapMigrationTests`. Hernoemen raakt de bouw- en controlehulpmiddelen en is nog niet gedaan. De opslag staat los daarvan in `%LOCALAPPDATA%\BlueMapQuestUnity`.
+- **Het programma heet `BlueMapQuest.exe`** (sinds versie 0.20; eerdere downloads heten nog `BlueMapUnityProbe.exe` en blijven controleerbaar). De hulpmiddelen en de C#-klassen dragen nog namen als `build_unity_probe.py` en `Phase2Probe`; dat is alleen een naam. De opslag staat in `%LOCALAPPDATA%\BlueMapQuestUnity`.
 - **Bouwen gebeurt lokaal.** `python tools/build_unity_probe.py --editor <Unity.exe> --output <nieuwe map>` bouwt de Windows-speler en draait de volledige eindtest (ongeveer een kwartier). GitHub controleert de bron en de gepubliceerde download, maar bouwt Unity niet zelf.
 
 ## Wat nog niet gelijk is aan de Godot-game
 
-Bewegend water, stoom en vonken; de zichtbare standen van doelwitten, spiegels, vuurkorven en het tijrad; het geschilderde kaartbeeld en de kaart in de epiloog; de oefenpoppen in Rafs werkplaats. Fases 20 en 21 zijn zonder Godot-opname overgezet. Niemand heeft de Unity-versie nog met de hand van begin tot eind uitgespeeld.
+Het water beweegt sinds versie 0.20 (glinsteringen op het meer, stroming en rimpels, stoom en de geiser), maar de rotsen rond bronnen, de waterval, de springende vis en vonken ontbreken nog. Verder: de zichtbare standen van doelwitten, spiegels, vuurkorven en het tijrad; het geschilderde kaartbeeld en de kaart in de epiloog; de oefenpoppen in Rafs werkplaats. Fases 20 en 21 zijn zonder Godot-opname overgezet. Niemand heeft de Unity-versie nog met de hand van begin tot eind uitgespeeld.
 
 ## Controleren voordat je iets deelt
 
