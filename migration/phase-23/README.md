@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.23](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase27-preview-b3debe8e), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.24](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase28-preview-f90ccc01), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -51,6 +51,14 @@ In het pauzemenu onder **Meer instellingen…** en op het titelscherm onder **In
 Dit is één nieuw scherm in het bestaande tekensysteem; de andere menu's zijn niet opnieuw opgebouwd. Volledig scherm is niet door een mens geprobeerd, ook niet op een scherm dat geen 16:9 is.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase27-preview-b3debe8e), versie 0.23.0-phase27. ZIP `BlueMapUnityPreview-phase-27-b3debe8e-Windows-x64.zip`: 76,791,917 bytes, SHA256 `b4d7ab384c2749015be6f68670085950e8bdd3d8a7df6d1924521b4c2c186656`. De echte Windows-speler slaagt voor 808 controles en alle 826 Python-tests zijn groen.
+
+## Versie 0.24: eigen gesprekken, opdrachten en praatjes
+
+De inhoudlaag van versie 0.20 kan nu ook **gesprekken**, **opdrachten** en **extra praatjes voor bestaande bewoners** dragen. Een extra praatje heeft altijd een voorwaarde, zodat het oorspronkelijke gesprek van een bewoner de terugval blijft; een praatje zonder voorwaarde wordt geweigerd, net als het vervangen van een oorspronkelijk gesprek of een oorspronkelijke opdracht. `tools/unity_content.py` controleert ook dat verwijzingen bestaan, dat voorwaarden en acties bekend zijn en dat elke Nederlandse tekst een Engelse heeft.
+
+Er is nog geen nieuw verhaal toegevoegd: het bestand is leeg uitgeleverd en voor spelers verandert er niets zichtbaars. Nieuwe gebieden en vijanden kunnen nog niet via deze laag.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase28-preview-f90ccc01), versie 0.24.0-phase28. ZIP `BlueMapUnityPreview-phase-28-f90ccc01-Windows-x64.zip`: 76,793,799 bytes, SHA256 `ffd661138b5019fcad3a6495997770a7a15a96316882871def8e8cf8df57cfc8`. De echte Windows-speler slaagt voor 809 controles en alle 836 Python-tests zijn groen. In de eindtest is een proefgesprek met keuze gevoerd met Oudste Bram, een proefopdracht gestart en afgerond, in beide talen, met opslaan, herladen en terugschrijven voor Godot.
 
 ## Terug naar Godot blijft mogelijk
 

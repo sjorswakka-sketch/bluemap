@@ -1,6 +1,6 @@
 # BlueMap Quest in Unity uitbreiden
 
-Deze gids zegt waar de dingen staan, wat je veilig kunt veranderen en wat eerst een opknapbeurt nodig heeft. Hij beschrijft de stand van versie 0.23.
+Deze gids zegt waar de dingen staan, wat je veilig kunt veranderen en wat eerst een opknapbeurt nodig heeft. Hij beschrijft de stand van versie 0.24.
 
 ## Hoe de game in elkaar zit
 
@@ -50,7 +50,9 @@ Zo voeg je een voorwerp toe:
 
 `python tools/unity_content.py --check` controleert het bestand: alleen bekende onderdelen, ids die niet botsen met oorspronkelijke inhoud en een Engelse tekst bij elke Nederlandse. Die controle draait ook op GitHub. Een eigen voorwerp verschijnt in je tas, wordt opgeslagen en geladen, en gaat mee in een kopie voor Godot; de Godot-game kent het voorwerp zelf niet en toont het dus zonder naam.
 
-**Wat de laag nu kan en wat nog niet.** Op dit moment kun je voorwerpen en teksten toevoegen. Het bestand is leeg uitgeleverd: er is geen nieuwe spelinhoud verzonnen. Kaarten, vijanden, gesprekken, opdrachten, recepten en winkels kunnen nog niet via deze laag worden uitgebreid; hun catalogi zitten verspreid over de opnamebestanden van de fases. Ze openstellen gaat per soort op dezelfde manier: de plek waar de game de catalogus leest laat je door `ContentExtensions.Merge("<soort>", ...)` lopen, je voegt de soort toe aan `ContentExtensions.Catalogs` en aan `tools/unity_content.py`, en je schrijft een controle in de eindtest. De vergelijking met Godot blijft daarbij geldig voor alles wat oorspronkelijk is; voor nieuwe inhoud bestaat geen Godot-vergelijking.
+**Gesprekken, opdrachten en praatjes (sinds versie 0.24).** In hetzelfde bestand staan ook `dialogues`, `quests` en `npcRules`. Een gesprek heeft dezelfde vorm als in de oorspronkelijke game: `speaker`, `lines`, en naar keuze `next`, `choices` (met `text`, `do`, `next`, `if`) en `do`. Een opdracht heeft een `title` en `steps` met `text` en naar keuze `advance_if`. Met `npcRules` geef je een bestaande bewoner een extra praatje: `{"bram": [{"if": [["quest", "main", "done"]], "talk": "ext_mijn_gesprek"}]}`. De voorwaarde is verplicht; zonder voorwaarde zou het nieuwe praatje het oorspronkelijke vervangen. Voorwaarden en acties zijn die van de oorspronkelijke game (bijvoorbeeld `flag`, `quest`, `has`; `start_quest`, `set_flag`, `give`, `coins`).
+
+**Wat de laag nu kan en wat nog niet.** Op dit moment kun je voorwerpen, gesprekken, opdrachten, praatjes en teksten toevoegen. Het bestand is leeg uitgeleverd: er is geen nieuwe spelinhoud verzonnen. Kaarten, vijanden, recepten en winkels kunnen nog niet via deze laag worden uitgebreid; hun catalogi zitten verspreid over de opnamebestanden van de fases. Ze openstellen gaat per soort op dezelfde manier: de plek waar de game de catalogus leest laat je door `ContentExtensions.Merge("<soort>", ...)` lopen, je voegt de soort toe aan `ContentExtensions.Catalogs` en aan `tools/unity_content.py`, en je schrijft een controle in de eindtest. De vergelijking met Godot blijft daarbij geldig voor alles wat oorspronkelijk is; voor nieuwe inhoud bestaat geen Godot-vergelijking.
 
 ## Regels en systemen aanpassen
 
