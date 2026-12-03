@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.22](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase26-preview-571be86b), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.23](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase27-preview-b3debe8e), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -43,6 +43,14 @@ Voor wie verder wil bouwen staat in [unity/UITBREIDEN.md](../../unity/UITBREIDEN
 Vuurvliegjes, vlinders, bladeren en voetsporen zijn nieuw ten opzichte van Godot. Alles is versiering. De renderer is niet vervangen: de eindtests van eerdere fases vergelijken gerenderde beelden en zouden daarmee ongeldig worden. Echte schaduwen en lichtbronnen die schaduw werpen zitten er dus nog niet in.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase26-preview-571be86b), versie 0.22.0-phase26. ZIP `BlueMapUnityPreview-phase-26-571be86b-Windows-x64.zip`: 76,785,633 bytes, SHA256 `60cb3e8018959467afddc09748c5f91c043566164df655311672ec31e4674a1c`. De echte Windows-speler slaagt voor 807 controles en alle 826 Python-tests zijn groen. Hoe het er in beweging uitziet heeft nog geen mens beoordeeld; in het testbeeld zijn de vuurvliegjes klein.
+
+## Versie 0.23: een instellingenscherm
+
+In het pauzemenu onder **Meer instellingen…** en op het titelscherm onder **Instellingen** regel je taal, muziek, geluid en dempen (die horen bij je profiel) en de schakelaars van deze computer: volledig scherm, controllertrilling, de camera die vooruitkijkt, vonken en schokgolven, de levende wereld en bewegend water. De schakelaars blijven bewaard in de eigen instellingen van de game. Automatische tests houden ze alleen in het geheugen en lezen of wijzigen je eigen instellingen niet.
+
+Dit is één nieuw scherm in het bestaande tekensysteem; de andere menu's zijn niet opnieuw opgebouwd. Volledig scherm is niet door een mens geprobeerd, ook niet op een scherm dat geen 16:9 is.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase27-preview-b3debe8e), versie 0.23.0-phase27. ZIP `BlueMapUnityPreview-phase-27-b3debe8e-Windows-x64.zip`: 76,791,917 bytes, SHA256 `b4d7ab384c2749015be6f68670085950e8bdd3d8a7df6d1924521b4c2c186656`. De echte Windows-speler slaagt voor 808 controles en alle 826 Python-tests zijn groen.
 
 ## Terug naar Godot blijft mogelijk
 
