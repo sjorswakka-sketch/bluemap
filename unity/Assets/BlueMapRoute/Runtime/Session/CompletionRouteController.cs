@@ -47,7 +47,7 @@ namespace BlueMapMigration.Route
   {
    var state=Gameplay.State;var weapons=Progression.Catalogs.Require("weapons");string weapon=state.Get("weapon").AsString();
    string weaponName=weapons.TryGet(weapon,out var data)?Translate(StoryModel.G(data,"name",StoryModel.S(weapon)).AsString()):weapon;
-   var quests=state.Get("quests");int done=quests.Entries.Count(row=>row.Value.TryGet("state",out var s)&&s.Kind=="string"&&s.AsString()=="done"),all=Progression.Catalogs.Require("quests").Entries.Count;
+   var quests=state.Get("quests");int done=quests.Entries.Count(row=>row.Value.TryGet("state",out var s)&&s.Kind=="string"&&s.AsString()=="done"),all=Story.Catalogs.Require("quests").Entries.Count;
    return new List<(string,string)>{
     (Translate("Speeltijd"),FormatPlayTime(state.Get("play_time").AsDouble())),(Translate("Verslagen vijanden"),state.Get("kills").AsInt64().ToString()),
     (Translate("Munten"),state.Coins.ToString()),(Translate("Zwaard"),weaponName),(Translate("Hartjes"),Gameplay.MaxHp.ToString()),

@@ -70,6 +70,7 @@
    "completion_native_three_rendered_captures",
    "completion_native_title_intro_and_hearts",
    "completion_native_unity_owned_content_layer",
+   "completion_native_unity_owned_dialogue_quest_and_talk",
    "completion_no_personal_saves_used"
   ],
   "returnCases": 24,
@@ -104,7 +105,7 @@
   "unity/Assets/BlueMapCompletion/Runtime/Export/LegacySaveExporter.cs": "14f4aed6bc4085dbfdfbe10b2e8ecbc9ab295e23c226eeb8fe0afc67457fc031",
   "unity/Assets/BlueMapCompletion/Runtime/Export/LegacySaveExporter.cs.meta": "0b121e1b5d5137209ff5d95d467e96e6e7b1cebc5f3a0af140650ded73a69c4f",
   "unity/Assets/BlueMapCompletion/Runtime/Probes.meta": "f6b5c843fbfa4173760724f0d17f24d10e79905afbbcb405f0579ea22bc5f59f",
-  "unity/Assets/BlueMapCompletion/Runtime/Probes/CompletionProbeRunner.cs": "67ca949c6fba9f67da9d0dfc9896762293f5b193fdbb47d2ad09e8c43bc31ff7",
+  "unity/Assets/BlueMapCompletion/Runtime/Probes/CompletionProbeRunner.cs": "30e92232e41e0e96e2d5d5811e2d40531a4af3313fc566c712962bb8053c2018",
   "unity/Assets/BlueMapCompletion/Runtime/Probes/CompletionProbeRunner.cs.meta": "7daee621603ad709d9ebd1ea1dac309f65f7a66837467798ab08292715260fc1",
   "unity/Assets/BlueMapCompletion/Runtime/Resources.meta": "cc7018b78e3836d9c220600dbb4c8dd7f9e146b7d4c9dafbdacc9aaa8892c92a",
   "unity/Assets/BlueMapCompletion/Runtime/Resources/BlueMapExportOracle.json": "890ecadf45c9b056d1e6a0913e2bd1b5fdbe6c91e3ed3f3d3e46ffb7fe5e9612",
@@ -119,7 +120,7 @@
   "unity/Assets/BlueMapCompletion/Runtime/UI/SettingsPanel.cs.meta": "86b81c5e56929aed6a10a427eeb08107eae4c7f64bc3ad4d97c2c34da9b7753c",
   "unity/Assets/BlueMapCompletion/Runtime/UI/TitlePanel.cs": "0e640aaaa61357ddddfae5b0bd49dfced0164a1d1f6fcde721ff445fb1420ec0",
   "unity/Assets/BlueMapCompletion/Runtime/UI/TitlePanel.cs.meta": "79421d0cc79436aa253f660543d9dc0d919029094063efa8ada7d1d5391ed416",
-  "unity/Assets/BlueMapRoute/Runtime/Session/CompletionRouteController.cs": "4e4ec92b140a5c598eea748082fba7cbcb9342a1ead2f243e1402cbae8f23412",
+  "unity/Assets/BlueMapRoute/Runtime/Session/CompletionRouteController.cs": "bdde01575f39f98c09c02dba11ec5d7bb63d6b44a8e34f27ec264c7c0ecfac06",
   "unity/Assets/BlueMapRoute/Runtime/Session/CompletionRouteController.cs.meta": "5c5f36ae356e2dbe5bb559f05375462880401c23df16124a40c2701cd1604a14"
  }
 }

@@ -269,7 +269,7 @@ namespace BlueMapMigration.Completion
             var returned = LegacySaveExporter.Export(state.Snapshot());
             bool toGodot = returned.UnknownToGodot.Count == 0 && importer.Import(returned.SaveJson).State.Count("ext_proefmunt") == 3;
             bool noReplace = false; try { ContentExtensions.UseForTest("{\"schema\":\"bluemap.unity.extensions.v1\",\"items\":{\"potion\":{\"name\":\"Nep\",\"icon\":1}}}"); var ignored = route.Inventory.Items; } catch (FormatException) { noReplace = true; }
-            bool noUnknown = false; try { ContentExtensions.UseForTest("{\"schema\":\"bluemap.unity.extensions.v1\",\"quests\":{}}"); } catch (FormatException) { noUnknown = true; }
+            bool noUnknown = false; try { ContentExtensions.UseForTest("{\"schema\":\"bluemap.unity.extensions.v1\",\"maps\":{}}"); } catch (FormatException) { noUnknown = true; }
             ContentExtensions.UseForTest(null);
             state.Set("inventory", InventoryModel.Replace(state.Get("inventory"), "ext_proefmunt", FoundationValue.Integer(0), true));
             bool restored = ReferenceEquals(route.Inventory.Items, route.Inventory.Oracle.Require("catalogs").Require("items")) && route.Save() && state.Count("ext_proefmunt") == 0;
@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.23.0-phase27");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.24.0-phase28");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -366,6 +366,38 @@ namespace BlueMapMigration.Completion
             route.FeelEffectsEnabled = false; route.LivingWorldEnabled = false; route.WaterEffectsEnabled = false; route.Tick(.1);
             if (!(untouched && shown && wrapsRows && noRumble && rumbleBack && noSparks && sparksBack && alive && quietWorld && stillWater && noLead && windowLeftAlone && language && volume && capped && mute && backToPause && nothingStored)) Detail("settings", ("untouched", untouched), ("shown", shown), ("wraps", wrapsRows), ("noRumble", noRumble), ("rumbleBack", rumbleBack), ("noSparks", noSparks), ("sparksBack", sparksBack), ("alive", alive), ("quietWorld", quietWorld), ("stillWater", stillWater), ("noLead", noLead), ("window", windowLeftAlone), ("language", language), ("volume", volume), ("capped", capped), ("mute", mute), ("pause", backToPause), ("stored", nothingStored), ("changes", GameSettings.Changes));
             check("completion_native_settings_screen_and_switches", untouched && shown && wrapsRows && noRumble && rumbleBack && noSparks && sparksBack && alive && quietWorld && stillWater && noLead && windowLeftAlone && language && volume && capped && mute && backToPause && nothingStored && captures == 8);
+
+            // --- Unity-owned story: a new talk for someone who already lives here, a dialogue with a choice and a quest ---
+            Travel("village"); route.CloseModal(); var story = route.Story; var originalStory = story.Catalogs;
+            bool plainStory = originalStory.Require("quests").Entries.Count == 33 && originalStory.Require("dialogues").Entries.Count == 244 && ReferenceEquals(story.Catalogs, originalStory);
+            int bramRules = originalStory.Require("npcs").Require("bram").Require("rules").Items.Count;
+            ContentExtensions.UseForTest("{\"schema\":\"bluemap.unity.extensions.v1\",\"dialogues\":{\"ext_bram_vraag\":{\"speaker\":\"Oudste Bram\",\"lines\":[\"Proefvraag van Unity.\"],\"choices\":[{\"text\":\"Ik doe het.\",\"do\":[[\"start_quest\",\"ext_proef\"]],\"next\":\"ext_bram_dank\"},{\"text\":\"Nu niet.\"}]},\"ext_bram_dank\":{\"speaker\":\"Oudste Bram\",\"lines\":[\"Proefdank van Unity.\"],\"do\":[[\"set_flag\",\"ext_begonnen\"]]}},\"quests\":{\"ext_proef\":{\"title\":\"Proefopdracht van Unity\",\"steps\":[{\"text\":\"Proefstap een.\",\"advance_if\":[[\"flag\",\"ext_stap\"]]},{\"text\":\"Proefstap twee.\"}]}},\"npcRules\":{\"bram\":[{\"if\":[[\"flag\",\"ext_vraag\"]],\"talk\":\"ext_bram_vraag\"}]},\"translations\":{\"Proefopdracht van Unity\":\"Unity test quest\",\"Proefstap een.\":\"Test step one.\"}}");
+            var extended = story.Catalogs; var rulesNow = extended.Require("npcs").Require("bram").Require("rules").Items;
+            bool layered = extended.Require("quests").Entries.Count == 34 && extended.Require("dialogues").Entries.Count == 246 && rulesNow.Count == bramRules + 1 && rulesNow[0].Require("talk").AsString() == "ext_bram_vraag"
+                && extended.Require("quests").TryGet("main", out _) && extended.Require("npcs").Entries.Count == 35 && ReferenceEquals(story.Catalogs, extended);
+            bool usual = story.Talk("bram") && story.Dialogue != null && !story.Dialogue.Id.StartsWith("ext_", StringComparison.Ordinal); story.CloseDialogue();
+            state.SetFlag("ext_vraag", true); bool asked = story.Talk("bram") && story.Dialogue != null && story.Dialogue.Id == "ext_bram_vraag" && story.Dialogue.Lines[0] == "Proefvraag van Unity.";
+            for (int i = 0; i < 4 && story.Dialogue != null && !story.Dialogue.ChoicesReady; i++) story.Advance();
+            bool choice = story.Dialogue != null && story.Dialogue.ChoicesReady && story.Dialogue.Choices.Count == 2 && story.Choose(0);
+            bool accepted = story.QuestState("ext_proef") == "active" && story.Dialogue != null && story.Dialogue.Id == "ext_bram_dank";
+            for (int i = 0; i < 4 && story.Dialogue != null; i++) story.Advance(); accepted &= story.Dialogue == null && state.Flag("ext_begonnen");
+            bool steps = story.QuestText("ext_proef").Contains("Proefstap een.") && story.QuestStep("ext_proef") == 0; state.SetFlag("ext_stap", true); story.RefreshQuests();
+            steps &= story.QuestStep("ext_proef") == 1 && story.QuestText("ext_proef").Contains("Proefstap twee.");
+            if (route.Locale != "nl") route.ToggleLanguage(); bool dutchTitle = story.QuestTitle("ext_proef") == "Proefopdracht van Unity"; route.ToggleLanguage(); route.Tick(0);
+            bool englishTitle = route.Story.QuestTitle("ext_proef") == "Unity test quest"; route.ToggleLanguage(); route.Tick(0);
+            bool storyKept = route.Save() && route.Reload(false); route.Tick(0); state = route.Gameplay.State; story = route.Story;
+            storyKept &= story.QuestState("ext_proef") == "active" && story.QuestStep("ext_proef") == 1 && state.Flag("ext_begonnen");
+            var storyBack = importer.Import(LegacySaveExporter.Export(state.Snapshot()).SaveJson).State; bool storyToGodot = storyBack.Get("quests").TryGet("ext_proef", out _) && storyBack.Flag("ext_begonnen");
+            bool finished = story.FinishQuest("ext_proef") && story.QuestState("ext_proef") == "done";
+            ContentExtensions.Suspended = true; bool suspended = story.Catalogs.Require("quests").Entries.Count == 33; ContentExtensions.Suspended = false; suspended &= story.Catalogs.Require("quests").Entries.Count == 34;
+            bool noStranger = false; try { ContentExtensions.UseForTest("{\"schema\":\"bluemap.unity.extensions.v1\",\"dialogues\":{\"ext_a\":{\"lines\":[\"Dag\"]}},\"npcRules\":{\"niemand\":[{\"if\":[[\"flag\",\"x\"]],\"talk\":\"ext_a\"}]}}"); var ignoredStory = story.Catalogs; } catch (FormatException) { noStranger = true; }
+            bool noTakeover = false; try { ContentExtensions.UseForTest("{\"schema\":\"bluemap.unity.extensions.v1\",\"dialogues\":{\"ext_a\":{\"lines\":[\"Dag\"]}},\"npcRules\":{\"bram\":[{\"talk\":\"ext_a\"}]}}"); } catch (FormatException) { noTakeover = true; }
+            bool noQuestReplace = false; try { ContentExtensions.UseForTest("{\"schema\":\"bluemap.unity.extensions.v1\",\"quests\":{\"main\":{\"title\":\"Nep\",\"steps\":[{\"text\":\"Nep\"}]}}}"); var ignoredQuests = story.Catalogs; } catch (FormatException) { noQuestReplace = true; }
+            ContentExtensions.UseForTest(null); bool storyRestored = ReferenceEquals(story.Catalogs, originalStory);
+            state.Set("quests", InventoryModel.Replace(state.Get("quests"), "ext_proef", FoundationValue.Integer(0), true)); foreach (string flag in new[] { "ext_vraag", "ext_begonnen", "ext_stap" }) state.Set("flags", InventoryModel.Replace(state.Get("flags"), flag, FoundationValue.Boolean(false), true));
+            storyRestored &= route.Save() && !state.Get("quests").TryGet("ext_proef", out _);
+            if (!(plainStory && layered && usual && asked && choice && accepted && steps && dutchTitle && englishTitle && storyKept && storyToGodot && finished && suspended && noStranger && noTakeover && noQuestReplace && storyRestored)) Detail("story-layer", ("plain", plainStory), ("layered", layered), ("usual", usual), ("asked", asked), ("choice", choice), ("accepted", accepted), ("steps", steps), ("dutch", dutchTitle), ("english", englishTitle), ("kept", storyKept), ("godot", storyToGodot), ("finished", finished), ("suspended", suspended), ("stranger", noStranger), ("takeover", noTakeover), ("replace", noQuestReplace), ("restored", storyRestored));
+            check("completion_native_unity_owned_dialogue_quest_and_talk", plainStory && layered && usual && asked && choice && accepted && steps && dutchTitle && englishTitle && storyKept && storyToGodot && finished && suspended && noStranger && noTakeover && noQuestReplace && storyRestored);
         }
     }
 }

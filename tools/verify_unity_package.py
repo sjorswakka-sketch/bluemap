@@ -30,7 +30,7 @@ PREVIEW_VERSIONS = {3: PREVIEW_VERSION, 6: "0.2.0-phase6", 7: "0.3.0-phase7",
                     16: "0.12.0-phase16", 17: "0.13.0-phase17", 18: "0.14.0-phase18", 19: "0.15.0-phase19", 20: "0.16.0-phase20",
                     21: "0.17.0-phase21", 22: "0.18.0-phase22",
                     23: "0.19.0-phase23", 24: "0.20.0-phase24", 25: "0.21.0-phase25",
-                    26: "0.22.0-phase26", 27: "0.23.0-phase27"}
+                    26: "0.22.0-phase26", 27: "0.23.0-phase27", 28: "0.24.0-phase28"}
 RESIDENTS_THIRD_PARTY_NOTICE = '''Godot Engine (4.4.1) AStarGrid2D and SortArray behavior adaptation.
 https://github.com/godotengine/godot/tree/4.4.1-stable/core/math/a_star_grid_2d.cpp
 https://github.com/godotengine/godot/tree/4.4.1-stable/core/templates/sort_array.h
@@ -513,6 +513,8 @@ FEEL_DETAIL_CHECKS = {"completion_native_sparks_rings_camera_lead_and_rumble"}
 LIVING_DETAIL_CHECKS = {"completion_native_living_world_life_footprints_and_fish"}
 # Added with version 0.23.
 SETTINGS_DETAIL_CHECKS = {"completion_native_settings_screen_and_switches"}
+# Added with version 0.24.
+STORY_LAYER_DETAIL_CHECKS = {"completion_native_unity_owned_dialogue_quest_and_talk"}
 REQUIRED_FILES = {
     "BlueMapUnityProbe.exe", "UnityPlayer.dll", "UnityCrashHandler64.exe",
     "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll",
@@ -1135,6 +1137,8 @@ def validate_completion(result: dict, identity: dict) -> None:
         require(LIVING_DETAIL_CHECKS <= names, "Required living world check is missing")
     if identity["phase"] >= 27:
         require(SETTINGS_DETAIL_CHECKS <= names, "Required settings screen check is missing")
+    if identity["phase"] >= 28:
+        require(STORY_LAYER_DETAIL_CHECKS <= names, "Required story layer check is missing")
     maps, average, slowest = result["frameMaps"], result["frameAverageMs"], result["frameSlowestMs"]
     require(isinstance(maps, list) and len(maps) == 5 and len(set(maps)) == 5 and all(isinstance(name, str) for name in maps),
             "Frame times must cover five different maps")
@@ -1211,6 +1215,7 @@ def _instructions(identity: dict) -> bytes:
         21: "Migratiefase 21: het uur van de dag, donkere grotten, weer, lamplicht en achtergrondgeluid, de wereldkaart (N), snelreizen tussen altaren, prestaties (T), het beestenboek (B) en taal en geluid in het pauzemenu; nog niet de volledige overgezette game.\n",
         22: "Migratiefase 22: het einde met epiloog en aftiteling, Nieuw spel+, een veilige kopie terug naar de Godot-game, gemeten beeldtijden en een lange speelsessie door alle 37 gebieden. Unity is nog niet de hoofdversie; dat is de laatste fase.\n",
         23: "Fase 23: Unity is de hoofdversie. De game begint met een titelscherm (Doorgaan, Nieuw spel, Nieuw spel+, geluid, bediening, opslag en import) en de openingspagina's, en toont je levens als hartjes. Nog niet alles uit de Godot-game is overgezet; zie de pagina van fase 23 op GitHub.\n",
+        28: "Versie 0.24: de Unity-game kan nu ook eigen gesprekken, opdrachten en extra praatjes voor bestaande bewoners dragen, bovenop de oorspronkelijke inhoud. Er is nog geen nieuw verhaal toegevoegd. Nog niet alles uit de Godot-game is overgezet; zie de pagina van fase 23 op GitHub.\n",
         27: "Versie 0.23: een instellingenscherm in het pauzemenu en op het titelscherm, met taal, volume, volledig scherm en schakelaars voor trilling, camera, vonken, de levende wereld en bewegend water. Nog niet alles uit de Godot-game is overgezet; zie de pagina van fase 23 op GitHub.\n",
         26: "Versie 0.22: de wereld leeft: vuurvliegjes in het donker, vlinders overdag, vallende bladeren in het bos, voetsporen in sneeuw en zand en af en toe een vis die uit het meer springt. Nog niet alles uit de Godot-game is overgezet; zie de pagina van fase 23 op GitHub.\n",
         25: "Versie 0.21: rake klappen geven vonken en een schokgolf, de camera kijkt een stukje vooruit in je looprichting en een controller trilt kort bij klappen. Nog niet alles uit de Godot-game is overgezet; zie de pagina van fase 23 op GitHub.\n",
