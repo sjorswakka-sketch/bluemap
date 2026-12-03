@@ -40,7 +40,7 @@
   "requires_next_go": false,
   "unity_probe_created": true,
   "game_port_started": true,
-  "probe_release": "https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase25-preview-a384ab91",
+  "probe_release": "https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase26-preview-571be86b",
   "local_build_route_verified": true,
   "github_hosted_unity_build_verified": false,
   "preview_reference": "preview.json",
@@ -276,7 +276,7 @@
   "godot_source_preserved": true,
   "main_switch_fast_forward_from": "a8a988be27835dec979d2523a3a85a34385eac54",
   "finishing_round_build_source": "4259c060f498a5f7ea21877d9a35a94e1e79e401",
-  "unity_version": "0.21",
+  "unity_version": "0.22",
   "unity_owned_content_layer": true,
-  "latest_build_source": "a384ab91943da374d12e97d8f855237470be3d89"
+  "latest_build_source": "571be86bb125c2a6609ff55d87f0e6859b2a2d56"
 }

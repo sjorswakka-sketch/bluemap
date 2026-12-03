@@ -1,6 +1,6 @@
 # BlueMap Quest in Unity uitbreiden
 
-Deze gids zegt waar de dingen staan, wat je veilig kunt veranderen en wat eerst een opknapbeurt nodig heeft. Hij beschrijft de stand van versie 0.21.
+Deze gids zegt waar de dingen staan, wat je veilig kunt veranderen en wat eerst een opknapbeurt nodig heeft. Hij beschrijft de stand van versie 0.22.
 
 ## Hoe de game in elkaar zit
 
@@ -72,7 +72,7 @@ Dit kan, maar de game is nu gebouwd om de Godot-versie exact te volgen, niet om 
 
 ## Wat nog niet gelijk is aan de Godot-game
 
-Het water beweegt sinds versie 0.20 (glinsteringen op het meer, stroming en rimpels, stoom en de geiser), maar de waterval en de springende vis ontbreken nog, en stoom bestaat uit vierkante wolkjes. Vonken en schokgolven zijn er sinds versie 0.21 (`FeelRouteController.cs`: `Burst`, `Ring`), maar nog niet op elke plek waar Godot ze toont: nu bij klappen, vallende vijanden en oppakken. Verder: de zichtbare standen van doelwitten, spiegels, vuurkorven en het tijrad; het geschilderde kaartbeeld en de kaart in de epiloog; de oefenpoppen in Rafs werkplaats. Fases 20 en 21 zijn zonder Godot-opname overgezet. Niemand heeft de Unity-versie nog met de hand van begin tot eind uitgespeeld.
+Het water beweegt sinds versie 0.20 (glinsteringen op het meer, stroming en rimpels, stoom en de geiser), maar de waterval ontbreekt nog en stoom bestaat uit vierkante wolkjes. De springende vis en de kleine dieren van versie 0.22 staan in `LivingRouteController.cs`. Vonken en schokgolven zijn er sinds versie 0.21 (`FeelRouteController.cs`: `Burst`, `Ring`), maar nog niet op elke plek waar Godot ze toont: nu bij klappen, vallende vijanden en oppakken. Verder: de zichtbare standen van doelwitten, spiegels, vuurkorven en het tijrad; het geschilderde kaartbeeld en de kaart in de epiloog; de oefenpoppen in Rafs werkplaats. Fases 20 en 21 zijn zonder Godot-opname overgezet. Niemand heeft de Unity-versie nog met de hand van begin tot eind uitgespeeld.
 
 ## Controleren voordat je iets deelt
 

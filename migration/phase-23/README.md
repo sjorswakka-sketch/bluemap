@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.21](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase25-preview-a384ab91), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.22](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase26-preview-571be86b), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -34,6 +34,16 @@ Voor wie verder wil bouwen staat in [unity/UITBREIDEN.md](../../unity/UITBREIDEN
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase25-preview-a384ab91), versie 0.21.0-phase25. ZIP `BlueMapUnityPreview-phase-25-a384ab91-Windows-x64.zip`: 76,781,752 bytes, SHA256 `52d1d8b63089c61bf122ce4ef8d207f93e5d86d1dd1417c168003bea1aeae7bb`. De echte Windows-speler slaagt voor 806 controles en alle 826 Python-tests zijn groen. De effecten zelf zijn in de eindtest gecontroleerd; dat ze aan de echte gevechtsgebeurtenissen hangen is in de bron gecontroleerd, niet in een gespeeld gevecht. In automatische tests van eerdere fases staan deze effecten uit, zodat hun beeldvergelijkingen geldig blijven.
 
+## Versie 0.22: een levende wereld
+
+- **Vuurvliegjes** buiten in het donker, **vlinders** op een droge dag en **vallende bladeren** in het bos. Ze horen bij plek en uur: niet in sneeuw of woestijn, niet binnen, niet in de regen.
+- **Voetsporen** in sneeuw en zand, één per stap, die na zes seconden vervagen.
+- **De springende vis** op het meer, met plons en kring, zoals in `scripts/entities/meer_water.gd`. Dit hoorde bij de Godot-game en ontbrak nog.
+
+Vuurvliegjes, vlinders, bladeren en voetsporen zijn nieuw ten opzichte van Godot. Alles is versiering. De renderer is niet vervangen: de eindtests van eerdere fases vergelijken gerenderde beelden en zouden daarmee ongeldig worden. Echte schaduwen en lichtbronnen die schaduw werpen zitten er dus nog niet in.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase26-preview-571be86b), versie 0.22.0-phase26. ZIP `BlueMapUnityPreview-phase-26-571be86b-Windows-x64.zip`: 76,785,633 bytes, SHA256 `60cb3e8018959467afddc09748c5f91c043566164df655311672ec31e4674a1c`. De echte Windows-speler slaagt voor 807 controles en alle 826 Python-tests zijn groen. Hoe het er in beweging uitziet heeft nog geen mens beoordeeld; in het testbeeld zijn de vuurvliegjes klein.
+
 ## Terug naar Godot blijft mogelijk
 
 - De tag `godot-baseline-0.34.0` wijst naar de laatste Godot-commit `a8a988be27835dec979d2523a3a85a34385eac54`.
@@ -43,6 +53,6 @@ Voor wie verder wil bouwen staat in [unity/UITBREIDEN.md](../../unity/UITBREIDEN
 
 ## Eerlijk over wat "hoofdversie" nu betekent
 
-Unity is de versie waarop verder wordt gebouwd. De Unity-game is nog niet in alles gelijk aan de Godot-game: het kaartbeeld in de epiloog, de waterval, de springende vis en de oefenpoppen in Rafs werkplaats ontbreken nog, en fases 20 en 21 zijn zonder Godot-opname overgezet. De volledige lijst staat bij [fase 22](../phase-22/README.md). GitHub bouwt de Unity-speler niet zelf: de Windows-versie wordt lokaal gebouwd en getest, en GitHub controleert bron en download. Een fysieke controller is niet handmatig getest. Wie de complete oorspronkelijke game wil spelen, gebruikt tot die punten zijn afgewerkt de Godot-download.
+Unity is de versie waarop verder wordt gebouwd. De Unity-game is nog niet in alles gelijk aan de Godot-game: het kaartbeeld in de epiloog, de waterval en de oefenpoppen in Rafs werkplaats ontbreken nog, en fases 20 en 21 zijn zonder Godot-opname overgezet. De volledige lijst staat bij [fase 22](../phase-22/README.md). GitHub bouwt de Unity-speler niet zelf: de Windows-versie wordt lokaal gebouwd en getest, en GitHub controleert bron en download. Een fysieke controller is niet handmatig getest. Wie de complete oorspronkelijke game wil spelen, gebruikt tot die punten zijn afgewerkt de Godot-download.
 
 De standaardbranch van de repository op GitHub is niet gewijzigd; beide branches wijzen na deze fase naar dezelfde commit. De branch `main` is niet aangeraakt.
