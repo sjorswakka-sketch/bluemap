@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.24](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase28-preview-f90ccc01), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.25](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase29-preview-ce313e15), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -59,6 +59,17 @@ De inhoudlaag van versie 0.20 kan nu ook **gesprekken**, **opdrachten** en **ext
 Er is nog geen nieuw verhaal toegevoegd: het bestand is leeg uitgeleverd en voor spelers verandert er niets zichtbaars. Nieuwe gebieden en vijanden kunnen nog niet via deze laag.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase28-preview-f90ccc01), versie 0.24.0-phase28. ZIP `BlueMapUnityPreview-phase-28-f90ccc01-Windows-x64.zip`: 76,793,799 bytes, SHA256 `ffd661138b5019fcad3a6495997770a7a15a96316882871def8e8cf8df57cfc8`. De echte Windows-speler slaagt voor 809 controles en alle 836 Python-tests zijn groen. In de eindtest is een proefgesprek met keuze gevoerd met Oudste Bram, een proefopdracht gestart en afgerond, in beide talen, met opslaan, herladen en terugschrijven voor Godot.
+
+## Versie 0.25: de gekozen stijl
+
+Sjors koos op 3 december 2026 uit vijf opties de stijl "warm verhaal" met de lijnen van "helder en strak" alleen om figuren en vijanden.
+
+- **Warm verhaal**: lichte tinten warmer, schaduwen koeler, een zachte gloed op lichte plekken en donkerdere hoeken. Het is een bewerking van het beeld van de wereldcamera (`WarmStoryEffect.cs`, `BlueMapWarmStory.shader`); menu's en het HUD worden daarna getekend en blijven zoals ze waren.
+- **Lijn om figuren**: de speler, bewoners en vijanden krijgen een dunne donkere lijn (`FigureOutline.cs`); bomen, huizen en voorwerpen niet.
+
+Beide staan aan en zijn los uit te zetten bij Instellingen. In automatische tests van eerdere fases blijft de camera volledig onaangeroerd, zodat hun beeldvergelijkingen geldig blijven.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase29-preview-ce313e15), versie 0.25.0-phase29. ZIP `BlueMapUnityPreview-phase-29-ce313e15-Windows-x64.zip`: 76,802,633 bytes, SHA256 `b4b2cc1f5aafcd4f47a7fdb90b33e3890cf17a2efa2f0c468370300c8e919d3a`. De echte Windows-speler slaagt voor 810 controles en alle 836 Python-tests zijn groen. De eindtest meet op het gerenderde beeld dat het midden warmer wordt en de rand donkerder, en telt de lijnen om de figuren. Hoe het er in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 

@@ -1,6 +1,6 @@
 # BlueMap Quest in Unity uitbreiden
 
-Deze gids zegt waar de dingen staan, wat je veilig kunt veranderen en wat eerst een opknapbeurt nodig heeft. Hij beschrijft de stand van versie 0.24.
+Deze gids zegt waar de dingen staan, wat je veilig kunt veranderen en wat eerst een opknapbeurt nodig heeft. Hij beschrijft de stand van versie 0.25.
 
 ## Hoe de game in elkaar zit
 
@@ -67,6 +67,7 @@ Dit kan, maar de game is nu gebouwd om de Godot-versie exact te volgen, niet om 
 
 - **Instellingen van de computer** (volledig scherm en de schakelaars van de versieringen) staan in `GameSettings.cs` en het scherm in `SettingsPanel.cs`. Een nieuwe schakelaar voeg je toe aan `GameSettings.Keys` en als rij in het paneel.
 - **Menu's zijn getekend met IMGUI** (Unity's eenvoudige tekensysteem) op een vast vlak van 1152×648. Voor animaties, schaalbare schermen en controllerfocus is een overstap naar UI Toolkit of uGUI nodig. De panelen hebben een model los van het tekenen, dus dat kan paneel voor paneel.
+- **De stijl** (sinds versie 0.25) is een bewerking van het camerabeeld in `BlueMapCompletion/Runtime/Style` en een lijn om figuren. De sterkte en kleuren staan in `BlueMapWarmStory.shader`; welke figuren een lijn krijgen bepaalt `StyleRouteController.cs`.
 - **De renderer is de ingebouwde pipeline** met eigen eenvoudige shaders voor dag/nacht en licht. Voor 2D-licht, schaduwen en nabewerking is de Universal Render Pipeline (URP 2D) de gebruikelijke stap; de sprites en tegels blijven dan bruikbaar, de twee eigen shaders worden vervangen.
 - **De wereld wordt uit data opgebouwd**, niet uit Unity-scènes. Dat is goed voor grote werelden, maar een ontwerper kan nu geen kaart in de Unity-editor bewerken. Een kaarteditor of import uit Tiled is een logische uitbreiding.
 - **De code is compact geschreven** (lange regels, weinig tussenstappen) om dicht bij de bron te blijven. Vóór een grote verbouwing loont het om de onderdelen die je aanpakt eerst leesbaar te maken en in eigen assemblies te zetten, zodat compileren sneller gaat en afhankelijkheden zichtbaar worden.
