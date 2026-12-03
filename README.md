@@ -2,6 +2,8 @@
 
 ## Unity-versie: de hoofdversie
 
+**[Download de launcher](https://github.com/sjorswakka-sketch/bluemap/releases/latest/download/BlueMapLauncher.exe)** — één klein programma dat de nieuwste versie ophaalt, controleert en start, en daarna vanzelf bijwerkt. [Uitleg](launcher/LEESMIJ.md). Liever zonder launcher? Gebruik dan de losse download hieronder.
+
 **[Download de nieuwste Windows-versie](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase27-preview-b3debe8e)** — pak het ZIP-bestand uit en start `BlueMapQuest.exe`. Je komt in het titelscherm; je Godot-opslag importeer je via **Opslag en import**. Installeren is niet nodig.
 
 BlueMap Quest is van Godot naar Unity overgezet. **Waarom Unity?** De visie voor BlueMap Quest, in graphics en in systemen, is veel groter dan wat de game nu is; Unity geeft daar de ruimte voor. Eerst is de bestaande game overgezet, nu groeit hij in Unity verder.

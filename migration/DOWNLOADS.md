@@ -3,6 +3,7 @@
 | Wat wil je openen? | Download | Inhoud |
 |---|---|---|
 | De volledige bestaande game | [Godot 0.34.0-preview](https://github.com/sjorswakka-sketch/bluemap/releases/tag/godot-baseline-0.34.0) | Bestaande game, oorspronkelijke wereld en systemen; bron en herstelgeschiedenis inbegrepen |
+| De launcher (aanbevolen) | [BlueMapLauncher.exe](https://github.com/sjorswakka-sketch/bluemap/releases/latest/download/BlueMapLauncher.exe) | Haalt de nieuwste Unity-versie op, controleert hem en werkt daarna vanzelf bij; [uitleg](../launcher/LEESMIJ.md) |
 | De actuele technische Unity-preview | [Unity 0.23 — b3debe8e](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase27-preview-b3debe8e) | Een instellingenscherm met taal, volume, volledig scherm en schakelaars voor de versieringen, bovenop versie 0.22; nog niet in alles gelijk aan de Godot-game |
 | De eerdere versie 0.22 | [Unity 0.22 — 571be86b](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase26-preview-571be86b) | Een levende wereld: vuurvliegjes, vlinders, vallende bladeren, voetsporen en de springende vis, bovenop versie 0.21; nog niet in alles gelijk aan de Godot-game |
 | De eerdere versie 0.21 | [Unity 0.21 — a384ab91](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase25-preview-a384ab91) | Vonken en schokgolven bij klappen, een camera die vooruitkijkt en controllertrilling, bovenop versie 0.20; nog niet in alles gelijk aan de Godot-game |

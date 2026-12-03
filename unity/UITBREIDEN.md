@@ -75,6 +75,10 @@ Dit kan, maar de game is nu gebouwd om de Godot-versie exact te volgen, niet om 
 
 Het water beweegt sinds versie 0.20 (glinsteringen op het meer, stroming en rimpels, stoom en de geiser), maar de waterval ontbreekt nog en stoom bestaat uit vierkante wolkjes. De springende vis en de kleine dieren van versie 0.22 staan in `LivingRouteController.cs`. Vonken en schokgolven zijn er sinds versie 0.21 (`FeelRouteController.cs`: `Burst`, `Ring`), maar nog niet op elke plek waar Godot ze toont: nu bij klappen, vallende vijanden en oppakken. Verder: de zichtbare standen van doelwitten, spiegels, vuurkorven en het tijrad; het geschilderde kaartbeeld en de kaart in de epiloog; de oefenpoppen in Rafs werkplaats. Fases 20 en 21 zijn zonder Godot-opname overgezet. Niemand heeft de Unity-versie nog met de hand van begin tot eind uitgespeeld.
 
+## Updates bij spelers krijgen
+
+Spelers gebruiken de [launcher](../launcher/LEESMIJ.md). Die leest `migration/preview.json` op de hoofdbranch. Een nieuwe versie komt dus bij spelers zodra dat bestand naar een nieuwe, gepubliceerde release wijst; dat gebeurt in de laatste stap van elke publicatie. Zolang het bestand niet is bijgewerkt en gepusht, merken spelers niets van een nieuwe build.
+
 ## Controleren voordat je iets deelt
 
 - Snel: `python -m unittest discover -s tests/migration -p "test_*.py"` en de `python tools/build_migration_*.py --check` hulpmiddelen.

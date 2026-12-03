@@ -1,0 +1,343 @@
+// BlueMap Quest launcher: looks up the newest published version, downloads it when needed, checks it and starts the game.
+// Written for the C# 5 compiler that ships with Windows (.NET Framework 4), so it runs without installing anything.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+
+namespace BlueMapLauncher
+{
+    public sealed class Manifest
+    {
+        public string Version, PackageName, PackageUrl, Sha256;
+        public long Bytes;
+    }
+
+    public sealed class LauncherException : Exception
+    {
+        public LauncherException(string message) : base(message) { }
+    }
+
+    public static class Core
+    {
+        public const string LauncherVersion = "1.0.0";
+        // The list of what is newest lives in the game's own repository; the launcher trusts nothing else.
+        public const string ManifestUrl = "https://raw.githubusercontent.com/sjorswakka-sketch/bluemap/claude/affectionate-mendel-vc1idx/migration/preview.json";
+        public const string DownloadPrefix = "https://github.com/sjorswakka-sketch/bluemap/releases/download/";
+        public const long MaximumPackageBytes = 600L * 1024 * 1024, MaximumUnpackedBytes = 4L * 1024 * 1024 * 1024;
+        public const int MaximumEntries = 40000;
+        public static string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BlueMapQuest");
+        public static bool AllowLocalPackage; // tests only, and only together with their own root
+        public static bool English = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "nl";
+
+        public static string T(string dutch, string english) { return English ? english : dutch; }
+        static string Versions { get { return Path.Combine(Root, "versions"); } }
+        static string CurrentFile { get { return Path.Combine(Root, "current.txt"); } }
+
+        public static void Log(string line)
+        {
+            try { Directory.CreateDirectory(Root); File.AppendAllText(Path.Combine(Root, "launcher.log"), DateTime.UtcNow.ToString("u", CultureInfo.InvariantCulture) + " " + line + Environment.NewLine, new UTF8Encoding(false)); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
+        static bool Hex64(string text)
+        {
+            if (text == null || text.Length != 64) return false;
+            foreach (char c in text) if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
+            return true;
+        }
+
+        static bool SafeName(string text, int limit)
+        {
+            if (string.IsNullOrEmpty(text) || text.Length > limit) return false;
+            foreach (char c in text) if (!(char.IsLetterOrDigit(c) && c < 128) && c != '.' && c != '-' && c != '_') return false;
+            return text != "." && text != ".." && !text.StartsWith(".", StringComparison.Ordinal);
+        }
+
+        public static Manifest ParseManifest(string json)
+        {
+            Dictionary<string, object> data;
+            try { data = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json); }
+            catch (Exception error) { if (error is ArgumentException || error is InvalidOperationException) throw new LauncherException(T("De versielijst is onleesbaar.", "The version list is unreadable.")); throw; }
+            if (data == null) throw new LauncherException(T("De versielijst is leeg.", "The version list is empty."));
+            Func<string, string> text = delegate(string key) { object value; return data.TryGetValue(key, out value) && value is string ? (string)value : null; };
+            object schema, bytes;
+            if (!data.TryGetValue("schemaVersion", out schema) || Convert.ToInt64(schema, CultureInfo.InvariantCulture) != 1) throw new LauncherException(T("Deze launcher kent de versielijst niet; haal een nieuwere launcher op.", "This launcher does not know the version list; get a newer launcher."));
+            var manifest = new Manifest { Version = text("previewVersion"), PackageName = text("packageName"), PackageUrl = text("packageUrl"), Sha256 = text("packageSha256") };
+            if (!data.TryGetValue("packageBytes", out bytes)) throw new LauncherException(T("De versielijst mist de grootte.", "The version list misses the size."));
+            manifest.Bytes = Convert.ToInt64(bytes, CultureInfo.InvariantCulture);
+            if (!SafeName(manifest.Version, 40) || !SafeName(manifest.PackageName, 120) || !manifest.PackageName.EndsWith(".zip", StringComparison.Ordinal))
+                throw new LauncherException(T("De versielijst bevat een ongeldige naam.", "The version list holds an invalid name."));
+            if (!Hex64(manifest.Sha256) || manifest.Bytes <= 0 || manifest.Bytes > MaximumPackageBytes)
+                throw new LauncherException(T("De versielijst bevat een ongeldige controlesom of grootte.", "The version list holds an invalid checksum or size."));
+            bool local = AllowLocalPackage && manifest.PackageUrl != null && File.Exists(manifest.PackageUrl);
+            if (!local && (manifest.PackageUrl == null || !manifest.PackageUrl.StartsWith(DownloadPrefix, StringComparison.Ordinal) || !manifest.PackageUrl.EndsWith("/" + manifest.PackageName, StringComparison.Ordinal)))
+                throw new LauncherException(T("De versielijst wijst niet naar de downloads van BlueMap Quest.", "The version list does not point at the BlueMap Quest downloads."));
+            return manifest;
+        }
+
+        static HttpWebRequest Request(string url)
+        {
+            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; // TLS 1.2
+            var request = (HttpWebRequest)WebRequest.Create(url);
+            request.UserAgent = "BlueMapLauncher/" + LauncherVersion; request.Timeout = 30000; request.ReadWriteTimeout = 60000; request.AllowAutoRedirect = true;
+            return request;
+        }
+
+        public static Manifest FetchManifest()
+        {
+            using (var response = (HttpWebResponse)Request(ManifestUrl).GetResponse())
+            using (var stream = response.GetResponseStream())
+            using (var reader = new StreamReader(stream, Encoding.UTF8))
+            {
+                var text = new StringBuilder(); var buffer = new char[4096]; int read;
+                while ((read = reader.Read(buffer, 0, buffer.Length)) > 0) { text.Append(buffer, 0, read); if (text.Length > 200000) throw new LauncherException(T("De versielijst is te groot.", "The version list is too large.")); }
+                return ParseManifest(text.ToString());
+            }
+        }
+
+        public static string InstalledVersion()
+        {
+            try
+            {
+                if (!File.Exists(CurrentFile)) return null;
+                string version = File.ReadAllText(CurrentFile, Encoding.UTF8).Trim();
+                return SafeName(version, 40) && GameExe(version) != null ? version : null;
+            }
+            catch (IOException) { return null; }
+        }
+
+        /// <summary>The game's program inside an installed version, or null when that version is not complete.</summary>
+        public static string GameExe(string version)
+        {
+            string folder = Path.Combine(Versions, version);
+            if (!Directory.Exists(folder)) return null;
+            foreach (string name in new[] { "BlueMapQuest.exe", "BlueMapUnityProbe.exe" })
+            {
+                string direct = Path.Combine(folder, name); if (File.Exists(direct)) return direct;
+                foreach (string child in Directory.GetDirectories(folder)) { string nested = Path.Combine(child, name); if (File.Exists(nested)) return nested; }
+            }
+            return null;
+        }
+
+        static string Sha256Of(string path)
+        {
+            using (var hash = SHA256.Create())
+            using (var stream = File.OpenRead(path))
+                return BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
+        }
+
+        static void Download(Manifest manifest, string target, Action<long, long> progress, Func<bool> cancelled)
+        {
+            if (AllowLocalPackage && File.Exists(manifest.PackageUrl)) { File.Copy(manifest.PackageUrl, target, true); progress(manifest.Bytes, manifest.Bytes); return; }
+            using (var response = (HttpWebResponse)Request(manifest.PackageUrl).GetResponse())
+            {
+                string host = response.ResponseUri.Host.ToLowerInvariant();
+                if (response.ResponseUri.Scheme != "https" || !(host == "github.com" || host.EndsWith(".github.com", StringComparison.Ordinal) || host.EndsWith(".githubusercontent.com", StringComparison.Ordinal)))
+                    throw new LauncherException(T("De download kwam niet van GitHub.", "The download did not come from GitHub."));
+                using (var source = response.GetResponseStream())
+                using (var file = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    var buffer = new byte[81920]; long total = 0; int read;
+                    while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
+                    {
+                        if (cancelled()) throw new LauncherException(T("Gestopt.", "Stopped."));
+                        total += read; if (total > manifest.Bytes) throw new LauncherException(T("De download is groter dan aangekondigd.", "The download is larger than announced."));
+                        file.Write(buffer, 0, read); progress(total, manifest.Bytes);
+                    }
+                }
+            }
+        }
+
+        static void Extract(string package, string target)
+        {
+            string root = Path.GetFullPath(target).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            using (var archive = ZipFile.OpenRead(package))
+            {
+                if (archive.Entries.Count > MaximumEntries) throw new LauncherException(T("Het pakket bevat te veel bestanden.", "The package holds too many files."));
+                long total = 0;
+                // A package with one top folder is unpacked without it; that keeps paths short for Windows.
+                string top = null; bool single = archive.Entries.Count > 0;
+                foreach (var entry in archive.Entries)
+                {
+                    int slash = entry.FullName.IndexOf('/');
+                    if (slash <= 0) { single = false; break; }
+                    string first = entry.FullName.Substring(0, slash + 1);
+                    if (top == null) top = first; else if (top != first) { single = false; break; }
+                }
+                foreach (var entry in archive.Entries)
+                {
+                    total += entry.Length; if (total > MaximumUnpackedBytes) throw new LauncherException(T("Het pakket is uitgepakt te groot.", "The package is too large when unpacked."));
+                    string inner = single ? entry.FullName.Substring(top.Length) : entry.FullName;
+                    if (inner.Length == 0) continue;
+                    string name = inner.Replace('/', Path.DirectorySeparatorChar);
+                    string full = Path.GetFullPath(Path.Combine(root, name));
+                    // Nothing may land outside the version's own folder.
+                    if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new LauncherException(T("Het pakket bevat een onveilig pad.", "The package holds an unsafe path."));
+                    if (name.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)) { Directory.CreateDirectory(full); continue; }
+                    Directory.CreateDirectory(Path.GetDirectoryName(full));
+                    entry.ExtractToFile(full, false);
+                }
+            }
+        }
+
+        static void DeleteFolder(string path)
+        {
+            try { if (Directory.Exists(path)) Directory.Delete(path, true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
+        /// <summary>Download, check, unpack and switch. The version in use stays untouched until the new one is complete.</summary>
+        public static void Install(Manifest manifest, Action<string, long, long> progress, Func<bool> cancelled)
+        {
+            Directory.CreateDirectory(Versions);
+            string package = Path.Combine(Root, "download.part"), staging = Path.Combine(Versions, manifest.Version + ".new"), target = Path.Combine(Versions, manifest.Version);
+            try
+            {
+                progress(T("Downloaden…", "Downloading…"), 0, manifest.Bytes);
+                Download(manifest, package, delegate(long done, long all) { progress(T("Downloaden…", "Downloading…"), done, all); }, cancelled);
+                progress(T("Controleren…", "Checking…"), 0, 0);
+                if (new FileInfo(package).Length != manifest.Bytes || Sha256Of(package) != manifest.Sha256)
+                    throw new LauncherException(T("De download klopt niet met de controlesom en is weggegooid.", "The download does not match its checksum and was discarded."));
+                progress(T("Uitpakken…", "Unpacking…"), 0, 0);
+                DeleteFolder(staging); Directory.CreateDirectory(staging); Extract(package, staging);
+                DeleteFolder(target); Directory.Move(staging, target);
+                if (GameExe(manifest.Version) == null) { DeleteFolder(target); throw new LauncherException(T("Het pakket bevat de game niet.", "The package does not hold the game.")); }
+                string previous = InstalledVersion();
+                string pointer = CurrentFile + ".new"; File.WriteAllText(pointer, manifest.Version, new UTF8Encoding(false));
+                if (File.Exists(CurrentFile)) File.Delete(CurrentFile); File.Move(pointer, CurrentFile);
+                // Keep the version you played before, remove older ones.
+                foreach (string folder in Directory.GetDirectories(Versions))
+                {
+                    string name = Path.GetFileName(folder);
+                    if (name != manifest.Version && name != previous) DeleteFolder(folder);
+                }
+                Log("installed " + manifest.Version);
+            }
+            finally
+            {
+                try { if (File.Exists(package)) File.Delete(package); } catch (IOException) { }
+                DeleteFolder(staging);
+            }
+        }
+
+        public static bool Start(string version)
+        {
+            string exe = version == null ? null : GameExe(version);
+            if (exe == null) return false;
+            Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe), UseShellExecute = false });
+            Log("started " + version); return true;
+        }
+
+        public static string Explain(Exception error)
+        {
+            if (error is LauncherException) return error.Message;
+            if (error is WebException) return T("Geen verbinding met GitHub. ", "No connection to GitHub. ") + error.Message;
+            if (error is IOException || error is UnauthorizedAccessException || error is InvalidDataException) return T("Bestandsfout: ", "File error: ") + error.Message;
+            return error.Message;
+        }
+    }
+
+    public sealed class LauncherForm : Form
+    {
+        readonly Label status = new Label(), detail = new Label();
+        readonly ProgressBar bar = new ProgressBar();
+        readonly Button play = new Button(), close = new Button();
+        volatile bool stopping;
+
+        public LauncherForm()
+        {
+            Text = "BlueMap Quest"; ClientSize = new Size(520, 230); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Color.FromArgb(15, 24, 46); ForeColor = Color.White; Font = new Font("Segoe UI", 10f);
+            var title = new Label { Text = "BlueMap Quest", Font = new Font("Segoe UI", 20f, FontStyle.Bold), ForeColor = Color.FromArgb(178, 235, 255), AutoSize = false, Bounds = new Rectangle(24, 16, 472, 44) };
+            status.Bounds = new Rectangle(24, 70, 472, 26); detail.Bounds = new Rectangle(24, 98, 472, 22); detail.ForeColor = Color.FromArgb(173, 199, 219);
+            bar.Bounds = new Rectangle(24, 128, 472, 18); bar.Maximum = 1000;
+            play.Text = Core.T("Spelen", "Play"); play.Bounds = new Rectangle(24, 168, 230, 40); play.Enabled = false; play.FlatStyle = FlatStyle.Flat; play.BackColor = Color.FromArgb(34, 70, 110);
+            close.Text = Core.T("Afsluiten", "Quit"); close.Bounds = new Rectangle(266, 168, 230, 40); close.FlatStyle = FlatStyle.Flat; close.BackColor = Color.FromArgb(28, 40, 66);
+            play.Click += delegate { try { if (Core.Start(Core.InstalledVersion())) Close(); } catch (Exception error) { status.Text = Core.Explain(error); } };
+            close.Click += delegate { Close(); };
+            Controls.AddRange(new Control[] { title, status, detail, bar, play, close });
+            Shown += delegate { var worker = new Thread(Work) { IsBackground = true }; worker.Start(); };
+            FormClosing += delegate { stopping = true; };
+        }
+
+        void Ui(Action action) { if (IsDisposed || stopping) return; try { BeginInvoke(action); } catch (InvalidOperationException) { } }
+
+        void Work()
+        {
+            string installed = Core.InstalledVersion();
+            Ui(delegate { status.Text = Core.T("Zoeken naar de nieuwste versie…", "Looking for the newest version…"); detail.Text = installed == null ? "" : Core.T("Geïnstalleerd: ", "Installed: ") + installed; play.Enabled = installed != null; });
+            try
+            {
+                var manifest = Core.FetchManifest();
+                if (manifest.Version == installed) { Ui(delegate { status.Text = Core.T("Je hebt de nieuwste versie.", "You have the newest version."); bar.Value = 1000; }); return; }
+                Ui(delegate { play.Enabled = false; detail.Text = Core.T("Nieuw: ", "New: ") + manifest.Version + "  (" + (manifest.Bytes / 1048576) + " MB)"; });
+                Core.Install(manifest, delegate(string step, long done, long all)
+                {
+                    Ui(delegate { status.Text = step + (all > 0 ? "  " + (done / 1048576) + " / " + (all / 1048576) + " MB" : ""); bar.Value = all > 0 ? (int)Math.Min(1000, done * 1000 / all) : bar.Value; });
+                }, delegate { return stopping; });
+                Ui(delegate { status.Text = Core.T("Bijgewerkt naar ", "Updated to ") + manifest.Version + "."; detail.Text = ""; bar.Value = 1000; play.Enabled = true; });
+            }
+            catch (Exception error)
+            {
+                Core.Log("failed: " + error.GetType().Name + " " + error.Message);
+                string have = Core.InstalledVersion();
+                Ui(delegate
+                {
+                    status.Text = Core.Explain(error); play.Enabled = have != null;
+                    detail.Text = have != null ? Core.T("Je kunt verder spelen met versie ", "You can keep playing version ") + have + "." : Core.T("Er is nog geen versie geïnstalleerd.", "No version is installed yet.");
+                });
+            }
+        }
+    }
+
+    public static class Program
+    {
+        [STAThread]
+        public static int Main(string[] args)
+        {
+            string manifestFile = null; bool headless = false, start = true, custom = false;
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (args[i] == "--root" && i + 1 < args.Length) { Core.Root = Path.GetFullPath(args[++i]); custom = true; }
+                else if (args[i] == "--manifest-file" && i + 1 < args.Length) manifestFile = args[++i];
+                else if (args[i] == "--headless") headless = true;
+                else if (args[i] == "--no-start") start = false;
+                else if (args[i] == "--dutch") Core.English = false;
+                else if (args[i] == "--english") Core.English = true;
+            }
+            // A manifest from disk is a test feature and may never touch a real installation.
+            if (manifestFile != null && !custom) { Console.Error.WriteLine("--manifest-file needs --root"); return 2; }
+            Core.AllowLocalPackage = manifestFile != null;
+            if (!headless) { Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); Application.Run(new LauncherForm()); return 0; }
+            try
+            {
+                var manifest = manifestFile != null ? Core.ParseManifest(File.ReadAllText(manifestFile, Encoding.UTF8)) : Core.FetchManifest();
+                string installed = Core.InstalledVersion();
+                Console.WriteLine("newest=" + manifest.Version + " installed=" + (installed ?? "none"));
+                if (manifest.Version != installed)
+                {
+                    long last = -1;
+                    Core.Install(manifest, delegate(string step, long done, long all) { long tenth = all > 0 ? done * 10 / all : 0; if (tenth != last) { last = tenth; Console.WriteLine(step + " " + done + "/" + all); } }, delegate { return false; });
+                    Console.WriteLine("installed=" + Core.InstalledVersion());
+                }
+                else Console.WriteLine("up to date");
+                Console.WriteLine("game=" + Core.GameExe(Core.InstalledVersion()));
+                if (start) Core.Start(Core.InstalledVersion());
+                return 0;
+            }
+            catch (Exception error) { Console.WriteLine("FAILED: " + Core.Explain(error)); Console.WriteLine("installed=" + (Core.InstalledVersion() ?? "none")); return 1; }
+        }
+    }
+}
