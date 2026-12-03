@@ -236,7 +236,7 @@ namespace BlueMapMigration.Completion
             var title = new TitlePanel(route.Catalog, route.T) { Version = "v" + Application.version };
             title.CanContinue = () => can; title.CanNewGamePlus = () => can; title.Chosen += chosen.Add;
             title.Show(); bool startsOnNew = TitlePanel.Entries[title.Focus] == "new" && !title.Activate("continue") && !title.Activate("new_plus") && title.Activate("new");
-            title.Move(1); bool skips = TitlePanel.Entries[title.Focus] == "sound"; title.Move(-1); title.Move(-1); bool wraps = TitlePanel.Entries[title.Focus] == "language";
+            title.Move(1); bool skips = TitlePanel.Entries[title.Focus] == "settings"; title.Move(-1); title.Move(-1); bool wraps = TitlePanel.Entries[title.Focus] == "language";
             can = true; title.Show(); bool onContinue = TitlePanel.Entries[title.Focus] == "continue" && title.Activate("new_plus") && title.Activate("quit") && chosen.SequenceEqual(new[] { "new", "new_plus", "quit" });
             Phase2Probe.TitlePreview = title; yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             bool titleDrawn = title.Draws > 0 && title.LayoutFits && title.Label("language").Contains(route.Locale == "en" ? "English" : "Nederlands"); Capture("title");
@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.22.0-phase26");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.23.0-phase27");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -343,6 +343,29 @@ namespace BlueMapMigration.Completion
             route.LivingWorldEnabled = false; route.FeelEffectsEnabled = false; route.AtmosphereEnabled = false; route.Tick(.1); bool lifeless = route.Fireflies == 0 && route.Butterflies == 0 && route.Footprints == 0 && !route.FishJumping;
             if (!(livingOff && belongs && night && daytime && forestLeaves && indoors && prints && melted && noPrints && fish && lifeless)) Detail("living", ("off", livingOff), ("belongs", belongs), ("night", night), ("day", daytime), ("leaves", forestLeaves), ("indoors", indoors), ("prints", prints), ("count", route.Footprints), ("melted", melted), ("noPrints", noPrints), ("fish", fish), ("jumps", route.FishJumps), ("airborne", airborne), ("lifeless", lifeless), ("fireflies", route.Fireflies), ("butterflies", route.Butterflies));
             check("completion_native_living_world_life_footprints_and_fish", livingOff && belongs && night && daytime && forestLeaves && indoors && prints && melted && noPrints && fish && lifeless && captures == 7);
+
+            // --- The settings screen: your profile's language and sound, and the switches of this computer ---
+            Travel("village"); bool untouched = GameSettings.MemoryOnly && GameSettings.Rumble && GameSettings.CameraLead && GameSettings.Sparks && GameSettings.LivingWorld && GameSettings.MovingWater && !GameSettings.Fullscreen;
+            route.OpenPause(); route.ActivatePause(9); var settings = route.Settings;
+            bool shown = route.Modal == "settings" && settings.IsOpen && settings.Rows.Count == 11 && settings.Rows[0].Id == "language" && settings.Rows[10].Id == "close";
+            yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); shown &= settings.Draws > 0 && settings.LayoutFits; Capture("settings");
+            settings.Move(-1); bool wrapsRows = settings.Selected == 10; settings.Move(1); wrapsRows &= settings.Selected == 0;
+            route.FeelEffectsEnabled = true; route.LivingWorldEnabled = true; route.WaterEffectsEnabled = true; route.CloseModal(); route.OpenSettings();
+            settings.Select("rumble"); settings.Change(1); route.CloseModal(); route.OnPlayerHurt(2); bool noRumble = !GameSettings.Rumble && route.RumbleTime == 0; GameSettings.Toggle("rumble"); route.OnPlayerHurt(2); bool rumbleBack = route.RumbleTime > 0; route.Tick(1);
+            GameSettings.Toggle("sparks"); route.OnEnemyHit(world.Position); bool noSparks = route.ActiveEffects == 0; GameSettings.Toggle("sparks"); route.OnEnemyHit(world.Position); bool sparksBack = route.ActiveEffects == 1; route.Tick(1);
+            state.DayCount = 0; state.DayTime = .8; route.Tick(.1); bool alive = route.Fireflies > 0; GameSettings.Toggle("living_world"); route.Tick(.1); bool quietWorld = !route.LivingWorldEnabled && route.Fireflies == 0; GameSettings.Toggle("living_world"); route.Tick(.1); alive &= route.Fireflies > 0; state.DayTime = .3;
+            GameSettings.Toggle("moving_water"); bool stillWater = !route.WaterEffectsEnabled; GameSettings.Toggle("moving_water"); stillWater &= route.WaterEffectsEnabled;
+            GameSettings.Toggle("camera_lead"); route.Tick(.1); bool noLead = !GameSettings.CameraLead && route.CameraLead == Vector2.zero; GameSettings.Toggle("camera_lead");
+            bool windowBefore = Screen.fullScreen; GameSettings.Toggle("fullscreen"); bool windowLeftAlone = GameSettings.Fullscreen && Screen.fullScreen == windowBefore; GameSettings.Toggle("fullscreen");
+            route.OpenSettings(); string wasLocale = route.Locale; settings.Select("language"); settings.Change(1); bool language = route.Locale != wasLocale && settings.Label("language").Contains(route.Locale == "en" ? "English" : "Nederlands"); settings.Change(1); language &= route.Locale == wasLocale;
+            double music = route.Persistence.Preferences.MusicVolume; settings.Select("music"); settings.Change(music > 0 ? -1 : 1); bool volume = Math.Abs(route.Persistence.Preferences.MusicVolume - (music > 0 ? music - .1 : .1)) < 1e-9; settings.Change(music > 0 ? 1 : -1); volume &= Math.Abs(route.Persistence.Preferences.MusicVolume - music) < 1e-9;
+            for (int i = 0; i < 14; i++) settings.Change(1); bool capped = route.Persistence.Preferences.MusicVolume == 1; for (int i = 0; i < 10 - (int)Math.Round(music * 10); i++) settings.Change(-1); capped &= Math.Abs(route.Persistence.Preferences.MusicVolume - music) < 1e-9;
+            bool wasMuted = route.Persistence.Preferences.Muted; settings.Select("mute"); settings.Change(1); bool mute = route.Persistence.Preferences.Muted != wasMuted; settings.Change(1); mute &= route.Persistence.Preferences.Muted == wasMuted;
+            settings.Select("close"); settings.Change(1); bool backToPause = route.Modal == "pause" && !settings.IsOpen; route.CloseModal();
+            bool nothingStored = GameSettings.Keys.All(key => !PlayerPrefs.HasKey(GameSettings.Prefix + key)) && GameSettings.Changes == 12;
+            route.FeelEffectsEnabled = false; route.LivingWorldEnabled = false; route.WaterEffectsEnabled = false; route.Tick(.1);
+            if (!(untouched && shown && wrapsRows && noRumble && rumbleBack && noSparks && sparksBack && alive && quietWorld && stillWater && noLead && windowLeftAlone && language && volume && capped && mute && backToPause && nothingStored)) Detail("settings", ("untouched", untouched), ("shown", shown), ("wraps", wrapsRows), ("noRumble", noRumble), ("rumbleBack", rumbleBack), ("noSparks", noSparks), ("sparksBack", sparksBack), ("alive", alive), ("quietWorld", quietWorld), ("stillWater", stillWater), ("noLead", noLead), ("window", windowLeftAlone), ("language", language), ("volume", volume), ("capped", capped), ("mute", mute), ("pause", backToPause), ("stored", nothingStored), ("changes", GameSettings.Changes));
+            check("completion_native_settings_screen_and_switches", untouched && shown && wrapsRows && noRumble && rumbleBack && noSparks && sparksBack && alive && quietWorld && stillWater && noLead && windowLeftAlone && language && volume && capped && mute && backToPause && nothingStored && captures == 8);
         }
     }
 }

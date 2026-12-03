@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Farm;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Home;
@@ -18,7 +19,7 @@ namespace BlueMapMigration.Route
   static readonly Color GlintColour=new Color(1,1,1,.85f);
   bool? waterEffectsEnabled;
   /// <summary>Automated proofs of earlier phases compare plain pictures; they keep moving water off unless they ask for it.</summary>
-  public bool WaterEffectsEnabled{get=>waterEffectsEnabled??!Automated;set{waterEffectsEnabled=value;if(waterRoot!=null)waterRoot.SetActive(value);}}
+  public bool WaterEffectsEnabled{get=>(waterEffectsEnabled??!Automated)&&GameSettings.MovingWater;set{waterEffectsEnabled=value;if(waterRoot!=null)waterRoot.SetActive(value);}}
   public int WaterGlints {get;private set;} public int WaterFlowMarks {get;private set;} public int WaterSteamPuffs {get;private set;} public bool GeyserErupting {get;private set;}
   public bool WaterSparkles=>waterSparkles;public int WaterFeatureCount=>waterFeatures.Count;public double WaterTime=>waterTime;
   GameObject waterRoot;Sprite waterPixel;readonly List<SpriteRenderer> waterPool=new List<SpriteRenderer>();int waterUsed;FoundationWorldSnapshot waterBuiltFor;

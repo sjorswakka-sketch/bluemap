@@ -12,7 +12,7 @@ namespace BlueMapMigration.Completion
  public sealed class TitlePanel
  {
   /// <summary>Entries in the order of the original menu; the language button sits apart in the corner.</summary>
-  public static readonly string[] Entries={"continue","new","new_plus","sound","controls","saves","quit","language"};
+  public static readonly string[] Entries={"continue","new","new_plus","settings","controls","saves","quit","language"};
   readonly Phase6Catalog catalog;readonly Func<string,string,string> bilingual;
   float nextMove,nextUse;bool wasAccept=true;int lastFrame=-1;
   public bool Visible {get;private set;} public int Focus {get;private set;} public int Draws {get;private set;} public bool LayoutFits {get;private set;}=true;
@@ -26,7 +26,7 @@ namespace BlueMapMigration.Completion
    switch(id)
    {
     case "continue":return bilingual("Doorgaan","Continue");case "new":return bilingual("Nieuw spel","New game");case "new_plus":return bilingual("Nieuw spel+","New Game+");
-    case "sound":return Muted()?bilingual("Geluid: uit","Sound: off"):bilingual("Geluid: aan","Sound: on");case "controls":return bilingual("Bediening","Controls");
+    case "settings":return bilingual("Instellingen","Settings");case "controls":return bilingual("Bediening","Controls");
     case "saves":return bilingual("Opslag en import","Saves and import");case "quit":return bilingual("Afsluiten","Quit");
     default:return Locale()=="en"?"Language: English":"Taal: Nederlands";
    }
@@ -42,7 +42,7 @@ namespace BlueMapMigration.Completion
    switch(id)
    {
     case "continue":return new Rect(406,262,340,46);case "new":return new Rect(406,316,166,46);case "new_plus":return new Rect(580,316,166,46);
-    case "sound":return new Rect(406,370,340,46);case "controls":return new Rect(406,424,340,46);case "saves":return new Rect(406,478,340,46);
+    case "settings":return new Rect(406,370,340,46);case "controls":return new Rect(406,424,340,46);case "saves":return new Rect(406,478,340,46);
     case "quit":return new Rect(406,532,340,46);default:return new Rect(886,16,250,44);
    }
   }

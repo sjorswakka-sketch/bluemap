@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BlueMapMigration.Combat;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Foundation;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -26,12 +27,12 @@ namespace BlueMapMigration.Route
   /// <summary>Small squares flying apart and slowing down, fading in six tenths of a second.</summary>
   public void Burst(Vector2 at,Color colour,int amount)
   {
-   if(!Running||!FeelEffectsEnabled||amount<=0)return;var sparks=new List<Spark>(amount);
+   if(!Running||!FeelEffectsEnabled||!GameSettings.Sparks||amount<=0)return;var sparks=new List<Spark>(amount);
    for(int i=0;i<amount;i++){float angle=UnityEngine.Random.value*Mathf.PI*2,speed=Mathf.Lerp(30,110,UnityEngine.Random.value);sparks.Add(new Spark{Velocity=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*speed,Size=Mathf.Lerp(1.5f,3.5f,UnityEngine.Random.value)});}
    effects.Add(new Effect{At=at,Colour=colour,Life=BurstLife,Sparks=sparks});BurstsStarted++;
   }
   /// <summary>A shock ring growing to its radius in four tenths of a second.</summary>
-  public void Ring(Vector2 at,float radius,Color colour){if(!Running||!FeelEffectsEnabled||radius<=0)return;effects.Add(new Effect{Ring=true,At=at,Colour=colour,Life=RingLife,Radius=radius});RingsStarted++;}
+  public void Ring(Vector2 at,float radius,Color colour){if(!Running||!FeelEffectsEnabled||!GameSettings.Sparks||radius<=0)return;effects.Add(new Effect{Ring=true,At=at,Colour=colour,Life=RingLife,Radius=radius});RingsStarted++;}
   static Color DeathColour(FoundationValue data)
   {
    if(data!=null&&data.TryGet("death_color",out var value)&&value.Kind=="array"&&value.Items.Count>=3)return new Color((float)value.Items[0].AsDouble(),(float)value.Items[1].AsDouble(),(float)value.Items[2].AsDouble(),1);
@@ -50,7 +51,7 @@ namespace BlueMapMigration.Route
   void FeelPlayerDamaged(CombatDamage damage){OnPlayerHurt(damage.Applied);}
   void Rumble(float low,float high,double seconds)
   {
-   if(!FeelEffectsEnabled)return;rumbleLow=Math.Max(rumbleLow,low);RumbleStrength=Math.Max(RumbleStrength,high);RumbleTime=Math.Max(RumbleTime,seconds);ApplyRumble(rumbleLow,RumbleStrength);
+   if(!FeelEffectsEnabled||!GameSettings.Rumble)return;rumbleLow=Math.Max(rumbleLow,low);RumbleStrength=Math.Max(RumbleStrength,high);RumbleTime=Math.Max(RumbleTime,seconds);ApplyRumble(rumbleLow,RumbleStrength);
   }
   // Only a real controller in ordinary play is touched; automated runs use virtual devices.
   Gamepad RumblePad=>Automated||World==null||!ControllerActive?null:InputSystem.GetDeviceById(World.InputSource.ControllerDeviceId) as Gamepad;
@@ -97,7 +98,7 @@ namespace BlueMapMigration.Route
     foreach(var spark in effect.Sparks){spark.Velocity*=Mathf.Max(0,1-3*(float)delta);spark.At+=spark.Velocity*(float)delta;}
    }
    effects.RemoveAll(effect=>effect.Age>=effect.Life);DrawEffects();
-   bool still=Gameplay.State.InputLocked||Modal!="";CameraLead=LeadToward(CameraLead,still?Vector2.zero:World.Motor.Velocity,delta);World.CameraLead=CameraLead;
+   bool still=Gameplay.State.InputLocked||Modal!="";CameraLead=LeadToward(CameraLead,still||!GameSettings.CameraLead?Vector2.zero:World.Motor.Velocity,delta);World.CameraLead=CameraLead;
    if(RumbleTime>0){RumbleTime-=delta;if(RumbleTime<=0||still)StopRumble();}
   }
  }

@@ -18,12 +18,18 @@ namespace BlueMapMigration.Route
  {
   public const long NgStartCoins=100;
   public EndingPanel Ending {get;private set;}
+  /// <summary>Language and sound of your profile, and the switches of this computer.</summary>
+  public SettingsPanel Settings {get;private set;}
   /// <summary>The opening pages shown when a new adventure starts.</summary>
   public EndingPanel Intro {get;private set;}
   LegacySaveImporter completionRules;
   LegacySaveImporter CompletionRules=>completionRules??(completionRules=new LegacySaveImporter(repository));
-  void InitializeCompletion(){Ending=new EndingPanel(Catalog,Translate,T,BindingLabel);Ending.Finished+=FinishEnding;Intro=new EndingPanel(Catalog,Translate,T,BindingLabel);Intro.Finished+=FinishIntro;}
-  void DetachCompletion(){Ending?.Close();Ending=null;Intro?.Close();Intro=null;}
+  void InitializeCompletion(){Ending=new EndingPanel(Catalog,Translate,T,BindingLabel);Ending.Finished+=FinishEnding;Intro=new EndingPanel(Catalog,Translate,T,BindingLabel);Intro.Finished+=FinishIntro;
+   Settings=new SettingsPanel(Catalog,T,new SettingsPanel.Hooks{Locale=()=>Locale,ToggleLanguage=()=>ToggleLanguage(),Music=()=>Persistence?.Preferences.MusicVolume??1,Sound=()=>Persistence?.Preferences.SfxVolume??1,
+    StepVolume=(music,direction)=>StepVolumeBy(music,direction),Muted=()=>Persistence?.Preferences.Muted??false,ToggleMute=()=>ToggleMute()});
+   Settings.CloseRequested+=()=>{Settings.Close();OpenPause();};
+  }
+  void DetachCompletion(){Ending?.Close();Ending=null;Intro?.Close();Intro=null;Settings?.Close();Settings=null;}
   void TickCompletion(double delta){if(Modal=="victory"&&Ending!=null&&Ending.IsOpen)Ending.Tick(delta);if(Modal=="intro"&&Intro!=null&&Intro.IsOpen)Intro.Tick(delta);}
   void PlayMapMusic(){if(Session?.Current!=null)World.PlayRouteMusic(Session.Current.MapData.TryGet("music",out var music)?music.AsString():"village");}
   void FinishIntro(){CloseModal();PlayMapMusic();}
@@ -106,6 +112,14 @@ namespace BlueMapMigration.Route
   }
   /// <summary>The main story ends here, as when the Slime King falls.</summary>
   public void RequestEnding()=>CompleteKingEnding();
+  /// <summary>The settings screen, reached from the pause menu; closing it returns there.</summary>
+  public bool OpenSettings(){if(!Running||Settings==null)return false;SetModal("settings");Settings.Open();Settings.NotifyOpened(storyInput);return true;}
+  /// <summary>One tenth louder or softer, between silent and full; it does not wrap around.</summary>
+  public bool StepVolumeBy(bool music,int direction)
+  {
+   if(Persistence==null)return false;var old=Persistence.Preferences;double Next(double v)=>Math.Max(0,Math.Min(10,Math.Round(v*10)+(direction<0?-1:1)))/10;
+   return Persistence.SetPreferences(new LegacyPreferences(old.Locale,old.Muted,music?Next(old.MusicVolume):old.MusicVolume,music?old.SfxVolume:Next(old.SfxVolume)))&&ApplyPreferences();
+  }
   void OpenEnding()
   {
    SetModal("victory");Ending.Open(AdventureStats());Ending.NotifyOpened(storyInput);World.PlayRouteMusic("ending");

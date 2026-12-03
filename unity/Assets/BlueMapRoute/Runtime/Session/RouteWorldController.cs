@@ -237,7 +237,7 @@ namespace BlueMapMigration.Route
         public void OpenQuests(){SetModal("quests");RefreshStoryViews();QuestPanel?.Open();}
         public void OpenPause(){SetModal("pause");Selection=0;}
         private void SetModal(string mode){if(!Running)return;Residents?.CloseKitchen();Combat?.Cancel();if(mode!="quests")QuestPanel?.Close();if(mode!="inventory")InventoryPanel?.Close();if(mode!="progression")ProgressionPanel?.Close();CloseProfessionViews(mode);CloseHomeViews(mode);CloseFarmViews(mode);if(mode!="world_map")WorldMap?.Close();if(mode!="records")Records?.Close();work=null;Gameplay.CloseDialogue();Modal=mode;Selection=0;Gameplay.State.SetUi("route_modal",mode!="");World.Motor.StopForTransition();}
-        public void CloseModal(){if(Gameplay==null)return;Residents?.CloseKitchen();linkedDoor=null;Gameplay.CloseDialogue();Modal="";Selection=0;Gameplay.State.SetUi("route_modal",false);lastDialogue="";lastDialogueToken=null;QuestPanel?.Close();SyncDialogue();InventoryPanel?.Close();ProgressionPanel?.Close();CloseProfessionViews("");CloseHomeViews("");CloseFarmViews("");WorldMap?.Close();Records?.Close();Ending?.Close();Intro?.Close();World.RoutePresentation?.SetHomeStorageOpen(false);}
+        public void CloseModal(){if(Gameplay==null)return;Residents?.CloseKitchen();linkedDoor=null;Gameplay.CloseDialogue();Modal="";Selection=0;Gameplay.State.SetUi("route_modal",false);lastDialogue="";lastDialogueToken=null;QuestPanel?.Close();SyncDialogue();InventoryPanel?.Close();ProgressionPanel?.Close();CloseProfessionViews("");CloseHomeViews("");CloseFarmViews("");WorldMap?.Close();Records?.Close();Ending?.Close();Intro?.Close();Settings?.Close();World.RoutePresentation?.SetHomeStorageOpen(false);}
         public bool PrepareMovementPreview()
         {
             if(Running&&!Save())return false;
@@ -340,6 +340,7 @@ namespace BlueMapMigration.Route
                 if(HandleFarmModal(frame))return;
                 if(HandleWorldMapModal(frame))return;
                 if(HandleRecordsModal(frame))return;
+                if(Modal=="settings"){if(Settings!=null&&Settings.IsOpen)Settings.HandleInput(frame);else CloseModal();return;}
                 if(Modal=="intro"){if(Intro!=null&&Intro.IsOpen)Intro.HandleInput(frame);else CloseModal();return;}
                 if(Modal=="victory"){if(Ending!=null&&Ending.IsOpen)Ending.HandleInput(frame);else if(frame.Pressed("ui_accept")||frame.Pressed("interact"))CloseModal();return;}
                 if(Modal=="inventory")
@@ -355,7 +356,7 @@ namespace BlueMapMigration.Route
                 else if(Modal=="boat_sailing")
                 {if(frame.Pressed("ui_accept")||frame.Pressed("interact"))ArriveVoyage();}
                 else if(Modal=="pause")
-                {if(frame.Pressed("ui_up"))Selection=(Selection+8)%9;if(frame.Pressed("ui_down"))Selection=(Selection+1)%9;if(frame.Pressed("ui_accept")||frame.Pressed("interact"))ActivatePause(Selection);}
+                {if(frame.Pressed("ui_up"))Selection=(Selection+9)%10;if(frame.Pressed("ui_down"))Selection=(Selection+1)%10;if(frame.Pressed("ui_accept")||frame.Pressed("interact"))ActivatePause(Selection);}
                 return;
             }
             if(frame.Pressed("menu")){OpenInventory();return;}if(frame.Pressed("crafting")){OpenProfessions();return;}if(frame.Pressed("quests")){OpenQuests();return;}if(frame.Pressed("pause")){OpenPause();return;}
@@ -369,7 +370,7 @@ namespace BlueMapMigration.Route
             HandleCombatFrame(frame);
         }
         public void ActivatePause(int index)
-        {switch(index){case 0:CloseModal();break;case 1:Save();break;case 2:Reload();break;case 3:CloseModal();World.ToggleControls();break;case 4:ReturnToProfiles();break;case 5:ToggleLanguage();break;case 6:StepVolume(true);break;case 7:StepVolume(false);break;case 8:ToggleMute();break;}}
+        {switch(index){case 0:CloseModal();break;case 1:Save();break;case 2:Reload();break;case 3:CloseModal();World.ToggleControls();break;case 4:ReturnToProfiles();break;case 5:ToggleLanguage();break;case 6:StepVolume(true);break;case 7:StepVolume(false);break;case 8:ToggleMute();break;case 9:OpenSettings();break;}}
         public void Tick(double delta,double? uiDelta=null)
         {
             if(!Running||!double.IsFinite(delta)||delta<0)return;TickStory(uiDelta??delta);uiRepeat=Math.Max(0,uiRepeat-delta);messageTime-=delta;if(messageTime<=0)Message="";TickItemNotices(delta);

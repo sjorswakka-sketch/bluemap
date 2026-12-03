@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Home;
 using UnityEngine;
@@ -18,7 +19,7 @@ namespace BlueMapMigration.Route
   sealed class Footprint{public Vector2 At;public double Age;}
   bool? livingWorldEnabled;
   /// <summary>Automated proofs of earlier phases compare plain pictures; they keep these off unless they ask for them.</summary>
-  public bool LivingWorldEnabled{get=>livingWorldEnabled??!Automated;set{livingWorldEnabled=value;if(!value){footprints.Clear();fishJumping=false;DrawLiving(0,0,0);}}}
+  public bool LivingWorldEnabled{get=>(livingWorldEnabled??!Automated)&&GameSettings.LivingWorld;set{livingWorldEnabled=value;if(!value){footprints.Clear();fishJumping=false;DrawLiving(0,0,0);}}}
   public int Fireflies {get;private set;} public int Butterflies {get;private set;} public int FallingLeaves {get;private set;} public int Footprints=>footprints.Count;
   public bool FishJumping=>fishJumping;public int FishJumps {get;private set;} public double NextFishJump=>nextFishJump;
   readonly List<Critter> critters=new List<Critter>();readonly List<Footprint> footprints=new List<Footprint>();GameObject livingRoot;Sprite livingPixel,fishSprite;SpriteRenderer fishRenderer;

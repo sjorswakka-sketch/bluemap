@@ -25,8 +25,8 @@ namespace BlueMapMigration.Probe
         public bool IsValid(out string error)
         {
             if (schemaVersion != 1) error = "schemaVersion must be 1.";
-            else if (phase != 26) error = "phase must be 26.";
-            else if (previewVersion != "0.22.0-phase26") error = "previewVersion must be 0.22.0-phase26.";
+            else if (phase != 27) error = "phase must be 27.";
+            else if (previewVersion != "0.23.0-phase27") error = "previewVersion must be 0.23.0-phase27.";
             else if (!IsHash(sourceCommit, 40)) error = "sourceCommit must contain 40 lowercase hexadecimal characters and cannot be a placeholder.";
             else if (!IsHash(inputFingerprint, 64)) error = "inputFingerprint must contain 64 lowercase hexadecimal characters and cannot be a placeholder.";
             else if (editorVersion != "6000.3.26f1") error = "editorVersion must be 6000.3.26f1.";
@@ -92,6 +92,8 @@ namespace BlueMapMigration.Probe
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "--probe-automated") >= 0)
             {
                 AudioListener.volume = 0;
+                // A test never reads or changes the settings the player chose.
+                BlueMapMigration.Completion.GameSettings.MemoryOnly = true;
                 audioSilencedBeforeInitialization = AudioListener.volume == 0;
             }
         }
@@ -496,6 +498,19 @@ namespace BlueMapMigration.Probe
             }
             titlePanel.Notice="";titlePanel.Show();
         }
+        private BlueMapMigration.Completion.SettingsPanel titleSettings;
+        private void EnsureTitleSettings()
+        {
+            if(titleSettings!=null)return;
+            BlueMapMigration.Persistence.LegacyPreferences Now()=>persistence.Preferences;
+            double Step(double v,int direction)=>Math.Max(0,Math.Min(10,Math.Round(v*10)+(direction<0?-1:1)))/10;
+            titleSettings=new BlueMapMigration.Completion.SettingsPanel(gallery.Catalog,(nl,en)=>persistence.Preferences.Locale=="en"?en:nl,new BlueMapMigration.Completion.SettingsPanel.Hooks{
+                Locale=()=>Now().Locale,Music=()=>Now().MusicVolume,Sound=()=>Now().SfxVolume,Muted=()=>Now().Muted,
+                ToggleLanguage=()=>persistence.SetPreferences(new BlueMapMigration.Persistence.LegacyPreferences(Now().Locale=="nl"?"en":"nl",Now().Muted,Now().MusicVolume,Now().SfxVolume)),
+                ToggleMute=()=>persistence.SetPreferences(new BlueMapMigration.Persistence.LegacyPreferences(Now().Locale,!Now().Muted,Now().MusicVolume,Now().SfxVolume)),
+                StepVolume=(music,direction)=>persistence.SetPreferences(new BlueMapMigration.Persistence.LegacyPreferences(Now().Locale,Now().Muted,music?Step(Now().MusicVolume,direction):Now().MusicVolume,music?Now().SfxVolume:Step(Now().SfxVolume,direction)))});
+            titleSettings.CloseRequested+=()=>{titleSettings.Close();titlePanel?.Show();};
+        }
         private void TitleChosen(string id)
         {
             var preferences=persistence.Preferences;
@@ -504,7 +519,7 @@ namespace BlueMapMigration.Probe
                 case "continue":StartAdventure(false);break;
                 case "new":StartAdventure(true);break;
                 case "new_plus":EnsureRoute();if(!route.BeginNewGamePlus(persistence))break;titlePanel.Hide();persistencePanel.Visible=false;gallery.gameObject.SetActive(false);foundationView.gameObject.SetActive(false);playerWorld.gameObject.SetActive(true);break;
-                case "sound":persistence.SetPreferences(new BlueMapMigration.Persistence.LegacyPreferences(preferences.Locale,!preferences.Muted,preferences.MusicVolume,preferences.SfxVolume));break;
+                case "settings":EnsureTitleSettings();titleSettings.Open();break;
                 case "language":persistence.SetPreferences(new BlueMapMigration.Persistence.LegacyPreferences(preferences.Locale=="nl"?"en":"nl",preferences.Muted,preferences.MusicVolume,preferences.SfxVolume));break;
                 case "controls":if(route!=null&&!route.PrepareMovementPreview())break;titlePanel.Hide();EnsurePlayerWorld();if(!playerWorld.ControlsOpen)playerWorld.ToggleControls();break;
                 case "saves":titlePanel.Hide();ShowPersistence();break;
@@ -584,7 +599,8 @@ namespace BlueMapMigration.Probe
         {
             var shownTitle=titlePanel!=null&&titlePanel.Visible?titlePanel:TitlePreview;
             if(shownTitle!=null&&shownTitle.Visible)
-            {var before=GUI.matrix;GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1152f,Screen.height/648f,1));shownTitle.Draw(playerWorld!=null?playerWorld.InputSource:null);GUI.matrix=before;return;}
+            {var before=GUI.matrix;GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1152f,Screen.height/648f,1));var source=playerWorld!=null?playerWorld.InputSource:null;
+             if(titleSettings!=null&&titleSettings.IsOpen){titleSettings.Poll(source);titleSettings.Draw(source!=null&&source.ControllerActive);}else shownTitle.Draw(source);GUI.matrix=before;return;}
             if(persistencePanel==null||!persistencePanel.Visible)return;
             var old=GUI.matrix;var oldFont=GUI.skin.font;GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1152f,Screen.height/648f,1));GUI.skin.font=gallery.Catalog.originalFont;
             persistencePanel.Draw(new Rect(20,20,1112,608));GUI.skin.font=oldFont;GUI.matrix=old;
