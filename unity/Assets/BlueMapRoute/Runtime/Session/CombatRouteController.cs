@@ -31,6 +31,7 @@ namespace BlueMapMigration.Route
             Combat.HitstopRequested+=seconds=>World.CombatImpact(seconds,0);Combat.ShakeRequested+=pixels=>World.CombatImpact(0,pixels);
             Combat.DefeatRecorded+=RecordDeathAtLastSafeSave;Combat.Defeated+=PlayerDefeated;Combat.SaveRequested+=OnSaveRequested;
             Encounter.HurtRequested+=EncounterHurt;Encounter.LootRequested+=EncounterLoot;Encounter.EnemyDied+=EnemyDied;
+            Encounter.HitApplied+=FeelHit;Encounter.EnemyDied+=FeelEnemyDied;Combat.PlayerDamaged+=FeelPlayerDamaged;
             Encounter.GuardianFinished+=GuardianReward;Encounter.EndingRequested+=CompleteKingEnding;
             Encounter.SoundRequested+=OnSound;Encounter.MessageRequested+=ShowMessage;Encounter.SourceVisibilityRequested+=World.SetCombatSourceVisible;
             Encounter.PlayerPushRequested+=PushPlayer;Encounter.AnimalDropRequested+=AnimalDrop;

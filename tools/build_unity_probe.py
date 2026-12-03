@@ -30,8 +30,8 @@ EXPECTED_REVISION = "de8167e7440c"
 TARGET = "StandaloneWindows64"
 EXE_NAME = "BlueMapQuest.exe"
 DATA_NAME = "BlueMapQuest_Data"
-PREVIEW_VERSION = "0.20.0-phase24"
-PHASE = 24
+PREVIEW_VERSION = "0.21.0-phase25"
+PHASE = 25
 
 from verify_unity_package import (PackageError, package_player, validate_identity, verify_package,
                                   validate_foundation, FOUNDATION_CHECKS, validate_player, PLAYER_CHECKS,
@@ -527,7 +527,7 @@ def main() -> None:
                  "screenshot-atmosphere-bestiary.png",
                  "screenshot-completion-epilogue.png", "screenshot-completion-stats.png",
                  "screenshot-completion-new-game-plus.png", "screenshot-completion-title.png",
-                 "screenshot-completion-water.png"):
+                 "screenshot-completion-water.png", "screenshot-completion-sparks.png"):
         captures[name] = validate_png(runtime / name)
     foundation = read_json(runtime / "foundation-result.json")
     validate_foundation(foundation, identity)

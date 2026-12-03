@@ -306,6 +306,10 @@
       "path": "unity/Assets/BlueMapRoute/Runtime/Session/FarmRouteController.cs"
     },
     {
+      "guid": "16a9d9b0615133952b597bb055858043",
+      "path": "unity/Assets/BlueMapRoute/Runtime/Session/FeelRouteController.cs"
+    },
+    {
       "guid": "0d2a47d7e913c473adbc446f8db05249",
       "path": "unity/Assets/BlueMapRoute/Runtime/Session/HomeRouteController.cs"
     },

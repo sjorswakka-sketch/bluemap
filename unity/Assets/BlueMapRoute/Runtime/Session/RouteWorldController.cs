@@ -149,7 +149,7 @@ namespace BlueMapMigration.Route
         }
         private void Detach()
         {
-            ClearAtmosphere();atmosphereBuiltFor=null;ClearWater();DetachCompletion();DetachRecords();DetachWorldMap();DetachFarm();DetachHome();
+            ClearAtmosphere();atmosphereBuiltFor=null;ClearFeel();ClearWater();DetachCompletion();DetachRecords();DetachWorldMap();DetachFarm();DetachHome();
             DetachProfessions();
             DetachResidents();
             DetachStory();
@@ -378,7 +378,7 @@ namespace BlueMapMigration.Route
             if(accessDirty&&!Gameplay.State.InputLocked)RefreshAccessGeometry();
             foreach(var seal in targets.Where(t=>t.Kind=="diepte_seal"))if(Access.TickSeal(seal.Fields,SealCenter(seal),World.Position,delta)){World.RefreshRouteState();ShowMessage(Translate(Access.LastMessage));}
             inventoryFrameDelta=delta;UpdateInventoryContext(InventoryPanel?.Kind??"bag");UpdateProgressionContext();TickPickups(delta);
-            TickCombat(delta);TickResidents(delta,uiDelta??delta);TickProfessions(delta,uiDelta??delta);TickHome(delta);TickFarm(delta);TickAreas(delta);TickArena(delta);TickCoast(delta);TickBow(delta);TickAtmosphere(uiDelta??delta);TickRecords(uiDelta??delta);TickCompletion(uiDelta??delta);TickWater(uiDelta??delta);
+            TickCombat(delta);TickResidents(delta,uiDelta??delta);TickProfessions(delta,uiDelta??delta);TickHome(delta);TickFarm(delta);TickAreas(delta);TickArena(delta);TickCoast(delta);TickBow(delta);TickAtmosphere(uiDelta??delta);TickRecords(uiDelta??delta);TickCompletion(uiDelta??delta);TickWater(uiDelta??delta);TickFeel(uiDelta??delta);
             bool locked=Gameplay.State.InputLocked;
             if(locked){foreach(var portal in portals)portal.Armed=false;work=null;lastPosition=World.Position;return;}
             autoTime+=delta;if(autoTime>=30&&!SaveFailed)Save();
@@ -435,7 +435,7 @@ namespace BlueMapMigration.Route
                 if(target.Pickup==null)target.Pickup=new InventoryPickup(target.Id,target.Position,target.UniqueKey,Gameplay.State.MapId+"/"+target.Address);
                 Inventory.TickPickup(target.Pickup,World.Position,delta);target.Position=target.Pickup.Position;target.Age=target.Pickup.Age;
                 World.SetRouteObjectPosition(target.Address,target.Position);
-                if(target.Pickup.Collected){target.Consumed=true;World.SetRouteObjectVisible(target.Address,false);}
+                if(target.Pickup.Collected){target.Consumed=true;World.SetRouteObjectVisible(target.Address,false);OnPickedUp(target.Position);}
                 else if(!Gameplay.State.InputLocked&&target.Id!="heart"&&target.Id!="coin"&&Inventory.Room(target.Id)<=0&&target.Age>.2&&Vector2.Distance(World.Position,target.Position)<16&&Time.frameCount-lastFullPickupWarning>=200)
                 {lastFullPickupWarning=Time.frameCount;ShowMessage(Translate(Inventory.FullText(target.Id)));}
             }

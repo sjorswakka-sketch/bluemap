@@ -299,7 +299,25 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.20.0-phase24");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.21.0-phase25");
+
+            // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
+            Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
+            route.FeelEffectsEnabled = true; var spot = world.Position;
+            route.OnEnemyHit(spot); bool hit = route.ActiveEffects == 1 && route.BurstsStarted == 1 && route.RumbleTime > 0 && route.RumbleStrength > 0;
+            route.Tick(.3); bool flying = route.ActiveEffects == 1; route.Tick(.35); bool faded = route.ActiveEffects == 0 && route.RumbleTime == 0 && route.RumbleStrength == 0;
+            route.OnEnemyFell(spot, new Color(.7f, 1, .7f)); route.Ring(spot, 56, new Color(.7f, .85f, 1)); route.OnPickedUp(spot + new Vector2(40, 0));
+            bool many = route.ActiveEffects == 3 && route.BurstsStarted == 3 && route.RingsStarted == 1; route.Tick(.15);
+            yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); Capture("sparks");
+            route.Tick(.3); bool ringGone = route.ActiveEffects == 2; route.Tick(.3); bool allGone = route.ActiveEffects == 0;
+            route.OnPlayerHurt(1); double light = route.RumbleTime; route.Tick(1); route.OnPlayerHurt(3); bool harder = route.RumbleTime > light && light > 0; route.OnPlayerHurt(0); route.Tick(1);
+            var lead = RouteWorldController.LeadToward(Vector2.zero, new Vector2(120, 0), .1); var settled = Vector2.zero; for (int i = 0; i < 80; i++) settled = RouteWorldController.LeadToward(settled, new Vector2(0, -90), .05);
+            bool ahead = lead.x > 0 && lead.x < RouteWorldController.CameraLeadPixels && Mathf.Abs(settled.y + RouteWorldController.CameraLeadPixels) < .5f && Mathf.Abs(settled.x) < .01f
+                && RouteWorldController.LeadToward(settled, Vector2.zero, 5) == Vector2.zero;
+            route.Tick(.2); bool resting = route.CameraLead.magnitude < .01f && world.CameraLead == route.CameraLead;
+            route.FeelEffectsEnabled = false; route.Tick(.1); bool calm = route.ActiveEffects == 0 && world.CameraLead == Vector2.zero && route.RumbleTime == 0;
+            if (!(feelOff && hit && flying && faded && many && ringGone && allGone && harder && ahead && resting && calm)) Detail("feel", ("off", feelOff), ("hit", hit), ("flying", flying), ("faded", faded), ("many", many), ("ringGone", ringGone), ("allGone", allGone), ("harder", harder), ("ahead", ahead), ("resting", resting), ("calm", calm), ("effects", route.ActiveEffects));
+            check("completion_native_sparks_rings_camera_lead_and_rumble", feelOff && hit && flying && faded && many && ringGone && allGone && harder && ahead && resting && calm && captures == 6);
         }
     }
 }

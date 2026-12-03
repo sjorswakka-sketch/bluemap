@@ -20,6 +20,8 @@ namespace BlueMapMigration.Player
         private readonly HashSet<string> arrowOver=new HashSet<string>(StringComparer.Ordinal){"water"};
         private double hitstop;private float shake;
         public bool CombatHitstop=>hitstop>0;
+        /// <summary>Where the camera aims relative to the player, in original pixels; zero keeps the original framing.</summary>
+        public Vector2 CameraLead {get;set;}
         public double CombatTimeScale=>CombatHitstop?.08:1;
         public void CombatImpact(double seconds,double pixels){if(!Frozen){hitstop=Math.Max(hitstop,seconds);shake=Math.Max(shake,(float)pixels);}}
         public void BindCombat(CombatModel combat){Combat=combat;arrowOver.Clear();arrowOver.Add("water");if(combat!=null&&combat.Catalogs.TryGet("arrowOverTiles",out var over))foreach(var type in over.Items)arrowOver.Add(type.AsString());combatArt?.Dispose();combatArt=combat==null?null:new PlayerCombatPresentation(catalog,avatar.transform);}
@@ -342,7 +344,7 @@ namespace BlueMapMigration.Player
         private void LateUpdate()
         {
             if(!initialized)return;
-            if(!Frozen&&!Session.State.Paused)cameraPosition=PlayerCameraMath.Follow(cameraPosition,Position,Time.unscaledDeltaTime*CombatTimeScale);
+            if(!Frozen&&!Session.State.Paused)cameraPosition=PlayerCameraMath.Follow(cameraPosition,Position+CameraLead,Time.unscaledDeltaTime*CombatTimeScale);
             cameraPosition=PlayerCameraMath.Clamp(cameraPosition,Snapshot.Width,Snapshot.Height);ConfigureCamera();
             foreach(var crown in crowns)
             {
