@@ -25,8 +25,8 @@ namespace BlueMapMigration.Probe
         public bool IsValid(out string error)
         {
             if (schemaVersion != 1) error = "schemaVersion must be 1.";
-            else if (phase != 25) error = "phase must be 25.";
-            else if (previewVersion != "0.21.0-phase25") error = "previewVersion must be 0.21.0-phase25.";
+            else if (phase != 26) error = "phase must be 26.";
+            else if (previewVersion != "0.22.0-phase26") error = "previewVersion must be 0.22.0-phase26.";
             else if (!IsHash(sourceCommit, 40)) error = "sourceCommit must contain 40 lowercase hexadecimal characters and cannot be a placeholder.";
             else if (!IsHash(inputFingerprint, 64)) error = "inputFingerprint must contain 64 lowercase hexadecimal characters and cannot be a placeholder.";
             else if (editorVersion != "6000.3.26f1") error = "editorVersion must be 6000.3.26f1.";

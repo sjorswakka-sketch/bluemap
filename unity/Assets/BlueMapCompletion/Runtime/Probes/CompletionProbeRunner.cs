@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.21.0-phase25");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.22.0-phase26");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -318,6 +318,31 @@ namespace BlueMapMigration.Completion
             route.FeelEffectsEnabled = false; route.Tick(.1); bool calm = route.ActiveEffects == 0 && world.CameraLead == Vector2.zero && route.RumbleTime == 0;
             if (!(feelOff && hit && flying && faded && many && ringGone && allGone && harder && ahead && resting && calm)) Detail("feel", ("off", feelOff), ("hit", hit), ("flying", flying), ("faded", faded), ("many", many), ("ringGone", ringGone), ("allGone", allGone), ("harder", harder), ("ahead", ahead), ("resting", resting), ("calm", calm), ("effects", route.ActiveEffects));
             check("completion_native_sparks_rings_camera_lead_and_rumble", feelOff && hit && flying && faded && many && ringGone && allGone && harder && ahead && resting && calm && captures == 6);
+
+            // --- A world that moves by itself: fireflies, butterflies, leaves, footprints and a leaping fish ---
+            Travel("village"); route.Tick(.1); bool livingOff = !route.LivingWorldEnabled && route.Fireflies == 0 && route.Butterflies == 0;
+            RouteWorldController.LifeFor(true, "", 1, 0, false, out bool f1, out bool b1, out bool l1); RouteWorldController.LifeFor(true, "", 0, 0, true, out bool f2, out bool b2, out bool l2);
+            RouteWorldController.LifeFor(true, "snow", 1, 0, true, out bool f3, out bool b3, out bool l3); RouteWorldController.LifeFor(false, "", 1, 0, true, out bool f4, out bool b4, out bool l4);
+            RouteWorldController.LifeFor(true, "", 0, 1, false, out bool f5, out bool b5, out bool l5);
+            bool belongs = f1 && !b1 && !l1 && !f2 && b2 && l2 && !f3 && !b3 && l3 && !f4 && !b4 && !l4 && !f5 && !b5;
+            route.LivingWorldEnabled = true; route.FeelEffectsEnabled = true; route.AtmosphereEnabled = true; state.DayCount = 0; state.DayTime = .8; route.Tick(.1);
+            bool night = route.Fireflies == RouteWorldController.FireflyCount && route.Butterflies == 0 && route.FallingLeaves == 0;
+            yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); Capture("living");
+            state.DayTime = .3; route.Tick(.1); bool daytime = route.Fireflies == 0 && route.Butterflies == RouteWorldController.ButterflyCount;
+            Travel("forest"); route.Tick(.1); bool forestLeaves = route.FallingLeaves == RouteWorldController.LeafCount;
+            Travel("shop"); route.Tick(.1); bool indoors = route.Fireflies == 0 && route.Butterflies == 0 && route.FallingLeaves == 0;
+            Travel("ijsdal"); var from = world.Position; for (int i = 1; i <= 5; i++) { world.Teleport(from + new Vector2(20 * i, 0)); route.Tick(.05); }
+            bool prints = route.Footprints == 5; world.Teleport(from + new Vector2(400, 0)); route.Tick(.05); prints &= route.Footprints == 5; route.Tick(6.5); bool melted = route.Footprints == 0;
+            Travel("village"); var dry = world.Position; for (int i = 1; i <= 4; i++) { world.Teleport(dry + new Vector2(20 * i, 0)); route.Tick(.05); } bool noPrints = route.Footprints == 0;
+            Travel("lake"); var water = WaterModel.Describe("lake").OrderByDescending(f => f.Cells.Count).First(); var middle = water.Cells[water.Cells.Count / 2];
+            world.Teleport(new Vector2(middle.X * 32 + 16, middle.Y * 32 + 16)); int ringsBefore = route.RingsStarted; bool airborne = false;
+            for (int i = 0; i < 400 && route.FishJumps < 1; i++) { route.Tick(.05); } for (int i = 0; i < 30; i++) { airborne |= route.FishJumping; route.Tick(.05); }
+            var a = new Vector2(10, 100); var b = new Vector2(30, 104);
+            bool fish = route.FishJumps >= 1 && airborne && route.RingsStarted >= ringsBefore + 2 && RouteWorldController.FishAt(a, b, 0) == a && RouteWorldController.FishAt(a, b, RouteWorldController.FishJumpTime) == b
+                && Mathf.Abs(RouteWorldController.FishAt(a, b, RouteWorldController.FishJumpTime / 2).y - (102 - RouteWorldController.FishJumpHeight)) < .01f;
+            route.LivingWorldEnabled = false; route.FeelEffectsEnabled = false; route.AtmosphereEnabled = false; route.Tick(.1); bool lifeless = route.Fireflies == 0 && route.Butterflies == 0 && route.Footprints == 0 && !route.FishJumping;
+            if (!(livingOff && belongs && night && daytime && forestLeaves && indoors && prints && melted && noPrints && fish && lifeless)) Detail("living", ("off", livingOff), ("belongs", belongs), ("night", night), ("day", daytime), ("leaves", forestLeaves), ("indoors", indoors), ("prints", prints), ("count", route.Footprints), ("melted", melted), ("noPrints", noPrints), ("fish", fish), ("jumps", route.FishJumps), ("airborne", airborne), ("lifeless", lifeless), ("fireflies", route.Fireflies), ("butterflies", route.Butterflies));
+            check("completion_native_living_world_life_footprints_and_fish", livingOff && belongs && night && daytime && forestLeaves && indoors && prints && melted && noPrints && fish && lifeless && captures == 7);
         }
     }
 }

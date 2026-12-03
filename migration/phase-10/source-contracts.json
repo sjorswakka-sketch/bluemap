@@ -314,6 +314,10 @@
       "path": "unity/Assets/BlueMapRoute/Runtime/Session/HomeRouteController.cs"
     },
     {
+      "guid": "d532c38960d4b8e7383cab9a2215cc0a",
+      "path": "unity/Assets/BlueMapRoute/Runtime/Session/LivingRouteController.cs"
+    },
+    {
       "guid": "fc7544cdb3868c7bbdaa26863ee34a3f",
       "path": "unity/Assets/BlueMapRoute/Runtime/Session/ProfessionsRouteController.cs"
     },
