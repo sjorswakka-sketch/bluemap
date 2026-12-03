@@ -28,7 +28,7 @@ class CompletionContractTests(unittest.TestCase):
 
     def test_package_contract_names_the_native_checks(self) -> None:
         self.assertEqual(package.PREVIEW_VERSIONS[22], '0.18.0-phase22')
-        self.assertEqual(set(self.contract['coverage']['nativeChecks']), package.COMPLETION_DETAIL_CHECKS | package.FINISH_DETAIL_CHECKS | package.EXPANSION_DETAIL_CHECKS | package.FEEL_DETAIL_CHECKS | package.LIVING_DETAIL_CHECKS | package.SETTINGS_DETAIL_CHECKS | package.STORY_LAYER_DETAIL_CHECKS)
+        self.assertEqual(set(self.contract['coverage']['nativeChecks']), package.COMPLETION_DETAIL_CHECKS | package.FINISH_DETAIL_CHECKS | package.EXPANSION_DETAIL_CHECKS | package.FEEL_DETAIL_CHECKS | package.LIVING_DETAIL_CHECKS | package.SETTINGS_DETAIL_CHECKS | package.STORY_LAYER_DETAIL_CHECKS | package.STYLE_DETAIL_CHECKS)
         self.assertEqual(len(package.COMPLETION_DETAIL_CHECKS), 62)
         self.assertEqual(package.PREVIEW_VERSIONS[23], '0.19.0-phase23')
         self.assertEqual(package.PREVIEW_VERSIONS[24], '0.20.0-phase24')
@@ -36,6 +36,10 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[26], '0.22.0-phase26')
         self.assertEqual(package.PREVIEW_VERSIONS[27], '0.23.0-phase27')
         self.assertEqual(package.PREVIEW_VERSIONS[28], '0.24.0-phase28')
+        self.assertEqual(package.PREVIEW_VERSIONS[29], '0.25.0-phase29')
+        style = (ROOT / 'unity/Assets/BlueMapRoute/Runtime/Session/StyleRouteController.cs').read_text(encoding='utf-8')
+        # Earlier proofs compare plain pictures: the look is off in automated runs unless a proof asks for it.
+        self.assertIn('public bool StyleEnabled{get=>styleEnabled??!Automated;', style)
         probe = (ROOT / 'unity/Assets/BlueMapProbe/Runtime/Phase2Probe.cs').read_text(encoding='utf-8')
         # A test never reads or changes the settings the player chose.
         self.assertIn('GameSettings.MemoryOnly = true;', probe.split('private void Awake()')[1].split('private IEnumerator Start()')[0])

@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.24.0-phase28");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.25.0-phase29");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -347,9 +347,9 @@ namespace BlueMapMigration.Completion
             // --- The settings screen: your profile's language and sound, and the switches of this computer ---
             Travel("village"); bool untouched = GameSettings.MemoryOnly && GameSettings.Rumble && GameSettings.CameraLead && GameSettings.Sparks && GameSettings.LivingWorld && GameSettings.MovingWater && !GameSettings.Fullscreen;
             route.OpenPause(); route.ActivatePause(9); var settings = route.Settings;
-            bool shown = route.Modal == "settings" && settings.IsOpen && settings.Rows.Count == 11 && settings.Rows[0].Id == "language" && settings.Rows[10].Id == "close";
+            bool shown = route.Modal == "settings" && settings.IsOpen && settings.Rows.Count == 13 && settings.Rows[0].Id == "language" && settings.Rows[12].Id == "close";
             yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); shown &= settings.Draws > 0 && settings.LayoutFits; Capture("settings");
-            settings.Move(-1); bool wrapsRows = settings.Selected == 10; settings.Move(1); wrapsRows &= settings.Selected == 0;
+            settings.Move(-1); bool wrapsRows = settings.Selected == 12; settings.Move(1); wrapsRows &= settings.Selected == 0;
             route.FeelEffectsEnabled = true; route.LivingWorldEnabled = true; route.WaterEffectsEnabled = true; route.CloseModal(); route.OpenSettings();
             settings.Select("rumble"); settings.Change(1); route.CloseModal(); route.OnPlayerHurt(2); bool noRumble = !GameSettings.Rumble && route.RumbleTime == 0; GameSettings.Toggle("rumble"); route.OnPlayerHurt(2); bool rumbleBack = route.RumbleTime > 0; route.Tick(1);
             GameSettings.Toggle("sparks"); route.OnEnemyHit(world.Position); bool noSparks = route.ActiveEffects == 0; GameSettings.Toggle("sparks"); route.OnEnemyHit(world.Position); bool sparksBack = route.ActiveEffects == 1; route.Tick(1);
@@ -398,6 +398,26 @@ namespace BlueMapMigration.Completion
             storyRestored &= route.Save() && !state.Get("quests").TryGet("ext_proef", out _);
             if (!(plainStory && layered && usual && asked && choice && accepted && steps && dutchTitle && englishTitle && storyKept && storyToGodot && finished && suspended && noStranger && noTakeover && noQuestReplace && storyRestored)) Detail("story-layer", ("plain", plainStory), ("layered", layered), ("usual", usual), ("asked", asked), ("choice", choice), ("accepted", accepted), ("steps", steps), ("dutch", dutchTitle), ("english", englishTitle), ("kept", storyKept), ("godot", storyToGodot), ("finished", finished), ("suspended", suspended), ("stranger", noStranger), ("takeover", noTakeover), ("replace", noQuestReplace), ("restored", storyRestored));
             check("completion_native_unity_owned_dialogue_quest_and_talk", plainStory && layered && usual && asked && choice && accepted && steps && dutchTitle && englishTitle && storyKept && storyToGodot && finished && suspended && noStranger && noTakeover && noQuestReplace && storyRestored);
+
+            // --- The chosen look: the warm story picture and a thin line around figures and enemies ---
+            Travel("village"); route.AtmosphereEnabled = false; state.DayTime = .3; route.Tick(.1);
+            bool plainLook = !route.StyleEnabled && !route.WarmStoryActive && !route.OutlinesActive && GameSettings.WarmStyle && GameSettings.Outlines;
+            float[] Measure()
+            {
+                var image = ScreenCapture.CaptureScreenshotAsTexture();
+                try { var centre = image.GetPixels(456, 224, 240, 200); var edge = image.GetPixels(4, 130, 56, 130); return new[] { centre.Average(p => p.r - p.b), centre.Average(p => (p.r + p.g + p.b) / 3f), edge.Average(p => (p.r + p.g + p.b) / 3f) }; }
+                finally { UnityEngine.Object.Destroy(image); }
+            }
+            yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); var lookBefore = Measure();
+            route.StyleEnabled = true; route.Tick(.6); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); var lookAfter = Measure(); Capture("style");
+            bool warmer = lookAfter[0] > lookBefore[0] + .008f, corners = lookAfter[2] / lookAfter[1] < lookBefore[2] / lookBefore[1] * .97f;
+            bool effect = route.WarmStoryActive && route.WarmStoryReady && route.WarmStoryApplied > 0;
+            bool figureLines = route.OutlinesActive && route.OutlinedFigures >= 2 && route.OutlineCopiesShown >= 8;
+            GameSettings.Toggle("warm_style"); route.Tick(.1); bool lookSwitch = !route.WarmStoryActive && route.OutlinesActive; GameSettings.Toggle("warm_style"); route.Tick(.1); lookSwitch &= route.WarmStoryActive;
+            GameSettings.Toggle("outlines"); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); bool lineSwitch = !route.OutlinesActive && route.OutlineCopiesShown == 0 && route.WarmStoryActive; GameSettings.Toggle("outlines"); route.Tick(.1);
+            route.StyleEnabled = false; route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); bool plainAgain = !route.WarmStoryActive && !route.OutlinesActive && route.OutlineCopiesShown == 0;
+            if (!(plainLook && warmer && corners && effect && figureLines && lookSwitch && lineSwitch && plainAgain)) Detail("style", ("plain", plainLook), ("warmer", warmer), ("corners", corners), ("effect", effect), ("ready", route.WarmStoryReady), ("applied", route.WarmStoryApplied), ("lines", figureLines), ("figures", route.OutlinedFigures), ("copies", route.OutlineCopiesShown), ("lookSwitch", lookSwitch), ("lineSwitch", lineSwitch), ("again", plainAgain), ("before", String.Join("/", lookBefore.Select(v => v.ToString("0.000")))), ("after", String.Join("/", lookAfter.Select(v => v.ToString("0.000")))));
+            check("completion_native_warm_story_look_and_figure_outlines", plainLook && warmer && corners && effect && figureLines && lookSwitch && lineSwitch && plainAgain && captures == 9);
         }
     }
 }

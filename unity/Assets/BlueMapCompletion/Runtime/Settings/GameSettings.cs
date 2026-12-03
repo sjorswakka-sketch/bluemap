@@ -11,7 +11,7 @@ namespace BlueMapMigration.Completion
  public static class GameSettings
  {
   public const string Prefix="bluemap.settings.";
-  public static readonly IReadOnlyList<string> Keys=Array.AsReadOnly(new[]{"fullscreen","rumble","camera_lead","sparks","living_world","moving_water"});
+  public static readonly IReadOnlyList<string> Keys=Array.AsReadOnly(new[]{"fullscreen","rumble","camera_lead","sparks","living_world","moving_water","warm_style","outlines"});
   static readonly Dictionary<string,bool> values=new Dictionary<string,bool>(StringComparer.Ordinal);
   /// <summary>True in automated runs: nothing is read from or written to the player's settings and the window is left alone.</summary>
   public static bool MemoryOnly {get;set;}
@@ -36,7 +36,7 @@ namespace BlueMapMigration.Completion
   }
   public static void Toggle(string key)=>Set(key,!Get(key));
   public static bool Fullscreen=>Get("fullscreen");public static bool Rumble=>Get("rumble");public static bool CameraLead=>Get("camera_lead");
-  public static bool Sparks=>Get("sparks");public static bool LivingWorld=>Get("living_world");public static bool MovingWater=>Get("moving_water");
+  public static bool Sparks=>Get("sparks");public static bool LivingWorld=>Get("living_world");public static bool MovingWater=>Get("moving_water");public static bool WarmStyle=>Get("warm_style");public static bool Outlines=>Get("outlines");
   /// <summary>Forget what was read, so the next question asks the stored settings again (or the defaults in memory-only runs).</summary>
   public static void Forget(){values.Clear();}
  }

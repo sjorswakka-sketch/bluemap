@@ -39,6 +39,8 @@ namespace BlueMapMigration.Player
         public bool RouteMode;
         public InputFrame LastInputFrame => frame;
         public RouteSourcePresentation RoutePresentation { get; private set; }
+        /// <summary>The player's picture with all its layers; the look draws one line around the whole figure.</summary>
+        public GameObject FigureVisual=>visual;
         public WorldAccessModel WorldAccess { get; private set; }
         public void SetWorldAccess(WorldAccessModel access)
         { WorldAccess=access;if(RoutePresentation!=null){RoutePresentation.Access=access;RefreshRouteState();} }

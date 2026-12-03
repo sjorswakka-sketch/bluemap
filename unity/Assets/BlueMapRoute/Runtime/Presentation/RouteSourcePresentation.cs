@@ -54,6 +54,12 @@ namespace BlueMapMigration.Route
         { public GameObject Root;public UnityEngine.Rendering.SortingGroup Group;public SpriteRenderer Body,Shadow,Tool;public SpriteRenderer[] Effects;public Vector2 Position,Velocity;public int Frame,RoleFrame,Direction;public double Time;public float Scale=2;public bool Ghost;public string Sheet; }
         private sealed class ResidentObjectArt
         {public GameObject Root;public UnityEngine.Rendering.SortingGroup Group;public SpriteRenderer Body,Water,Line,Progress;public SpriteRenderer[] Steam;public Sprite FrameSprite;public int Frame;}
+        /// <summary>People and creatures that stand or walk in the world, for looks that set figures apart from the scenery.</summary>
+        public IEnumerable<GameObject> FigureObjects()
+        {
+            foreach(var item in moving)if((item.Kind=="npc"||item.Kind=="passive-enemy")&&item.Renderer!=null)yield return item.Renderer.gameObject;
+            foreach(var resident in residents.Values)if(resident.Body!=null)yield return resident.Body.gameObject;
+        }
         private sealed class MovingArt { public SpriteRenderer Renderer;public string Address,Sheet,Kind; public Vector2 Position,VisualOffset;public Vector2Int Cell;public float Scale;public bool Humanoid;public string UniqueKey; }
         private sealed class HomeStorageArt
         {

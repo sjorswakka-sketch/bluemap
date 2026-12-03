@@ -1,0 +1,46 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BlueMapMigration.Completion;
+using UnityEngine;
+namespace BlueMapMigration.Route
+{
+ /// <summary>
+ /// The look the player chose on 3 December 2026: the "warm story" picture (warm highlights, cool shadows, a soft
+ /// glow and darker corners) with a thin dark line around the player, residents and enemies only.
+ /// Decoration only; menus and the HUD are drawn after it and stay plain.
+ /// </summary>
+ public sealed partial class RouteWorldController
+ {
+  bool? styleEnabled;
+  /// <summary>Automated proofs of earlier phases compare plain pictures; they keep the look off unless they ask for it.</summary>
+  public bool StyleEnabled{get=>styleEnabled??!Automated;set{styleEnabled=value;ApplyStyle();}}
+  public bool WarmStoryActive=>warmStory!=null&&warmStory.Active;public bool WarmStoryReady=>warmStory!=null&&warmStory.Ready;public int WarmStoryApplied=>warmStory==null?0:warmStory.Applied;
+  public bool OutlinesActive=>FigureOutline.Enabled;public int OutlinedFigures=>outlined.Count(row=>row.Value!=null);
+  public int OutlineCopiesShown=>outlined.Values.Where(outline=>outline!=null).Sum(outline=>outline.Visible);
+  WarmStoryEffect warmStory;readonly Dictionary<GameObject,FigureOutline> outlined=new Dictionary<GameObject,FigureOutline>();double outlineSearch;
+  void ApplyStyle()
+  {
+   if(Camera==null)return;
+   bool warm=StyleEnabled&&GameSettings.Get("warm_style");FigureOutline.Enabled=StyleEnabled&&GameSettings.Get("outlines");
+   // The camera is left completely alone until the look is wanted, so plain pictures stay exactly as they were.
+   if(warmStory==null){if(!warm)return;warmStory=Camera.GetComponent<WarmStoryEffect>();if(warmStory==null)warmStory=Camera.gameObject.AddComponent<WarmStoryEffect>();}
+   warmStory.Active=warm;warmStory.enabled=warm;
+  }
+  void ClearStyle(){if(warmStory!=null){warmStory.Active=false;warmStory.enabled=false;}FigureOutline.Enabled=false;outlined.Clear();outlineSearch=0;}
+  void Outline(GameObject figure,bool ownOnly)
+  {
+   if(figure==null||outlined.ContainsKey(figure))return;var outline=figure.GetComponent<FigureOutline>();if(outline==null)outline=figure.AddComponent<FigureOutline>();outline.OwnOnly=ownOnly;outlined.Add(figure,outline);
+  }
+  void TickStyle(double delta)
+  {
+   if(World==null||Session?.Current==null)return;ApplyStyle();
+   outlineSearch-=delta;if(!FigureOutline.Enabled||outlineSearch>0)return;outlineSearch=.5;
+   foreach(var gone in outlined.Where(row=>row.Key==null).Select(row=>row.Key).ToList())outlined.Remove(gone);
+   // The player (all layers as one figure), residents and walking people, and every enemy.
+   Outline(World.FigureVisual,false);
+   if(World.RoutePresentation!=null)foreach(var figure in World.RoutePresentation.FigureObjects())Outline(figure,true);
+   if(Encounter!=null)foreach(var actor in Encounter.Actors){var body=GameObject.Find("Original combat "+actor.Address);if(body!=null)Outline(body,true);}
+  }
+ }
+}
