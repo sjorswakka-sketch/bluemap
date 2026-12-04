@@ -28,7 +28,7 @@ class CompletionContractTests(unittest.TestCase):
 
     def test_package_contract_names_the_native_checks(self) -> None:
         self.assertEqual(package.PREVIEW_VERSIONS[22], '0.18.0-phase22')
-        self.assertEqual(set(self.contract['coverage']['nativeChecks']), package.COMPLETION_DETAIL_CHECKS | package.FINISH_DETAIL_CHECKS | package.EXPANSION_DETAIL_CHECKS | package.FEEL_DETAIL_CHECKS | package.LIVING_DETAIL_CHECKS | package.SETTINGS_DETAIL_CHECKS | package.STORY_LAYER_DETAIL_CHECKS | package.STYLE_DETAIL_CHECKS | package.PIXEL_DETAIL_CHECKS | package.TERRAIN_DETAIL_CHECKS | package.OBJECT_DETAIL_CHECKS | package.LOOSE_DETAIL_CHECKS | package.HERO_DETAIL_CHECKS)
+        self.assertEqual(set(self.contract['coverage']['nativeChecks']), package.COMPLETION_DETAIL_CHECKS | package.FINISH_DETAIL_CHECKS | package.EXPANSION_DETAIL_CHECKS | package.FEEL_DETAIL_CHECKS | package.LIVING_DETAIL_CHECKS | package.SETTINGS_DETAIL_CHECKS | package.STORY_LAYER_DETAIL_CHECKS | package.STYLE_DETAIL_CHECKS | package.PIXEL_DETAIL_CHECKS | package.TERRAIN_DETAIL_CHECKS | package.OBJECT_DETAIL_CHECKS | package.LOOSE_DETAIL_CHECKS | package.HERO_DETAIL_CHECKS | package.PEOPLE_DETAIL_CHECKS)
         self.assertEqual(len(package.COMPLETION_DETAIL_CHECKS), 62)
         self.assertEqual(package.PREVIEW_VERSIONS[23], '0.19.0-phase23')
         self.assertEqual(package.PREVIEW_VERSIONS[24], '0.20.0-phase24')
@@ -42,6 +42,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[32], '0.28.0-phase32')
         self.assertEqual(package.PREVIEW_VERSIONS[33], '0.29.0-phase33')
         self.assertEqual(package.PREVIEW_VERSIONS[34], '0.30.0-phase34')
+        self.assertEqual(package.PREVIEW_VERSIONS[35], '0.31.0-phase35')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -65,8 +66,18 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (37, 152))
-        self.assertEqual((index['sheets'][-1]['id'], index['sheets'][-1]['width'], index['sheets'][-1]['height']), ('loose:node-a22370caba090f95bc1a', 136, 148))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (235, 1340))
+        self.assertEqual((index['sheets'][36]['id'], index['sheets'][36]['width'], index['sheets'][36]['height']), ('loose:node-a22370caba090f95bc1a', 136, 148))
+        # The villagers: every original resident sheet except the cat has six sheets (three directions, standing 4 and walking 8), one row each in one picture.
+        people = index['sheets'][37:]
+        drawn = sorted({s['id'].split(':')[1] for s in people})
+        self.assertEqual(drawn, sorted(p.name[6:-4] for p in (ROOT / 'assets').glob('pixel_npc_*.png') if p.name != 'pixel_npc_muis.png'))
+        self.assertEqual(len(drawn), 33)
+        for sheet in people:
+            _, name, view, part = sheet['id'].split(':')
+            self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['frames'], sheet['pivotY']), ('people', 64, 96, {'idle': 4, 'walk': 8}[part], 0.0625))
+            self.assertEqual((sheet['x'], sheet['y']), ((('down', 'up', 'left').index(view) * 12 + (0 if part == 'idle' else 4)) * 64, drawn.index(name) * 96))
+        self.assertTrue((ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Resources/BlueMapPixelArt/people.bytes').read_bytes().startswith(b'\x89PNG'))
         # The large landmark picture is shipped as PNG data, so the game file stays under the package limit.
         art = ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Resources/BlueMapPixelArt'
         self.assertTrue((art / 'loose-landmarks.bytes').read_bytes().startswith(b'\x89PNG'))

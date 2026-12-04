@@ -31,7 +31,7 @@ PREVIEW_VERSIONS = {3: PREVIEW_VERSION, 6: "0.2.0-phase6", 7: "0.3.0-phase7",
                     21: "0.17.0-phase21", 22: "0.18.0-phase22",
                     23: "0.19.0-phase23", 24: "0.20.0-phase24", 25: "0.21.0-phase25",
                     26: "0.22.0-phase26", 27: "0.23.0-phase27", 28: "0.24.0-phase28",
-                    29: "0.25.0-phase29", 30: "0.26.0-phase30", 31: "0.27.0-phase31", 32: "0.28.0-phase32", 33: "0.29.0-phase33", 34: "0.30.0-phase34"}
+                    29: "0.25.0-phase29", 30: "0.26.0-phase30", 31: "0.27.0-phase31", 32: "0.28.0-phase32", 33: "0.29.0-phase33", 34: "0.30.0-phase34", 35: "0.31.0-phase35"}
 RESIDENTS_THIRD_PARTY_NOTICE = '''Godot Engine (4.4.1) AStarGrid2D and SortArray behavior adaptation.
 https://github.com/godotengine/godot/tree/4.4.1-stable/core/math/a_star_grid_2d.cpp
 https://github.com/godotengine/godot/tree/4.4.1-stable/core/templates/sort_array.h
@@ -528,6 +528,8 @@ OBJECT_DETAIL_CHECKS = {"completion_native_pixel_objects_trees_houses_and_bridge
 LOOSE_DETAIL_CHECKS = {"completion_native_pixel_loose_landmarks_lanterns_and_signs"}
 # Added with version 0.30.
 HERO_DETAIL_CHECKS = {"completion_native_pixel_hero_four_directions"}
+# Added with version 0.31.
+PEOPLE_DETAIL_CHECKS = {"completion_native_pixel_villagers_new_figures"}
 REQUIRED_FILES = {
     "BlueMapUnityProbe.exe", "UnityPlayer.dll", "UnityCrashHandler64.exe",
     "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll",
@@ -1164,6 +1166,8 @@ def validate_completion(result: dict, identity: dict) -> None:
         require(LOOSE_DETAIL_CHECKS <= names, "Required pixel loose drawings check is missing")
     if identity["phase"] >= 34:
         require(HERO_DETAIL_CHECKS <= names, "Required pixel hero check is missing")
+    if identity["phase"] >= 35:
+        require(PEOPLE_DETAIL_CHECKS <= names, "Required pixel villagers check is missing")
     maps, average, slowest = result["frameMaps"], result["frameAverageMs"], result["frameSlowestMs"]
     require(isinstance(maps, list) and len(maps) == 5 and len(set(maps)) == 5 and all(isinstance(name, str) for name in maps),
             "Frame times must cover five different maps")
@@ -1240,6 +1244,7 @@ def _instructions(identity: dict) -> bytes:
         21: "Migratiefase 21: het uur van de dag, donkere grotten, weer, lamplicht en achtergrondgeluid, de wereldkaart (N), snelreizen tussen altaren, prestaties (T), het beestenboek (B) en taal en geluid in het pauzemenu; nog niet de volledige overgezette game.\n",
         22: "Migratiefase 22: het einde met epiloog en aftiteling, Nieuw spel+, een veilige kopie terug naar de Godot-game, gemeten beeldtijden en een lange speelsessie door alle 37 gebieden. Unity is nog niet de hoofdversie; dat is de laatste fase.\n",
         23: "Fase 23: Unity is de hoofdversie. De game begint met een titelscherm (Doorgaan, Nieuw spel, Nieuw spel+, geluid, bediening, opslag en import) en de openingspagina's, en toont je levens als hartjes. Nog niet alles uit de Godot-game is overgezet; zie de pagina van fase 23 op GitHub.\n",
+        35: "Versie 0.31: de bewoners in de nieuwe look. Met de Nieuwe look aan zijn alle 33 bewoners met een eigen tekening opnieuw getekend, even groot als de held: van voren, van achteren en van opzij, stilstaand en lopend, met eigen kleuren, hoeden, kappen, baarden, lang haar, gewaden en schorten. Wat ze in de hand hielden (staf, speer, boog, lantaarn, boek) is nog niet getekend, en paars bestaat niet in het vaste palet: paarse kleren zijn blauw of roodbruin. Dieren, vijanden en de figuren uit herinneringen zijn nog de oude tekeningen.",
         34: "Versie 0.30: de held in de nieuwe look. Met de Nieuwe look aan is de held opnieuw getekend: van voren, van achteren en van opzij, met eigen beelden voor stilstaan, lopen, rennen en een handeling. De fontein op het dorpsplein toont nu ook de nieuwe tekening. In de nieuwe look draagt de held nog een vast pak: gekozen haar, kleding en uitrusting zie je daar nog niet. Dorpelingen en vijanden zijn nog de oude tekeningen en daardoor kleiner dan de held.",
         33: "Versie 0.29: de nieuwe look in het dorp. Met de Nieuwe look aan zijn nu ook de smederij, de winkel, de tempelpoort, het gilde en de herberg opnieuw getekend, net als de lantaarns, de borden, de fontein en de bewaarsteen. Figuren en de overige losse voorwerpen zijn nog de oude tekeningen; die volgen. De schakelaar staat uit.",
         32: "Versie 0.28: de nieuwe look krijgt zijn voorwerpen. Met de Nieuwe look aan zijn nu ook bomen, struiken, stenen, het hek, de put, kisten, de brug, de huizen en de tempelmuur opnieuw getekend op 64 pixels per tegel. Lantaarns, borden, de winkel en de figuren zijn nog de oude tekeningen; die volgen. De schakelaar staat uit.",

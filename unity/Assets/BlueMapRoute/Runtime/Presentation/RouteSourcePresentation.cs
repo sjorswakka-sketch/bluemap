@@ -38,6 +38,7 @@ namespace BlueMapMigration.Route
         /// <summary>Shows the pictures of the new look for the loose drawings that have one, or gives the originals back. A new picture is exactly twice the size of its original, so it takes the same place.</summary>
         public void SetPixelLook(bool on)
         {
+            pixelLook=on;
             int count=0;
             foreach(var art in capturedArt)
             {
@@ -90,7 +91,38 @@ namespace BlueMapMigration.Route
             foreach(var item in moving)if((item.Kind=="npc"||item.Kind=="passive-enemy")&&item.Renderer!=null)yield return item.Renderer.gameObject;
             foreach(var resident in residents.Values)if(resident.Body!=null)yield return resident.Body.gameObject;
         }
-        private sealed class MovingArt { public SpriteRenderer Renderer;public string Address,Sheet,Kind; public Vector2 Position,VisualOffset;public Vector2Int Cell;public float Scale;public bool Humanoid;public string UniqueKey; }
+        private sealed class MovingArt { public SpriteRenderer Renderer;public string Address,Sheet,Kind; public Vector2 Position,VisualOffset;public Vector2Int Cell;public float Scale;public bool Humanoid;public string UniqueKey;
+            // The original picture and place of a standing villager, to give back when the new look goes off.
+            public Sprite Plain;public Material PlainMaterial;public Vector3 PlainPosition,PlainScale;public bool Pixel; }
+        private bool pixelLook;
+        private static readonly string[] PeopleViews={"down","up","left"};
+        private readonly Dictionary<string,IReadOnlyList<Sprite>[]> pixelPeople=new Dictionary<string,IReadOnlyList<Sprite>[]>(StringComparer.Ordinal);
+        /// <summary>The sheets of one villager in the new look (per direction standing and walking), or null when that figure has none.</summary>
+        private IReadOnlyList<Sprite>[] PeopleSheets(string sheet)
+        {
+            if(pixelPeople.TryGetValue(sheet,out var lists))return lists;
+            var art=BlueMapMigration.Completion.PixelArtLibrary.Shared;
+            if(art.TryFrames("people:"+sheet+":down:idle",out _))
+            {
+                lists=new IReadOnlyList<Sprite>[6];
+                for(int view=0;view<3;view++)for(int part=0;part<2;part++)
+                    if(!art.TryFrames("people:"+sheet+":"+PeopleViews[view]+":"+(part==0?"idle":"walk"),out lists[view*2+part]))throw new FormatException("Villager sheet is incomplete: "+sheet);
+            }
+            pixelPeople.Add(sheet,lists);return lists;
+        }
+        /// <summary>
+        /// Shows a villager in the new look: direction 0 down, 1 up, 2 left, 3 right (left mirrored). The new picture stands on its feet,
+        /// the original is centred, so it is placed half an original figure lower. False when the original picture stays.
+        /// </summary>
+        private bool PixelPerson(SpriteRenderer body,string sheet,int direction,bool walking,double time,float scale,Vector2 centre)
+        {
+            var lists=pixelLook?PeopleSheets(sheet):null;
+            if(lists==null){if(body.flipX)body.flipX=false;return false;}
+            var frames=lists[(direction==1?1:direction>=2?2:0)*2+(walking?1:0)];
+            body.sprite=frames[(int)(Math.Abs(time)*(walking?9:3))%frames.Count];body.sharedMaterial=catalog.straightMaterial;body.flipX=direction==3;
+            body.transform.localScale=Vector3.one*(scale*.5f);body.transform.localPosition=FoundationCoordinates.ToUnity(centre+new Vector2(0,8*scale));
+            return true;
+        }
         private sealed class HomeStorageArt
         {
             public SpriteRenderer Renderer;
@@ -226,7 +258,8 @@ namespace BlueMapMigration.Route
             var renderer=Node(address,sprite,at+new Vector2(0,drop),Mathf.RoundToInt(at.y),null);
             // Sheet() uses 32 world pixels per unit, i.e. original legacy scale=1.
             renderer.transform.localScale=Vector3.one*(human?scale*.5f:scale);
-            moving.Add(new MovingArt{Renderer=renderer,Address=address,Position=at+new Vector2(0,drop),VisualOffset=new Vector2(0,drop),Kind=enemy?"passive-enemy":"npc",Sheet=sheet,Cell=cell,Scale=scale,Humanoid=human});NativeActors++;
+            moving.Add(new MovingArt{Renderer=renderer,Address=address,Position=at+new Vector2(0,drop),VisualOffset=new Vector2(0,drop),Kind=enemy?"passive-enemy":"npc",Sheet=sheet,Cell=cell,Scale=scale,Humanoid=human,
+                Plain=sprite,PlainMaterial=renderer.sharedMaterial,PlainPosition=renderer.transform.localPosition,PlainScale=renderer.transform.localScale});NativeActors++;
         }
         private void AddPickup(FoundationValue node,string address)
         {
@@ -392,6 +425,7 @@ namespace BlueMapMigration.Route
             r.Frame=frame;catalog.Apply(r.Body,ResidentSheet(memory?"wm_people":sheet,frame,humanoid&&moving?Mathf.Clamp(direction,0,3):0));
             r.Body.transform.localScale=Vector3.one*(memory?2:r.Scale);float drop=memory?0:14-7*r.Scale;
             float ghostFloat=r.Ghost?(float)(Math.Sin(time*2)*3-4):0;r.Body.transform.localPosition=FoundationCoordinates.ToUnity(new Vector2(0,drop+ghostFloat));
+            if(humanoid&&!memory)PixelPerson(r.Body,sheet,moving?Mathf.Clamp(direction,0,3):0,moving,time,r.Scale,new Vector2(0,drop+ghostFloat));else if(r.Body.flipX)r.Body.flipX=false;
             r.Body.color=new Color(1,1,1,r.Ghost?(float)(.78+Math.Sin(time*3)*.1):1);
             int depth=Mathf.RoundToInt(position.y);r.Group.sortingOrder=depth;r.Body.sortingOrder=0;r.Shadow.sortingOrder=-1;r.Tool.sortingOrder=1;foreach(var effect in r.Effects)effect.sortingOrder=2;
             r.Tool.enabled=false;foreach(var effect in r.Effects)effect.enabled=false;
@@ -489,6 +523,12 @@ namespace BlueMapMigration.Route
                 else if(item.Kind=="chest")
                 {bool opened=state.Flag(item.UniqueKey);string spriteKey="chest:"+(opened?1:0);if(item.Sheet!=spriteKey){catalog.Apply(item.Renderer,Sheet("chest",opened?1:0,0,item.Cell));item.Sheet=spriteKey;}}
                 else if(item.Kind=="waterfall")catalog.Apply(item.Renderer,catalog.GetSprite("generated:waterfall:"+((int)(clock*8)%8)));
+                else if(item.Kind=="npc"&&item.Humanoid&&item.Renderer!=null&&item.Renderer.enabled)
+                {
+                    // A villager who only stands: breathing and blinking in the new look. One with a day routine is drawn by UpsertResident.
+                    if(PixelPerson(item.Renderer,item.Sheet,0,false,clock+item.Position.x*.013,item.Scale,item.Position))item.Pixel=true;
+                    else if(item.Pixel){item.Pixel=false;item.Renderer.sprite=item.Plain;item.Renderer.sharedMaterial=item.PlainMaterial;item.Renderer.transform.localPosition=item.PlainPosition;item.Renderer.transform.localScale=item.PlainScale;}
+                }
             }
         }
         public void Dispose(){foreach(var sprite in owned)UnityEngine.Object.Destroy(sprite);owned.Clear();if(circleTexture!=null)UnityEngine.Object.Destroy(circleTexture);if(residentShadowTexture!=null)UnityEngine.Object.Destroy(residentShadowTexture);foreach(var texture in residentPrimitiveTextures)UnityEngine.Object.Destroy(texture);residentPrimitiveTextures.Clear();heatWindows?.Dispose();StoryVisuals?.Dispose();}

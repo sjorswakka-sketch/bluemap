@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.30.0-phase34");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.31.0-phase35");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -452,11 +452,15 @@ namespace BlueMapMigration.Completion
             var heroNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.sprite != null && node.sprite.name.StartsWith("hero:", StringComparison.Ordinal)).ToArray();
             bool heroOn = heroRight && heroLeft && heroUp && heroDown && heroNodes.Length == 1 && heroNodes[0].sprite.rect.width == 64 && heroNodes[0].sprite.rect.height == 96
                 && heroNodes[0].sprite.pixelsPerUnit == 64 && heroNodes[0].sprite.texture.filterMode == FilterMode.Point;
+            // The villagers of the new look: as tall as the hero, standing on their feet.
+            var peopleNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.enabled && node.sprite != null && node.sprite.name.StartsWith("people:", StringComparison.Ordinal)).ToArray();
+            bool peopleOn = peopleNodes.Length >= 3 && peopleNodes.Select(node => node.sprite.name.Split(':')[1]).Distinct().Count() >= 3
+                && peopleNodes.All(node => node.sprite.rect.width == 64 && node.sprite.rect.height == 96 && node.sprite.pixelsPerUnit == 64 && node.sprite.texture.filterMode == FilterMode.Point);
             bool objectsOn = newTrees > 20 && newTrees == route.PixelTrees && roofTiles > 8 && wallTiles > 8 && fronts > 2 && fronts < wallTiles && bridgeTiles > 0;
             int groundCount = ground == null ? 0 : ground.Ground, groundJoined = ground == null ? 0 : ground.Joined, groundDetails = ground == null ? 0 : ground.Details, groundPages = ground == null ? 0 : ground.Pages;
             Capture("pixel");
             var pixelArt = PixelArtLibrary.Shared; IReadOnlyList<Sprite> heroIdle = null, heroWalk = null;
-            bool sheets = pixelArt.Crisp && pixelArt.Sheets == 37 && pixelArt.Sprites == 152 && pixelArt.Packed == 2 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
+            bool sheets = pixelArt.Crisp && pixelArt.Sheets == 235 && pixelArt.Sprites == 1340 && pixelArt.Packed == 3 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
                 && heroIdle.Concat(heroWalk).All(frame => frame.rect.width == 64 && frame.rect.height == 96 && frame.pixelsPerUnit == 64 && frame.texture.filterMode == FilterMode.Point) && !pixelArt.TryFrames("missing", out _);
             GameSettings.Toggle("pixel_art"); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             bool pixelOff = !route.PixelPictureActive && route.PixelScale == 0 && route.Camera.orthographicSize == 5.0625f;
@@ -478,6 +482,9 @@ namespace BlueMapMigration.Completion
             bool heroOff = route.PixelHero == "" && !UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Any(node => node.sprite != null && node.sprite.name.StartsWith("hero:", StringComparison.Ordinal));
             if (!(heroOn && heroOff)) Detail("hero", ("right", heroRight), ("left", heroLeft), ("up", heroUp), ("down", heroDown), ("shown", heroShown), ("nodes", heroNodes.Length), ("off", heroOff));
             check("completion_native_pixel_hero_four_directions", heroOn && heroOff);
+            bool peopleOff = !UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Any(node => node.enabled && node.sprite != null && node.sprite.name.StartsWith("people:", StringComparison.Ordinal));
+            if (!(peopleOn && peopleOff)) Detail("people", ("on", peopleOn), ("nodes", peopleNodes.Length), ("off", peopleOff));
+            check("completion_native_pixel_villagers_new_figures", peopleOn && peopleOff);
         }
         /// <summary>Every direction has its four sheets: standing 6, walking 8, running 8 and acting 6 frames.</summary>
         static bool HeroSheets(PixelArtLibrary art)
