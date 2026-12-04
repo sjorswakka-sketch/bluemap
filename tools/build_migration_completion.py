@@ -110,7 +110,7 @@ def native_checks(root: Path, ids: list[str]) -> list[str]:
     require('"completion_export_roundtrip_" + id' in export and '"completion_export_godot_loaded_" + id' in export,
             'Per-save return checks are missing')
     names += fixed + ['completion_export_roundtrip_' + i for i in ids] + ['completion_export_godot_loaded_' + i for i in ids]
-    require(len(names) == len(set(names)) and len(names) == 71, 'Native completion checks are missing or duplicated')
+    require(len(names) == len(set(names)) and len(names) == 72, 'Native completion checks are missing or duplicated')
     return sorted(names)
 
 

@@ -1,0 +1,27 @@
+{
+ "pixelsPerUnit": 64,
+ "sheets": [
+  {
+   "id": "hero:down:idle",
+   "file": "hero-front",
+   "x": 0,
+   "y": 0,
+   "width": 64,
+   "height": 96,
+   "frames": 6,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "hero:down:walk",
+   "file": "hero-front",
+   "x": 384,
+   "y": 0,
+   "width": 64,
+   "height": 96,
+   "frames": 8,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  }
+ ]
+}

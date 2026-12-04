@@ -41,6 +41,9 @@ namespace BlueMapMigration.Player
         public RouteSourcePresentation RoutePresentation { get; private set; }
         /// <summary>The player's picture with all its layers; the look draws one line around the whole figure.</summary>
         public GameObject FigureVisual=>visual;
+        /// <summary>Set by the new look: the height of the view in original pixels, chosen so one drawn pixel covers a whole number of screen pixels. Zero keeps the original view.</summary>
+        public float PixelViewHeight {get;set;}
+        private Vector2 CameraView=>PixelViewHeight>0?new Vector2(PixelViewHeight*Screen.width/Mathf.Max(1,Screen.height),PixelViewHeight):PlayerCameraMath.View;
         public WorldAccessModel WorldAccess { get; private set; }
         public void SetWorldAccess(WorldAccessModel access)
         { WorldAccess=access;if(RoutePresentation!=null){RoutePresentation.Access=access;RefreshRouteState();} }
@@ -347,7 +350,7 @@ namespace BlueMapMigration.Player
         {
             if(!initialized)return;
             if(!Frozen&&!Session.State.Paused)cameraPosition=PlayerCameraMath.Follow(cameraPosition,Position+CameraLead,Time.unscaledDeltaTime*CombatTimeScale);
-            cameraPosition=PlayerCameraMath.Clamp(cameraPosition,Snapshot.Width,Snapshot.Height);ConfigureCamera();
+            cameraPosition=PlayerCameraMath.Clamp(cameraPosition,Snapshot.Width,Snapshot.Height,CameraView);ConfigureCamera();
             foreach(var crown in crowns)
             {
                 Vector2 at=crown.Item2,footAt=Position+new Vector2(0,12);
@@ -357,9 +360,9 @@ namespace BlueMapMigration.Player
         }
         private void ConfigureCamera()
         {
-            cameraView.orthographic=true;cameraView.orthographicSize=5.0625f;
+            cameraView.orthographic=true;cameraView.orthographicSize=PixelViewHeight>0?PixelViewHeight/64f:5.0625f;
             Vector2 offset=shake>0?UnityEngine.Random.insideUnitCircle*shake:Vector2.zero;
-            Vector2 at=FoundationCoordinates.ToUnity(cameraPosition+offset);cameraView.transform.position=new Vector3(at.x,at.y,-10);
+            Vector2 at=FoundationCoordinates.ToUnity(cameraPosition+offset);if(PixelViewHeight>0)at=BlueMapMigration.Completion.PixelPicture.Snap(at);cameraView.transform.position=new Vector3(at.x,at.y,-10);
         }
         public void UpdateAppearance()
         {

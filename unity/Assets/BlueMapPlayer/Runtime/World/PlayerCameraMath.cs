@@ -6,11 +6,13 @@ namespace BlueMapMigration.Player
     public static class PlayerCameraMath
     {
         public static readonly Vector2 View = new Vector2(576, 324);
-        public static Vector2 Clamp(Vector2 position, int width, int height)
+        public static Vector2 Clamp(Vector2 position, int width, int height) => Clamp(position, width, height, View);
+        /// <summary>The same rule for a view of another size, as the new look uses on larger screens.</summary>
+        public static Vector2 Clamp(Vector2 position, int width, int height, Vector2 view)
         {
-            Vector2 pixels = new Vector2(width * 32, height * 32), half = View * .5f;
-            return new Vector2(pixels.x <= View.x ? pixels.x * .5f : Mathf.Clamp(position.x, half.x, pixels.x-half.x),
-                pixels.y <= View.y ? pixels.y * .5f : Mathf.Clamp(position.y, half.y, pixels.y-half.y));
+            Vector2 pixels = new Vector2(width * 32, height * 32), half = view * .5f;
+            return new Vector2(pixels.x <= view.x ? pixels.x * .5f : Mathf.Clamp(position.x, half.x, pixels.x-half.x),
+                pixels.y <= view.y ? pixels.y * .5f : Mathf.Clamp(position.y, half.y, pixels.y-half.y));
         }
         public static Vector2 Follow(Vector2 current, Vector2 target, double delta)
             => current + (target-current) * Mathf.Clamp01((float)(5 * delta));

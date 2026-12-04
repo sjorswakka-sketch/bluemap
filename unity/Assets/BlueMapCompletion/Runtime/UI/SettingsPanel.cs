@@ -20,7 +20,7 @@ namespace BlueMapMigration.Completion
   }
   readonly Phase6Catalog catalog;readonly Func<string,string,string> bilingual;readonly List<Row> rows=new List<Row>();
   InputFrame lastHandled,openingFrame;float nextMove,nextUse;bool wasAccept=true,wasBack=true;int lastFrame=-1;
-  public static readonly Rect PanelRect=new Rect(256,44,640,560);public const float RowTop=100,RowStep=36,RowHeight=31;
+  public static readonly Rect PanelRect=new Rect(256,44,640,560);public const float RowTop=96,RowStep=33,RowHeight=29;
   public bool IsOpen {get;private set;} public int Selected {get;private set;} public int Draws {get;private set;} public bool LayoutFits {get;private set;}=true;
   public IReadOnlyList<Row> Rows=>rows;public event Action CloseRequested;
   public SettingsPanel(Phase6Catalog sourceCatalog,Func<string,string,string> textTranslator,Hooks hooks)
@@ -37,6 +37,7 @@ namespace BlueMapMigration.Completion
    Switch("camera_lead","Camera kijkt vooruit","Camera looks ahead");Switch("sparks","Vonken en schokgolven","Sparks and shock rings");
    Switch("living_world","Vuurvliegjes, vlinders, bladeren en voetsporen","Fireflies, butterflies, leaves and footprints");Switch("moving_water","Bewegend water","Moving water");
    Switch("warm_style","Warm licht met zachte gloed","Warm light with a soft glow");Switch("outlines","Lijn om figuren en vijanden","Line around figures and enemies");
+   Switch("pixel_art","Nieuwe look (in opbouw): scherpe pixels","New look (in progress): crisp pixels");
    Add("close",()=>bilingual("Terug","Back"),d=>CloseRequested?.Invoke());
   }
   public void Open(){IsOpen=true;Selected=0;wasAccept=true;wasBack=true;nextUse=Time.unscaledTime+.25f;nextMove=nextUse;}

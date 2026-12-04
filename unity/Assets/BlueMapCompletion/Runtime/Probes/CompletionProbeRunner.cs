@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.25.0-phase29");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.26.0-phase30");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -347,9 +347,9 @@ namespace BlueMapMigration.Completion
             // --- The settings screen: your profile's language and sound, and the switches of this computer ---
             Travel("village"); bool untouched = GameSettings.MemoryOnly && GameSettings.Rumble && GameSettings.CameraLead && GameSettings.Sparks && GameSettings.LivingWorld && GameSettings.MovingWater && !GameSettings.Fullscreen;
             route.OpenPause(); route.ActivatePause(9); var settings = route.Settings;
-            bool shown = route.Modal == "settings" && settings.IsOpen && settings.Rows.Count == 13 && settings.Rows[0].Id == "language" && settings.Rows[12].Id == "close";
+            bool shown = route.Modal == "settings" && settings.IsOpen && settings.Rows.Count == 14 && settings.Rows[0].Id == "language" && settings.Rows[13].Id == "close";
             yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); shown &= settings.Draws > 0 && settings.LayoutFits; Capture("settings");
-            settings.Move(-1); bool wrapsRows = settings.Selected == 12; settings.Move(1); wrapsRows &= settings.Selected == 0;
+            settings.Move(-1); bool wrapsRows = settings.Selected == 13; settings.Move(1); wrapsRows &= settings.Selected == 0;
             route.FeelEffectsEnabled = true; route.LivingWorldEnabled = true; route.WaterEffectsEnabled = true; route.CloseModal(); route.OpenSettings();
             settings.Select("rumble"); settings.Change(1); route.CloseModal(); route.OnPlayerHurt(2); bool noRumble = !GameSettings.Rumble && route.RumbleTime == 0; GameSettings.Toggle("rumble"); route.OnPlayerHurt(2); bool rumbleBack = route.RumbleTime > 0; route.Tick(1);
             GameSettings.Toggle("sparks"); route.OnEnemyHit(world.Position); bool noSparks = route.ActiveEffects == 0; GameSettings.Toggle("sparks"); route.OnEnemyHit(world.Position); bool sparksBack = route.ActiveEffects == 1; route.Tick(1);
@@ -418,6 +418,25 @@ namespace BlueMapMigration.Completion
             route.StyleEnabled = false; route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); bool plainAgain = !route.WarmStoryActive && !route.OutlinesActive && route.OutlineCopiesShown == 0;
             if (!(plainLook && warmer && corners && effect && figureLines && lookSwitch && lineSwitch && plainAgain)) Detail("style", ("plain", plainLook), ("warmer", warmer), ("corners", corners), ("effect", effect), ("ready", route.WarmStoryReady), ("applied", route.WarmStoryApplied), ("lines", figureLines), ("figures", route.OutlinedFigures), ("copies", route.OutlineCopiesShown), ("lookSwitch", lookSwitch), ("lineSwitch", lineSwitch), ("again", plainAgain), ("before", String.Join("/", lookBefore.Select(v => v.ToString("0.000")))), ("after", String.Join("/", lookAfter.Select(v => v.ToString("0.000")))));
             check("completion_native_warm_story_look_and_figure_outlines", plainLook && warmer && corners && effect && figureLines && lookSwitch && lineSwitch && plainAgain && captures == 9);
+
+            // --- The new pixel-art look, step 1: the picture at whole multiples, the switch and the sheets ---
+            var p648 = PixelPicture.For(1152, 648); var p720 = PixelPicture.For(1280, 720); var p1080 = PixelPicture.For(1920, 1080); var p1440 = PixelPicture.For(2560, 1440); var p2160 = PixelPicture.For(3840, 2160);
+            bool wholeMultiples = p648.Scale == 1 && p720.Scale == 1 && p1080.Scale == 2 && p1440.Scale == 2 && p2160.Scale == 4 && p648.OrthographicSize == 5.0625f && p648.SourceViewHeight == 324f
+                && p720.OrthographicSize == 5.625f && p1080.OrthographicSize == 4.21875f && p1440.OrthographicSize == 5.625f && p2160.OrthographicSize == 4.21875f && p1080.Width == 960 && p1080.Height == 540 && p2160.Width == 960;
+            bool pixelOffByDefault = !GameSettings.PixelArt && !route.PixelPictureActive && route.PixelScale == 0;
+            route.StyleEnabled = true; route.Tick(.1); bool needsSwitch = !route.PixelPictureActive;
+            GameSettings.Toggle("pixel_art"); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
+            Vector3 eye = route.Camera.transform.position;
+            bool pixelOn = route.PixelPictureActive && route.PixelScale == 1 && route.Camera.orthographicSize == 5.0625f && Mathf.Abs(eye.x * 64 - Mathf.Round(eye.x * 64)) < .001f && Mathf.Abs(eye.y * 64 - Mathf.Round(eye.y * 64)) < .001f;
+            Capture("pixel");
+            var pixelArt = PixelArtLibrary.Shared; IReadOnlyList<Sprite> heroIdle = null, heroWalk = null;
+            bool sheets = pixelArt.Crisp && pixelArt.Sheets == 2 && pixelArt.Sprites == 14 && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
+                && heroIdle.Concat(heroWalk).All(frame => frame.rect.width == 64 && frame.rect.height == 96 && frame.pixelsPerUnit == 64 && frame.texture.filterMode == FilterMode.Point) && !pixelArt.TryFrames("missing", out _);
+            GameSettings.Toggle("pixel_art"); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
+            bool pixelOff = !route.PixelPictureActive && route.PixelScale == 0 && route.Camera.orthographicSize == 5.0625f;
+            route.StyleEnabled = false; route.Tick(.1); yield return new WaitForEndOfFrame();
+            if (!(wholeMultiples && pixelOffByDefault && needsSwitch && pixelOn && sheets && pixelOff)) Detail("pixel", ("multiples", wholeMultiples), ("default", pixelOffByDefault), ("needsSwitch", needsSwitch), ("on", pixelOn), ("scale", route.PixelScale), ("size", route.Camera.orthographicSize), ("eye", eye.x + "/" + eye.y), ("sheets", sheets), ("count", pixelArt.Sheets + "/" + pixelArt.Sprites), ("crisp", pixelArt.Crisp), ("off", pixelOff));
+            check("completion_native_pixel_picture_whole_multiples_and_sheets", wholeMultiples && pixelOffByDefault && needsSwitch && pixelOn && sheets && pixelOff && captures == 10);
         }
     }
 }
