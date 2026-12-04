@@ -44,6 +44,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[34], '0.30.0-phase34')
         self.assertEqual(package.PREVIEW_VERSIONS[35], '0.31.0-phase35')
         self.assertEqual(package.PREVIEW_VERSIONS[36], '0.32.0-phase36')
+        self.assertEqual(package.PREVIEW_VERSIONS[37], '0.33.0-phase37')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -67,12 +68,13 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (256, 1445))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (267, 1490))
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
         foes = index['sheets'][247:]
-        self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis')])
+        self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis',
+                                                                         'zandhaas', 'woestijnvos', 'moerasvors', 'waterslang', 'slime_spitter', 'mage', 'prism_moth', 'skeleton', 'skeleton:1', 'skeleton:2', 'skeleton:3')])
         for row, sheet in enumerate(foes):
-            original = (ROOT / 'assets' / ('pixel_' + sheet['id'][4:] + '.png')).read_bytes()
+            original = (ROOT / 'assets' / ('pixel_' + sheet['id'].split(':')[1] + '.png')).read_bytes()
             self.assertEqual((sheet['file'], sheet['x'], sheet['y'], sheet['width'], sheet['height'], sheet['pivotY']), ('foes', 0, row * 64, 64, 64, 0.5))
             self.assertEqual(sheet['frames'] * 32, int.from_bytes(original[16:20], 'big'))
         self.assertTrue((ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Resources/BlueMapPixelArt/foes.bytes').read_bytes().startswith(b'\x89PNG'))

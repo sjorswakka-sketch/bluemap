@@ -32,8 +32,10 @@ namespace BlueMapMigration.Combat
         /// The drawing of the new look for one frame of an original creature sheet, or null when that creature is still old.
         /// A new cell is twice the original one and is shown at twice the density, so size, place and scale stay as they were.
         /// </summary>
-        public static Sprite PixelFrame(string sheet,int frame)
+        public static Sprite PixelFrame(string sheet,int frame,int row=0)
         {
+            // A creature that looks more than one way has a list per row: foe:<sheet>, foe:<sheet>:1, ...
+            if(row>0)sheet=sheet+":"+row;
             if(!pixelFoes.TryGetValue(sheet,out var list))
             {
                 if(BlueMapMigration.Completion.PixelArtLibrary.Shared.TryFrames("foe:"+sheet,out var frames))
@@ -112,7 +114,7 @@ namespace BlueMapMigration.Combat
             else if(behavior.StartsWith("ad_",StringComparison.Ordinal)){frame=e.State=="ad_warn"||e.State=="ad_warn2"?2:e.State=="ad_swing"||e.State=="ad_pulse"?3:e.Desired.magnitude>1?(int)(e.Anim*2)%2:0;if(e.Kind=="ad_wisp")lift=Sin(e.Time*2)*3;}
             if(e.Kind=="guardian"){frame=e.State=="dormant"?6:e.State=="waking"?((e.StateTime<1.8*.35)?6:7):e.State=="charge_windup"?2:e.State=="charge_dash"?3:e.State=="stunned"?6:e.State=="slam_windup"?4:e.State=="slam_recover"?e.StateTime<.4f?5:0:e.State=="phase_shift"?7:e.State=="dying"?(int)(e.StateTime*8)%2==0?6:7:(int)(e.Anim*.4f)%2;if(e.State=="dormant")tint=new Color(.55f,.55f,.7f);}
             int order=Mathf.RoundToInt(e.Position.y);Image(e.Address+"/shadow",Circle(),e.Position+new Vector2(0,size*.44f),new Vector2(e.Number("shadow",10)*2/32,e.Number("shadow",10)*.7f/32),order-1,new Color(0,0,0,.3f));
-            string sheetName=e.Text("sheet",e.Kind);Sprite fresh=PixelLook&&row==0?PixelFrame(sheetName,frame):null;
+            string sheetName=e.Text("sheet",e.Kind);Sprite fresh=PixelLook?PixelFrame(sheetName,frame,row):null;
             if(fresh!=null){PixelFoes++;Image(e.Address,fresh,e.Position+new Vector2(0,lift),Vector2.one*scale,order,tint,0,true);}
             else Image(e.Address,Sheet(sheetName,frame,row,(int)e.Number("cell",16),(int)e.Number("cell",16)),e.Position+new Vector2(0,lift),Vector2.one*scale,order,tint);
             Warnings(e,order);

@@ -2816,6 +2816,127 @@
    "frames": 2,
    "pivotX": 0.5,
    "pivotY": 0.5
+  },
+  {
+   "id": "foe:zandhaas",
+   "file": "foes",
+   "x": 0,
+   "y": 576,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:woestijnvos",
+   "file": "foes",
+   "x": 0,
+   "y": 640,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:moerasvors",
+   "file": "foes",
+   "x": 0,
+   "y": 704,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:waterslang",
+   "file": "foes",
+   "x": 0,
+   "y": 768,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:slime_spitter",
+   "file": "foes",
+   "x": 0,
+   "y": 832,
+   "width": 64,
+   "height": 64,
+   "frames": 5,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:mage",
+   "file": "foes",
+   "x": 0,
+   "y": 896,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:prism_moth",
+   "file": "foes",
+   "x": 0,
+   "y": 960,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:skeleton",
+   "file": "foes",
+   "x": 0,
+   "y": 1024,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:skeleton:1",
+   "file": "foes",
+   "x": 0,
+   "y": 1088,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:skeleton:2",
+   "file": "foes",
+   "x": 0,
+   "y": 1152,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:skeleton:3",
+   "file": "foes",
+   "x": 0,
+   "y": 1216,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
   }
  ]
 }
