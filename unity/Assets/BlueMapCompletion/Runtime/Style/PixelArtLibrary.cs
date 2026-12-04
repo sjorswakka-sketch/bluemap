@@ -18,6 +18,9 @@ namespace BlueMapMigration.Completion
   static PixelArtLibrary shared;
   public static PixelArtLibrary Shared=>shared??(shared=new PixelArtLibrary());
   public int Sheets=>sheets.Count;public int Sprites {get;private set;}
+  readonly Dictionary<string,Texture2D> packed=new Dictionary<string,Texture2D>(StringComparer.Ordinal);
+  /// <summary>How many pictures were shipped as PNG data and decoded when the game started.</summary>
+  public int Packed {get;private set;}
   /// <summary>True when every sheet is shown pixel for pixel: no smoothing and no smaller copies.</summary>
   public bool Crisp {get;private set;}=true;
   PixelArtLibrary()
@@ -28,6 +31,17 @@ namespace BlueMapMigration.Completion
    {
     var texture=Resources.Load<Texture2D>(Folder+sheet.file);
     if(texture==null){var sprite=Resources.Load<Sprite>(Folder+sheet.file);if(sprite!=null)texture=sprite.texture;}
+    // A large picture can be shipped as PNG data (the PNG file with the ending .bytes): it then takes its packed size in the game instead of its unpacked size.
+    if(texture==null&&!packed.TryGetValue(sheet.file,out texture))
+    {
+     var data=Resources.Load<TextAsset>(Folder+sheet.file);
+     if(data!=null)
+     {
+      texture=new Texture2D(2,2,TextureFormat.RGBA32,false){name=sheet.file,filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+      if(!ImageConversion.LoadImage(texture,data.bytes,false))throw new InvalidDataException("Pixel art data is not a picture: "+sheet.file);
+      texture.filterMode=FilterMode.Point;texture.wrapMode=TextureWrapMode.Clamp;packed.Add(sheet.file,texture);Packed++;
+     }
+    }
     if(texture==null){var found=Resources.LoadAll(Folder+sheet.file);throw new InvalidDataException("Pixel art sheet is missing: "+sheet.file+" (found "+found.Length+": "+string.Join(",",Array.ConvertAll(found,item=>item==null?"null":item.GetType().Name))+")");}
     if(string.IsNullOrEmpty(sheet.id)||sheets.ContainsKey(sheet.id)||sheet.frames<1||sheet.width<1||sheet.height<1||sheet.x<0||sheet.y<0||sheet.x+sheet.width*sheet.frames>texture.width||sheet.y+sheet.height>texture.height)
      throw new InvalidDataException("Pixel art sheet does not fit its picture: "+sheet.id);

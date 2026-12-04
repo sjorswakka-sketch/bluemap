@@ -445,7 +445,7 @@ namespace BlueMapMigration.Completion
             int groundCount = ground == null ? 0 : ground.Ground, groundJoined = ground == null ? 0 : ground.Joined, groundDetails = ground == null ? 0 : ground.Details, groundPages = ground == null ? 0 : ground.Pages;
             Capture("pixel");
             var pixelArt = PixelArtLibrary.Shared; IReadOnlyList<Sprite> heroIdle = null, heroWalk = null;
-            bool sheets = pixelArt.Crisp && pixelArt.Sheets == 26 && pixelArt.Sprites == 81 && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
+            bool sheets = pixelArt.Crisp && pixelArt.Sheets == 26 && pixelArt.Sprites == 81 && pixelArt.Packed == 1 && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
                 && heroIdle.Concat(heroWalk).All(frame => frame.rect.width == 64 && frame.rect.height == 96 && frame.pixelsPerUnit == 64 && frame.texture.filterMode == FilterMode.Point) && !pixelArt.TryFrames("missing", out _);
             GameSettings.Toggle("pixel_art"); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             bool pixelOff = !route.PixelPictureActive && route.PixelScale == 0 && route.Camera.orthographicSize == 5.0625f;

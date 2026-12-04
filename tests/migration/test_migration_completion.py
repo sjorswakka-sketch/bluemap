@@ -58,6 +58,10 @@ class CompletionContractTests(unittest.TestCase):
         # A new picture of a loose drawing is exactly twice the size of the original capture it replaces.
         captures = {n['file'][:-4]: n for n in json.loads((ROOT / 'unity/Assets/BlueMapRoute/Runtime/Presentation/Resources/BlueMapRouteArt/index.json').read_text(encoding='utf-8'))['nodes']}
         loose = index['sheets'][21:]
+        # The large landmark picture is shipped as PNG data, so the game file stays under the package limit.
+        art = ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Resources/BlueMapPixelArt'
+        self.assertTrue((art / 'loose-landmarks.bytes').read_bytes().startswith(b'\x89PNG'))
+        self.assertFalse((art / 'loose-landmarks.png').exists())
         self.assertEqual(len(loose), 5)
         for sheet in loose:
             original = captures[sheet['id'].split(':', 1)[1]]
