@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.29](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase33-preview-0f0bb7cb), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.30](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase34-preview-c2ef6b35), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -109,7 +109,7 @@ Nog niet: losse voorwerpen (lantaarns, borden, winkelgevel, fontein, standbeeld)
 
 ## Versie 0.29: de nieuwe look in het dorp
 
-De losse tekeningen van het dorp in de nieuwe look. Over de dorpshuizen lag nog een oude tekening (smederij, winkel, tempelpoort, gilde, herberg); die is nu opnieuw getekend, net als de lantaarn, het bord en de bewaarsteen. De fontein is ook getekend, maar de game toont nog de oude omdat hij langs een andere weg op het scherm komt.
+De losse tekeningen van het dorp in de nieuwe look. Over de dorpshuizen lag nog een oude tekening (smederij, winkel, tempelpoort, gilde, herberg); die is nu opnieuw getekend, net als de lantaarn, het bord en de bewaarsteen. De fontein is ook getekend; sinds versie 0.30 toont de game haar ook.
 
 - **Bestanden**: `loose-landmarks.png`, `loose-lantern.png`, `loose-sign.png`, `loose-fountain.png` en `loose-savestone.png` in `BlueMapCompletion/Runtime/Resources/BlueMapPixelArt`, met in `index.json` een regel `loose:<naam van de oorspronkelijke opname>`.
 - **Regel**: een nieuwe tekening is precies tweemaal zo groot als de opname die zij vervangt en heeft haar draaipunt linksboven. `RouteSourcePresentation.SetPixelLook` wisselt alleen de tekening; plek, volgorde en botsvlak blijven die van het origineel.
@@ -117,6 +117,17 @@ De losse tekeningen van het dorp in de nieuwe look. Over de dorpshuizen lag nog 
 Nog niet: figuren, de overige losse voorwerpen (schietschijven, fakkels, bijenkorf, waterval, grondstoffen, kisten), effecten en menu's. Losse voorwerpen en ondergronden van andere gebieden zijn nog oud.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase33-preview-0f0bb7cb), versie 0.29.0-phase33. ZIP `BlueMapUnityPreview-phase-33-0f0bb7cb-Windows-x64.zip`: 77,034,342 bytes, SHA256 `0adbd0e0752848d1e973b8c8527071533a6b258fdc1d378ee47ecd04500a1b6c`. De echte Windows-speler slaagt voor 814 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.30: de held in de nieuwe look
+
+De held is opnieuw getekend, 96 pixels hoog op een vak van 64 bij 96: van voren, van achteren en van opzij (naar rechts is naar links gespiegeld), elk met stilstaan (6 beelden), lopen (8), rennen (8) en een handeling (6). De fontein op het dorpsplein toont nu ook de nieuwe tekening.
+
+- **Bestanden**: `hero.bytes` (een PNG-blad van 1792 bij 288 met een andere uitgang, zodat het ingepakt in de game zit) en `loose-fountain-flowing.png` in `BlueMapCompletion/Runtime/Resources/BlueMapPixelArt`, met in `index.json` de bladen `hero:<down|up|left>:<idle|walk|run|act>`.
+- **Code**: `PlayerWorld.ShowPixelHero` kiest blad en beeld uit richting en beweging en verbergt de oude lagen; staat de nieuwe look uit, dan is alles zoals voorheen.
+
+Nog niet: in de nieuwe look draagt de held een vast pak, dus gekozen haar, kleding, hoed en uitrusting zijn daar niet te zien. Dorpelingen, dieren en vijanden zijn nog oud en daardoor kleiner dan de held. Rollen, boogschieten, drinken en vissen hebben nog geen eigen beelden.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase34-preview-c2ef6b35), versie 0.30.0-phase34. ZIP `BlueMapUnityPreview-phase-34-c2ef6b35-Windows-x64.zip`: 77,081,891 bytes, SHA256 `e95cacfc1cb40b422a76321ddd3354eab452168b61a746e326ab36eb259437bf`. De echte Windows-speler slaagt voor 815 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 

@@ -40,7 +40,7 @@
   "requires_next_go": false,
   "unity_probe_created": true,
   "game_port_started": true,
-  "probe_release": "https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase33-preview-0f0bb7cb",
+  "probe_release": "https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase34-preview-c2ef6b35",
   "local_build_route_verified": true,
   "github_hosted_unity_build_verified": false,
   "preview_reference": "preview.json",
@@ -276,9 +276,9 @@
   "godot_source_preserved": true,
   "main_switch_fast_forward_from": "a8a988be27835dec979d2523a3a85a34385eac54",
   "finishing_round_build_source": "4259c060f498a5f7ea21877d9a35a94e1e79e401",
-  "unity_version": "0.29",
+  "unity_version": "0.30",
   "unity_owned_content_layer": true,
-  "latest_build_source": "0f0bb7cbf2b0e2e754b6463ef216d460b3dde953",
+  "latest_build_source": "c2ef6b355d78934587c6cbfb189df58d89b7a67c",
   "art_style": "warm story with outlines on figures (chosen 2026-12-03)",
-  "pixel_art": "style guide locked 2026-12-03; step 1 (technique) in 0.26; step 2 (grass, path, water) in 0.27; step 3 (trees, houses, map objects) in 0.28 and village landmarks, lanterns, signs, fountain in 0.29; figures, other loose objects, effects and menus follow"
+  "pixel_art": "style guide locked 2026-12-03; step 1 (technique) in 0.26; step 2 (grass, path, water) in 0.27; step 3 (trees, houses, map objects) in 0.28; village landmarks, lanterns, signs in 0.29; step 4 started in 0.30 with the hero in four directions (fixed outfit) and the fountain; villagers, enemies, other loose objects, effects and menus follow"
 }
