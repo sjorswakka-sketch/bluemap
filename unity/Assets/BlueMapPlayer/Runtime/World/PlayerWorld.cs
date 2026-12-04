@@ -392,13 +392,41 @@ namespace BlueMapMigration.Player
             Vector2 offset=shake>0?UnityEngine.Random.insideUnitCircle*shake:Vector2.zero;
             Vector2 at=FoundationCoordinates.ToUnity(cameraPosition+offset);if(PixelViewHeight>0)at=BlueMapMigration.Completion.PixelPicture.Snap(at);cameraView.transform.position=new Vector3(at.x,at.y,-10);
         }
+        /// <summary>The sheet of the new hero shown right now, such as hero:left:walk; empty while the original hero is shown.</summary>
+        public string PixelHero {get;private set;}="";
+        /// <summary>Facing right shows the left-facing pictures mirrored.</summary>
+        public bool PixelHeroMirrored=>PixelHero.Length>0&&actor.flipX;
+        private static readonly string[] HeroViews={"down","up","left"},HeroParts={"idle","walk","run","act"};
+        private readonly IReadOnlyList<Sprite>[] heroSheets=new IReadOnlyList<Sprite>[12];private readonly string[] heroIds=new string[12];
+        // The new picture stands on its feet; the original one is centred on the body.
+        private static readonly Vector2 HeroRest=new Vector2(0,-15f/32),HeroMiddle=new Vector2(0,9f/32);
+        /// <summary>Shows the hero of the new look while the new look is on: one sheet per direction and movement.</summary>
+        private bool ShowPixelHero()
+        {
+            if(pixelGround==null){if(PixelHero.Length>0){PixelHero="";actor.flipX=false;}return false;}
+            int view=DirectionRow=="down"?0:DirectionRow=="up"?1:2;
+            bool acting=Combat!=null&&Combat.Player.AttackTimer>0;
+            int part=acting?3:Motor.IsRolling||(Motor.Moving&&Motor.Sprinting)?2:Motor.Moving?1:0,key=view*4+part;
+            if(heroSheets[key]==null)
+            {
+                heroIds[key]="hero:"+HeroViews[view]+":"+HeroParts[part];
+                if(!BlueMapMigration.Completion.PixelArtLibrary.Shared.TryFrames(heroIds[key],out var loaded))throw new FormatException("Hero sheet is missing: "+heroIds[key]);
+                heroSheets[key]=loaded;
+            }
+            var frames=heroSheets[key];
+            double time=part==3?(1-Combat.Player.AttackTimer/.18)*frames.Count:part==0?clock*6:Motor.WalkTime*11;
+            int frame=part==3?Mathf.Clamp((int)time,0,frames.Count-1):(int)(Math.Abs(time)%frames.Count);
+            actor.sprite=frames[frame];actor.sharedMaterial=catalog.straightMaterial;actor.flipX=DirectionRow=="right";PixelHero=heroIds[key];
+            return true;
+        }
         public void UpdateAppearance()
         {
             Vector2 facing=Motor.Facing;
             DirectionRow=Mathf.Abs(facing.y)>Mathf.Abs(facing.x)?(facing.y>0?"down":"up"):(facing.x>0?"right":"left");
             string column=Motor.IsRolling?"step1":Motor.Moving?(((int)(Motor.WalkTime*9)%2)==0?"step1":"step2"):"idle";
-            catalog.Apply(actor,catalog.GetSprite((RouteMode?"player:":"generated:hair:m_kort:")+DirectionRow+":"+column));
-            if(routeAppearance!=null){routeAppearance.Visible=RouteMode; if(RouteMode)routeAppearance.Update(Session.State,DirectionRow,column,0,Motor.IsRollSafe?.8f:1);}
+            bool newHero=ShowPixelHero();
+            if(!newHero)catalog.Apply(actor,catalog.GetSprite((RouteMode?"player:":"generated:hair:m_kort:")+DirectionRow+":"+column));
+            if(routeAppearance!=null){routeAppearance.Visible=RouteMode&&!newHero; if(RouteMode&&!newHero)routeAppearance.Update(Session.State,DirectionRow,column,0,Motor.IsRollSafe?.8f:1);}
             float bob=Motor.Moving?Mathf.Sin((float)Motor.WalkTime*18)*(Motor.Sprinting?1.6f:.6f):Mathf.Sin((float)clock*2.4f)*.55f;
             if(Motor.IsRolling)
             {
@@ -408,6 +436,12 @@ namespace BlueMapMigration.Player
                 visual.transform.localPosition=new Vector3(pivot.x,pivot.y-4f/32,0);
             }
             else { visual.transform.localRotation=Quaternion.identity;visual.transform.localPosition=new Vector3(0,-bob/32,0); }
+            if(newHero)
+            {
+                // The frames carry their own bob; a roll turns the hero around the middle of the body.
+                Vector2 stand=Motor.IsRolling?HeroMiddle+(Vector2)(visual.transform.localRotation*(HeroRest-HeroMiddle)):HeroRest;
+                visual.transform.localPosition=new Vector3(stand.x,stand.y,0);
+            }
             if(Combat!=null&&Combat.Player.AttackTimer>0){Vector2 lean=Combat.Player.AttackDirection*Mathf.Sin((float)(1-Combat.Player.AttackTimer/.18)*Mathf.PI)*3;visual.transform.localPosition+=new Vector3(lean.x/32,-lean.y/32,0);}
             bool flicker=Combat!=null&&Combat.Player.Invulnerable>0&&((int)(Combat.Player.Invulnerable*12)%2==0);visual.SetActive(!flicker);combatArt?.Draw(Combat,Position);
             actor.color=new Color(1,1,1,Motor.IsRollSafe?.8f:1);actor.sortingOrder=RouteMode?0:Mathf.RoundToInt(Position.y)+1;

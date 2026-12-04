@@ -28,7 +28,7 @@ class CompletionContractTests(unittest.TestCase):
 
     def test_package_contract_names_the_native_checks(self) -> None:
         self.assertEqual(package.PREVIEW_VERSIONS[22], '0.18.0-phase22')
-        self.assertEqual(set(self.contract['coverage']['nativeChecks']), package.COMPLETION_DETAIL_CHECKS | package.FINISH_DETAIL_CHECKS | package.EXPANSION_DETAIL_CHECKS | package.FEEL_DETAIL_CHECKS | package.LIVING_DETAIL_CHECKS | package.SETTINGS_DETAIL_CHECKS | package.STORY_LAYER_DETAIL_CHECKS | package.STYLE_DETAIL_CHECKS | package.PIXEL_DETAIL_CHECKS | package.TERRAIN_DETAIL_CHECKS | package.OBJECT_DETAIL_CHECKS | package.LOOSE_DETAIL_CHECKS)
+        self.assertEqual(set(self.contract['coverage']['nativeChecks']), package.COMPLETION_DETAIL_CHECKS | package.FINISH_DETAIL_CHECKS | package.EXPANSION_DETAIL_CHECKS | package.FEEL_DETAIL_CHECKS | package.LIVING_DETAIL_CHECKS | package.SETTINGS_DETAIL_CHECKS | package.STORY_LAYER_DETAIL_CHECKS | package.STYLE_DETAIL_CHECKS | package.PIXEL_DETAIL_CHECKS | package.TERRAIN_DETAIL_CHECKS | package.OBJECT_DETAIL_CHECKS | package.LOOSE_DETAIL_CHECKS | package.HERO_DETAIL_CHECKS)
         self.assertEqual(len(package.COMPLETION_DETAIL_CHECKS), 62)
         self.assertEqual(package.PREVIEW_VERSIONS[23], '0.19.0-phase23')
         self.assertEqual(package.PREVIEW_VERSIONS[24], '0.20.0-phase24')
@@ -41,6 +41,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[31], '0.27.0-phase31')
         self.assertEqual(package.PREVIEW_VERSIONS[32], '0.28.0-phase32')
         self.assertEqual(package.PREVIEW_VERSIONS[33], '0.29.0-phase33')
+        self.assertEqual(package.PREVIEW_VERSIONS[34], '0.30.0-phase34')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -57,11 +58,21 @@ class CompletionContractTests(unittest.TestCase):
         # Step 3 added the objects of the map; the ground sheets of step 2 come first and are unchanged.
         # A new picture of a loose drawing is exactly twice the size of the original capture it replaces.
         captures = {n['file'][:-4]: n for n in json.loads((ROOT / 'unity/Assets/BlueMapRoute/Runtime/Presentation/Resources/BlueMapRouteArt/index.json').read_text(encoding='utf-8'))['nodes']}
-        loose = index['sheets'][21:]
+        loose = index['sheets'][21:26]
+        # Step 4: the hero in three drawn directions (right is left mirrored), each standing, walking, running and acting, shipped as PNG data.
+        hero = {s['id']: s for s in index['sheets'] if s['id'].startswith('hero:')}
+        self.assertEqual(sorted(hero), sorted('hero:' + view + ':' + part for view in ('down', 'up', 'left') for part in ('idle', 'walk', 'run', 'act')))
+        for sheet in hero.values():
+            self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
+            self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (37, 152))
+        self.assertEqual((index['sheets'][-1]['id'], index['sheets'][-1]['width'], index['sheets'][-1]['height']), ('loose:node-a22370caba090f95bc1a', 136, 148))
         # The large landmark picture is shipped as PNG data, so the game file stays under the package limit.
         art = ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Resources/BlueMapPixelArt'
         self.assertTrue((art / 'loose-landmarks.bytes').read_bytes().startswith(b'\x89PNG'))
         self.assertFalse((art / 'loose-landmarks.png').exists())
+        self.assertTrue((art / 'hero.bytes').read_bytes().startswith(b'\x89PNG'))
+        self.assertFalse((art / 'hero-front.png').exists())
         self.assertEqual(len(loose), 5)
         for sheet in loose:
             original = captures[sheet['id'].split(':', 1)[1]]

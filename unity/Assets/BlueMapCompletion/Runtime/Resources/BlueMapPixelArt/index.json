@@ -3,7 +3,7 @@
  "sheets": [
   {
    "id": "hero:down:idle",
-   "file": "hero-front",
+   "file": "hero",
    "x": 0,
    "y": 0,
    "width": 64,
@@ -14,7 +14,7 @@
   },
   {
    "id": "hero:down:walk",
-   "file": "hero-front",
+   "file": "hero",
    "x": 384,
    "y": 0,
    "width": 64,
@@ -283,6 +283,127 @@
    "y": 0,
    "width": 72,
    "height": 80,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "hero:down:run",
+   "file": "hero",
+   "x": 896,
+   "y": 0,
+   "width": 64,
+   "height": 96,
+   "frames": 8,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "hero:down:act",
+   "file": "hero",
+   "x": 1408,
+   "y": 0,
+   "width": 64,
+   "height": 96,
+   "frames": 6,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "hero:up:idle",
+   "file": "hero",
+   "x": 0,
+   "y": 96,
+   "width": 64,
+   "height": 96,
+   "frames": 6,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "hero:up:walk",
+   "file": "hero",
+   "x": 384,
+   "y": 96,
+   "width": 64,
+   "height": 96,
+   "frames": 8,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "hero:up:run",
+   "file": "hero",
+   "x": 896,
+   "y": 96,
+   "width": 64,
+   "height": 96,
+   "frames": 8,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "hero:up:act",
+   "file": "hero",
+   "x": 1408,
+   "y": 96,
+   "width": 64,
+   "height": 96,
+   "frames": 6,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "hero:left:idle",
+   "file": "hero",
+   "x": 0,
+   "y": 192,
+   "width": 64,
+   "height": 96,
+   "frames": 6,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "hero:left:walk",
+   "file": "hero",
+   "x": 384,
+   "y": 192,
+   "width": 64,
+   "height": 96,
+   "frames": 8,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "hero:left:run",
+   "file": "hero",
+   "x": 896,
+   "y": 192,
+   "width": 64,
+   "height": 96,
+   "frames": 8,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "hero:left:act",
+   "file": "hero",
+   "x": 1408,
+   "y": 192,
+   "width": 64,
+   "height": 96,
+   "frames": 6,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "loose:node-a22370caba090f95bc1a",
+   "file": "loose-fountain-flowing",
+   "x": 0,
+   "y": 0,
+   "width": 136,
+   "height": 148,
    "frames": 1,
    "pivotX": 0.0,
    "pivotY": 1.0

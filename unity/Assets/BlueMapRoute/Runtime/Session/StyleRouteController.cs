@@ -24,6 +24,8 @@ namespace BlueMapMigration.Route
   public int PixelTrees=>World==null?0:World.PixelTrees;
   /// <summary>How many loose drawings (landmarks, lanterns, signs) show the picture of the new look right now.</summary>
   public int PixelLoose=>World==null||World.RoutePresentation==null?0:World.RoutePresentation.PixelLoose;
+  /// <summary>The sheet of the new hero shown right now; empty while the original hero is shown.</summary>
+  public string PixelHero=>World==null?"":World.PixelHero;
   public bool OutlinesActive=>FigureOutline.Enabled;public int OutlinedFigures=>outlined.Count(row=>row.Value!=null);
   public int OutlineCopiesShown=>outlined.Values.Where(outline=>outline!=null).Sum(outline=>outline.Visible);
   WarmStoryEffect warmStory;readonly Dictionary<GameObject,FigureOutline> outlined=new Dictionary<GameObject,FigureOutline>();double outlineSearch;
