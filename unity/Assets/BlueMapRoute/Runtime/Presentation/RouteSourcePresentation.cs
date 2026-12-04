@@ -36,9 +36,30 @@ namespace BlueMapMigration.Route
         /// <summary>How many loose drawings show the picture of the new look right now.</summary>
         public int PixelLoose {get;private set;}
         /// <summary>Shows the pictures of the new look for the loose drawings that have one, or gives the originals back. A new picture is exactly twice the size of its original, so it takes the same place.</summary>
+        private double peopleClock;
+        /// <summary>A villager who only stands: breathing and blinking in the new look. One with a day routine is drawn by UpsertResident.</summary>
+        private void StandingPerson(MovingArt item,double clock)
+        {
+            peopleClock=clock;
+            if(!item.Humanoid||item.Renderer==null||!item.Renderer.enabled)return;
+            if(PixelPerson(item.Renderer,item.Sheet,0,false,clock+item.Position.x*.013,item.Scale,item.Position))item.Pixel=true;
+            else if(item.Pixel){item.Pixel=false;item.Renderer.sprite=item.Plain;item.Renderer.sharedMaterial=item.PlainMaterial;item.Renderer.transform.localPosition=item.PlainPosition;item.Renderer.transform.localScale=item.PlainScale;}
+        }
+        /// <summary>Shows every villager in the look that is on now, without waiting for the next update of each.</summary>
+        private void RefreshPeople()
+        {
+            foreach(var item in moving)if(item.Kind=="npc")StandingPerson(item,peopleClock);
+            foreach(var r in residents.Values)
+            {
+                if(!r.Person||r.Body==null)continue;
+                int row=r.Walking?Mathf.Clamp(r.Direction,0,3):0;
+                if(PixelPerson(r.Body,r.Sheet,row,r.Walking,r.Time,r.Scale,r.Centre))continue;
+                catalog.Apply(r.Body,ResidentSheet(r.Sheet,r.Frame,row));r.Body.transform.localScale=Vector3.one*r.Scale;r.Body.transform.localPosition=FoundationCoordinates.ToUnity(r.Centre);
+            }
+        }
         public void SetPixelLook(bool on)
         {
-            pixelLook=on;
+            if(pixelLook!=on){pixelLook=on;RefreshPeople();}
             int count=0;
             foreach(var art in capturedArt)
             {
@@ -82,7 +103,9 @@ namespace BlueMapMigration.Route
         private Sprite residentDot;
         private readonly FoundationGameState residentState;
         private sealed class ResidentArt
-        { public GameObject Root;public UnityEngine.Rendering.SortingGroup Group;public SpriteRenderer Body,Shadow,Tool;public SpriteRenderer[] Effects;public Vector2 Position,Velocity;public int Frame,RoleFrame,Direction;public double Time;public float Scale=2;public bool Ghost;public string Sheet; }
+        { public GameObject Root;public UnityEngine.Rendering.SortingGroup Group;public SpriteRenderer Body,Shadow,Tool;public SpriteRenderer[] Effects;public Vector2 Position,Velocity;public int Frame,RoleFrame,Direction;public double Time;public float Scale=2;public bool Ghost;public string Sheet;
+          // What the new look needs to draw this resident again: a figure with an own sheet, walking or not, and where the body stands.
+          public bool Person,Walking;public Vector2 Centre; }
         private sealed class ResidentObjectArt
         {public GameObject Root;public UnityEngine.Rendering.SortingGroup Group;public SpriteRenderer Body,Water,Line,Progress;public SpriteRenderer[] Steam;public Sprite FrameSprite;public int Frame;}
         /// <summary>People and creatures that stand or walk in the world, for looks that set figures apart from the scenery.</summary>
@@ -425,7 +448,8 @@ namespace BlueMapMigration.Route
             r.Frame=frame;catalog.Apply(r.Body,ResidentSheet(memory?"wm_people":sheet,frame,humanoid&&moving?Mathf.Clamp(direction,0,3):0));
             r.Body.transform.localScale=Vector3.one*(memory?2:r.Scale);float drop=memory?0:14-7*r.Scale;
             float ghostFloat=r.Ghost?(float)(Math.Sin(time*2)*3-4):0;r.Body.transform.localPosition=FoundationCoordinates.ToUnity(new Vector2(0,drop+ghostFloat));
-            if(humanoid&&!memory)PixelPerson(r.Body,sheet,moving?Mathf.Clamp(direction,0,3):0,moving,time,r.Scale,new Vector2(0,drop+ghostFloat));else if(r.Body.flipX)r.Body.flipX=false;
+            r.Person=humanoid&&!memory;r.Walking=moving;r.Centre=new Vector2(0,drop+ghostFloat);
+            if(r.Person)PixelPerson(r.Body,sheet,moving?Mathf.Clamp(direction,0,3):0,moving,time,r.Scale,r.Centre);else if(r.Body.flipX)r.Body.flipX=false;
             r.Body.color=new Color(1,1,1,r.Ghost?(float)(.78+Math.Sin(time*3)*.1):1);
             int depth=Mathf.RoundToInt(position.y);r.Group.sortingOrder=depth;r.Body.sortingOrder=0;r.Shadow.sortingOrder=-1;r.Tool.sortingOrder=1;foreach(var effect in r.Effects)effect.sortingOrder=2;
             r.Tool.enabled=false;foreach(var effect in r.Effects)effect.enabled=false;
@@ -523,12 +547,7 @@ namespace BlueMapMigration.Route
                 else if(item.Kind=="chest")
                 {bool opened=state.Flag(item.UniqueKey);string spriteKey="chest:"+(opened?1:0);if(item.Sheet!=spriteKey){catalog.Apply(item.Renderer,Sheet("chest",opened?1:0,0,item.Cell));item.Sheet=spriteKey;}}
                 else if(item.Kind=="waterfall")catalog.Apply(item.Renderer,catalog.GetSprite("generated:waterfall:"+((int)(clock*8)%8)));
-                else if(item.Kind=="npc"&&item.Humanoid&&item.Renderer!=null&&item.Renderer.enabled)
-                {
-                    // A villager who only stands: breathing and blinking in the new look. One with a day routine is drawn by UpsertResident.
-                    if(PixelPerson(item.Renderer,item.Sheet,0,false,clock+item.Position.x*.013,item.Scale,item.Position))item.Pixel=true;
-                    else if(item.Pixel){item.Pixel=false;item.Renderer.sprite=item.Plain;item.Renderer.sharedMaterial=item.PlainMaterial;item.Renderer.transform.localPosition=item.PlainPosition;item.Renderer.transform.localScale=item.PlainScale;}
-                }
+                else if(item.Kind=="npc")StandingPerson(item,clock);
             }
         }
         public void Dispose(){foreach(var sprite in owned)UnityEngine.Object.Destroy(sprite);owned.Clear();if(circleTexture!=null)UnityEngine.Object.Destroy(circleTexture);if(residentShadowTexture!=null)UnityEngine.Object.Destroy(residentShadowTexture);foreach(var texture in residentPrimitiveTextures)UnityEngine.Object.Destroy(texture);residentPrimitiveTextures.Clear();heatWindows?.Dispose();StoryVisuals?.Dispose();}
