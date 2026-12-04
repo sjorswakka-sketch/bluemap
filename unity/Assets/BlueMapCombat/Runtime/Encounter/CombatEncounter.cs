@@ -28,6 +28,7 @@ namespace BlueMapMigration.Combat
         public IReadOnlyList<EncounterPillar> Pillars=>pillars;
         public int VisibleActors=>presentation?.VisibleActors??0;
         public int WarningRenderCount=>presentation?.WarningCount??0;
+        public int PixelFoes=>presentation?.PixelFoes??0;
         public float LightNeed
         {
             get

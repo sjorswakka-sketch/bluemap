@@ -30,8 +30,8 @@ EXPECTED_REVISION = "de8167e7440c"
 TARGET = "StandaloneWindows64"
 EXE_NAME = "BlueMapQuest.exe"
 DATA_NAME = "BlueMapQuest_Data"
-PREVIEW_VERSION = "0.31.0-phase35"
-PHASE = 35
+PREVIEW_VERSION = "0.32.0-phase36"
+PHASE = 36
 
 from verify_unity_package import (PackageError, package_player, validate_identity, verify_package,
                                   validate_foundation, FOUNDATION_CHECKS, validate_player, PLAYER_CHECKS,

@@ -23,6 +23,28 @@ namespace BlueMapMigration.Combat
         int lineIndex;
         public int VisibleActors {get;private set;}
         public int WarningCount {get;private set;}
+        /// <summary>True while the new look is on: creatures that have a new drawing show it.</summary>
+        public static bool PixelLook {get;set;}
+        /// <summary>How many creatures were drawn in the new look in the last frame.</summary>
+        public int PixelFoes {get;private set;}
+        static readonly Dictionary<string,Sprite[]> pixelFoes=new Dictionary<string,Sprite[]>(StringComparer.Ordinal);
+        /// <summary>
+        /// The drawing of the new look for one frame of an original creature sheet, or null when that creature is still old.
+        /// A new cell is twice the original one and is shown at twice the density, so size, place and scale stay as they were.
+        /// </summary>
+        public static Sprite PixelFrame(string sheet,int frame)
+        {
+            if(!pixelFoes.TryGetValue(sheet,out var list))
+            {
+                if(BlueMapMigration.Completion.PixelArtLibrary.Shared.TryFrames("foe:"+sheet,out var frames))
+                {
+                    list=new Sprite[frames.Count];
+                    for(int i=0;i<list.Length;i++){list[i]=Sprite.Create(frames[i].texture,frames[i].rect,Vector2.one*.5f,128,0,SpriteMeshType.FullRect);list[i].name="foe:"+sheet+":"+i;}
+                }
+                pixelFoes.Add(sheet,list);
+            }
+            return list==null?null:list[Mathf.Clamp(frame,0,list.Length-1)];
+        }
         public Func<Vector2,Vector2,bool> ClearLine {get;set;}
         public EncounterPresentation(Phase6Catalog sourceCatalog,Transform sourceParent){catalog=sourceCatalog??throw new ArgumentNullException(nameof(sourceCatalog));parent=sourceParent;}
         Sprite Sheet(string sheet,int frame,int row,int width=16,int height=16)
@@ -45,8 +67,8 @@ namespace BlueMapMigration.Combat
         {
             live.Add(key);if(renderers.TryGetValue(key,out var renderer)){renderer.gameObject.SetActive(true);return renderer;}var go=new GameObject("Original combat "+key);go.transform.SetParent(parent,false);objects.Add(go);renderer=go.AddComponent<SpriteRenderer>();renderers.Add(key,renderer);return renderer;
         }
-        void Image(string key,Sprite sprite,Vector2 at,Vector2 scale,int order,Color color,double angle=0)
-        {var renderer=Renderer(key);if(ReferenceEquals(sprite,circle)||ReferenceEquals(sprite,thorn)){renderer.sprite=sprite;renderer.sharedMaterial=catalog.straightMaterial;}else catalog.Apply(renderer,sprite);renderer.color=color;renderer.sortingOrder=order;renderer.transform.localPosition=FoundationCoordinates.ToUnity(at);renderer.transform.localScale=new Vector3(scale.x,scale.y,1);renderer.transform.localRotation=Quaternion.Euler(0,0,(float)(-angle*Mathf.Rad2Deg));}
+        void Image(string key,Sprite sprite,Vector2 at,Vector2 scale,int order,Color color,double angle=0,bool straight=false)
+        {var renderer=Renderer(key);if(straight||ReferenceEquals(sprite,circle)||ReferenceEquals(sprite,thorn)){renderer.sprite=sprite;renderer.sharedMaterial=catalog.straightMaterial;}else catalog.Apply(renderer,sprite);renderer.color=color;renderer.sortingOrder=order;renderer.transform.localPosition=FoundationCoordinates.ToUnity(at);renderer.transform.localScale=new Vector3(scale.x,scale.y,1);renderer.transform.localRotation=Quaternion.Euler(0,0,(float)(-angle*Mathf.Rad2Deg));}
         void Line(Vector2[] points,Color color,float width,int order,bool warning=true)
         {
             if(points.Length<2)return;LineRenderer line;if(lineIndex>=lines.Count){var go=new GameObject("Original attack telegraph");go.transform.SetParent(parent,false);objects.Add(go);line=go.AddComponent<LineRenderer>();line.useWorldSpace=false;line.sharedMaterial=catalog.straightMaterial;line.numCapVertices=0;line.alignment=LineAlignment.View;lines.Add(line);}else line=lines[lineIndex];lineIndex++;line.gameObject.SetActive(true);line.positionCount=points.Length;line.startColor=line.endColor=color;line.startWidth=line.endWidth=width/32;line.sortingOrder=order;for(int i=0;i<points.Length;i++)line.SetPosition(i,FoundationCoordinates.ToUnity(points[i]));if(warning)WarningCount++;
@@ -61,7 +83,7 @@ namespace BlueMapMigration.Combat
         {Vector2 side=Side(direction)*(float)half,end=at+direction*(float)length;Line(new[]{at-side,end-side,end+side,at+side,at-side},color,1.5f,order);Line(new[]{at,end},new Color(color.r,color.g,color.b,.45f),(float)Math.Max(2,half*1.5),order-1);}
         public void Draw(IReadOnlyList<EncounterActor> actors,IReadOnlyList<EncounterProjectile> projectiles,IReadOnlyList<EncounterPillar> pillars,bool enabled,Func<EncounterActor,bool> visible,EncounterPlayer player)
         {
-            live.Clear();lineIndex=0;VisibleActors=WarningCount=0;
+            live.Clear();lineIndex=0;VisibleActors=WarningCount=PixelFoes=0;
             if(enabled)
             {
                 foreach(var actor in actors)if(visible(actor)){Actor(actor,player);VisibleActors++;}
@@ -90,7 +112,9 @@ namespace BlueMapMigration.Combat
             else if(behavior.StartsWith("ad_",StringComparison.Ordinal)){frame=e.State=="ad_warn"||e.State=="ad_warn2"?2:e.State=="ad_swing"||e.State=="ad_pulse"?3:e.Desired.magnitude>1?(int)(e.Anim*2)%2:0;if(e.Kind=="ad_wisp")lift=Sin(e.Time*2)*3;}
             if(e.Kind=="guardian"){frame=e.State=="dormant"?6:e.State=="waking"?((e.StateTime<1.8*.35)?6:7):e.State=="charge_windup"?2:e.State=="charge_dash"?3:e.State=="stunned"?6:e.State=="slam_windup"?4:e.State=="slam_recover"?e.StateTime<.4f?5:0:e.State=="phase_shift"?7:e.State=="dying"?(int)(e.StateTime*8)%2==0?6:7:(int)(e.Anim*.4f)%2;if(e.State=="dormant")tint=new Color(.55f,.55f,.7f);}
             int order=Mathf.RoundToInt(e.Position.y);Image(e.Address+"/shadow",Circle(),e.Position+new Vector2(0,size*.44f),new Vector2(e.Number("shadow",10)*2/32,e.Number("shadow",10)*.7f/32),order-1,new Color(0,0,0,.3f));
-            Image(e.Address,Sheet(e.Text("sheet",e.Kind),frame,row,(int)e.Number("cell",16),(int)e.Number("cell",16)),e.Position+new Vector2(0,lift),Vector2.one*scale,order,tint);
+            string sheetName=e.Text("sheet",e.Kind);Sprite fresh=PixelLook&&row==0?PixelFrame(sheetName,frame):null;
+            if(fresh!=null){PixelFoes++;Image(e.Address,fresh,e.Position+new Vector2(0,lift),Vector2.one*scale,order,tint,0,true);}
+            else Image(e.Address,Sheet(sheetName,frame,row,(int)e.Number("cell",16),(int)e.Number("cell",16)),e.Position+new Vector2(0,lift),Vector2.one*scale,order,tint);
             Warnings(e,order);
         }
         void Warnings(EncounterActor e,int order)

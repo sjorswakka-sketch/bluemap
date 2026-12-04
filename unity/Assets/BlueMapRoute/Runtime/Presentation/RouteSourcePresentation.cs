@@ -49,6 +49,7 @@ namespace BlueMapMigration.Route
         private void RefreshPeople()
         {
             foreach(var item in moving)if(item.Kind=="npc"||item.Kind=="captured-person")StandingPerson(item,peopleClock);
+            foreach(var item in moving)if(item.Kind=="npc"||item.Kind=="passive-enemy"||item.Kind=="creature")PixelCreature(item);
             foreach(var r in residents.Values)
             {
                 if(!r.Person||r.Body==null)continue;
@@ -118,6 +119,16 @@ namespace BlueMapMigration.Route
             // The original picture and place of a standing villager, to give back when the new look goes off.
             public Sprite Plain;public Material PlainMaterial;public Vector3 PlainPosition,PlainScale;public bool Pixel; }
         private bool pixelLook;
+        /// <summary>How many animals and resting enemies on the map show their drawing of the new look.</summary>
+        public int PixelCreatures {get;private set;}
+        /// <summary>An animal or resting enemy: the new drawing when the look is on and it has one, otherwise the original back.</summary>
+        private void PixelCreature(MovingArt item)
+        {
+            if(item.Humanoid||item.Renderer==null||item.Plain==null)return;
+            var fresh=pixelLook?BlueMapMigration.Combat.EncounterPresentation.PixelFrame(item.Sheet,0):null;
+            if(fresh!=null){if(!item.Pixel){item.Pixel=true;PixelCreatures++;}if(item.Renderer.sprite!=fresh){item.Renderer.sprite=fresh;item.Renderer.sharedMaterial=catalog.straightMaterial;}}
+            else if(item.Pixel){item.Pixel=false;PixelCreatures--;item.Renderer.sprite=item.Plain;item.Renderer.sharedMaterial=item.PlainMaterial;}
+        }
         private static readonly string[] PeopleViews={"down","up","left"};
         private readonly Dictionary<string,IReadOnlyList<Sprite>[]> pixelPeople=new Dictionary<string,IReadOnlyList<Sprite>[]>(StringComparer.Ordinal);
         /// <summary>The sheets of one villager in the new look (per direction standing and walking), or null when that figure has none.</summary>
@@ -321,6 +332,7 @@ namespace BlueMapMigration.Route
                 string address="conditional-npc/muis_dorp";var r=Node(address,Sheet(data.Require("sheet").AsString(),0,0,new Vector2Int(16,16)),at+new Vector2(0,14-7*scale),Mathf.RoundToInt(at.y),null);r.transform.localScale=Vector3.one*scale;
                 var owner=new GameObject("Original returned cat foot");owner.transform.SetParent(r.transform,false);owner.transform.localPosition=FoundationCoordinates.ToUnity(new Vector2(0,-(14-7*scale)))/scale;owner.transform.localScale=Vector3.one/scale;
                 FoundationCollision.Box(owner,new Rect(-7,3,14,10),1,3);
+                moving.Add(new MovingArt{Renderer=r,Address=address,Position=at,Kind="creature",Sheet=data.Require("sheet").AsString(),Cell=new Vector2Int(16,16),Scale=scale,Plain=r.sprite,PlainMaterial=r.sharedMaterial});
                 NativeActors++;
             }
         }
@@ -554,7 +566,8 @@ namespace BlueMapMigration.Route
                 else if(item.Kind=="chest")
                 {bool opened=state.Flag(item.UniqueKey);string spriteKey="chest:"+(opened?1:0);if(item.Sheet!=spriteKey){catalog.Apply(item.Renderer,Sheet("chest",opened?1:0,0,item.Cell));item.Sheet=spriteKey;}}
                 else if(item.Kind=="waterfall")catalog.Apply(item.Renderer,catalog.GetSprite("generated:waterfall:"+((int)(clock*8)%8)));
-                else if(item.Kind=="npc"||item.Kind=="captured-person")StandingPerson(item,clock);
+                else if(item.Kind=="npc"||item.Kind=="captured-person"){StandingPerson(item,clock);if(item.Kind=="npc")PixelCreature(item);}
+                else if(item.Kind=="passive-enemy"||item.Kind=="creature")PixelCreature(item);
             }
         }
         public void Dispose(){foreach(var sprite in owned)UnityEngine.Object.Destroy(sprite);owned.Clear();if(circleTexture!=null)UnityEngine.Object.Destroy(circleTexture);if(residentShadowTexture!=null)UnityEngine.Object.Destroy(residentShadowTexture);foreach(var texture in residentPrimitiveTextures)UnityEngine.Object.Destroy(texture);residentPrimitiveTextures.Clear();heatWindows?.Dispose();StoryVisuals?.Dispose();}

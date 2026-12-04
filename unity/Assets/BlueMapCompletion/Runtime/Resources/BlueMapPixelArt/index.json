@@ -2717,6 +2717,105 @@
    "frames": 8,
    "pivotX": 0.5,
    "pivotY": 0.0625
+  },
+  {
+   "id": "foe:slime",
+   "file": "foes",
+   "x": 0,
+   "y": 0,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:slime_red",
+   "file": "foes",
+   "x": 0,
+   "y": 64,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:slime_blue",
+   "file": "foes",
+   "x": 0,
+   "y": 128,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:bat",
+   "file": "foes",
+   "x": 0,
+   "y": 192,
+   "width": 64,
+   "height": 64,
+   "frames": 3,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:trail_hare",
+   "file": "foes",
+   "x": 0,
+   "y": 256,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:trail_moth",
+   "file": "foes",
+   "x": 0,
+   "y": 320,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:trail_gull",
+   "file": "foes",
+   "x": 0,
+   "y": 384,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:trail_fox",
+   "file": "foes",
+   "x": 0,
+   "y": 448,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "foe:npc_muis",
+   "file": "foes",
+   "x": 0,
+   "y": 512,
+   "width": 64,
+   "height": 64,
+   "frames": 2,
+   "pivotX": 0.5,
+   "pivotY": 0.5
   }
  ]
 }

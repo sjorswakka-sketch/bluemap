@@ -37,7 +37,7 @@ namespace BlueMapMigration.Completion
    Switch("camera_lead","Camera kijkt vooruit","Camera looks ahead");Switch("sparks","Vonken en schokgolven","Sparks and shock rings");
    Switch("living_world","Vuurvliegjes, vlinders, bladeren en voetsporen","Fireflies, butterflies, leaves and footprints");Switch("moving_water","Bewegend water","Moving water");
    Switch("warm_style","Warm licht met zachte gloed","Warm light with a soft glow");Switch("outlines","Lijn om figuren en vijanden","Line around figures and enemies");
-   Switch("pixel_art","Nieuwe look (in opbouw): grond, bomen, huizen, held en bewoners","New look (in progress): ground, trees, houses, hero and residents");
+   Switch("pixel_art","Nieuwe look (in opbouw): grond, huizen, held, bewoners, eerste dieren","New look (in progress): ground, houses, hero, residents, first animals");
    Add("close",()=>bilingual("Terug","Back"),d=>CloseRequested?.Invoke());
   }
   public void Open(){IsOpen=true;Selected=0;wasAccept=true;wasBack=true;nextUse=Time.unscaledTime+.25f;nextMove=nextUse;}

@@ -28,7 +28,7 @@ class CompletionContractTests(unittest.TestCase):
 
     def test_package_contract_names_the_native_checks(self) -> None:
         self.assertEqual(package.PREVIEW_VERSIONS[22], '0.18.0-phase22')
-        self.assertEqual(set(self.contract['coverage']['nativeChecks']), package.COMPLETION_DETAIL_CHECKS | package.FINISH_DETAIL_CHECKS | package.EXPANSION_DETAIL_CHECKS | package.FEEL_DETAIL_CHECKS | package.LIVING_DETAIL_CHECKS | package.SETTINGS_DETAIL_CHECKS | package.STORY_LAYER_DETAIL_CHECKS | package.STYLE_DETAIL_CHECKS | package.PIXEL_DETAIL_CHECKS | package.TERRAIN_DETAIL_CHECKS | package.OBJECT_DETAIL_CHECKS | package.LOOSE_DETAIL_CHECKS | package.HERO_DETAIL_CHECKS | package.PEOPLE_DETAIL_CHECKS)
+        self.assertEqual(set(self.contract['coverage']['nativeChecks']), package.COMPLETION_DETAIL_CHECKS | package.FINISH_DETAIL_CHECKS | package.EXPANSION_DETAIL_CHECKS | package.FEEL_DETAIL_CHECKS | package.LIVING_DETAIL_CHECKS | package.SETTINGS_DETAIL_CHECKS | package.STORY_LAYER_DETAIL_CHECKS | package.STYLE_DETAIL_CHECKS | package.PIXEL_DETAIL_CHECKS | package.TERRAIN_DETAIL_CHECKS | package.OBJECT_DETAIL_CHECKS | package.LOOSE_DETAIL_CHECKS | package.HERO_DETAIL_CHECKS | package.PEOPLE_DETAIL_CHECKS | package.FOES_DETAIL_CHECKS)
         self.assertEqual(len(package.COMPLETION_DETAIL_CHECKS), 62)
         self.assertEqual(package.PREVIEW_VERSIONS[23], '0.19.0-phase23')
         self.assertEqual(package.PREVIEW_VERSIONS[24], '0.20.0-phase24')
@@ -43,6 +43,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[33], '0.29.0-phase33')
         self.assertEqual(package.PREVIEW_VERSIONS[34], '0.30.0-phase34')
         self.assertEqual(package.PREVIEW_VERSIONS[35], '0.31.0-phase35')
+        self.assertEqual(package.PREVIEW_VERSIONS[36], '0.32.0-phase36')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -66,10 +67,18 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (247, 1412))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (256, 1445))
+        # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
+        foes = index['sheets'][247:]
+        self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis')])
+        for row, sheet in enumerate(foes):
+            original = (ROOT / 'assets' / ('pixel_' + sheet['id'][4:] + '.png')).read_bytes()
+            self.assertEqual((sheet['file'], sheet['x'], sheet['y'], sheet['width'], sheet['height'], sheet['pivotY']), ('foes', 0, row * 64, 64, 64, 0.5))
+            self.assertEqual(sheet['frames'] * 32, int.from_bytes(original[16:20], 'big'))
+        self.assertTrue((ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Resources/BlueMapPixelArt/foes.bytes').read_bytes().startswith(b'\x89PNG'))
         self.assertEqual((index['sheets'][36]['id'], index['sheets'][36]['width'], index['sheets'][36]['height']), ('loose:node-a22370caba090f95bc1a', 136, 148))
         # The villagers: every original resident sheet except the cat, and the two village workers, has six sheets (three directions, standing 4 and walking 8), one row each in one picture.
-        people = index['sheets'][37:]
+        people = index['sheets'][37:247]
         drawn = sorted({s['id'].split(':')[1] for s in people})
         self.assertEqual(drawn, sorted(p.name[6:-4] for p in (ROOT / 'assets').glob('pixel_npc_*.png') if p.name != 'pixel_npc_muis.png') + ['op_courier', 'op_gardener'])
         self.assertEqual(len(drawn), 35)
