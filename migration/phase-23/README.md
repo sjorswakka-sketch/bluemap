@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.32](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase36-preview-f173fa2c), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.33](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase37-preview-485d4abc), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -150,6 +150,14 @@ Negen dieren en vijanden zijn opnieuw getekend, met de hand in code zoals de hel
 Nog niet: de andere 26 vijanden en dieren, waaronder de skeletten, de magier, de golems en alle eindbazen. In een gebied kunnen oud en nieuw dus naast elkaar staan. Paars bestaat niet in het vaste palet: de vleermuis is grijsblauw. De controle heeft ze in het Fluisterbos gezien, rustend en in een gevecht; haas, mot, meeuw en de rode en blauwe slijm zijn daar niet in beeld geweest.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase36-preview-f173fa2c), versie 0.32.0-phase36. ZIP `BlueMapUnityPreview-phase-36-f173fa2c-Windows-x64.zip`: 77,794,124 bytes, SHA256 `7b3771bea849eae0c286a7f8e5f47bf32b8fb83b19c49d3aafb4d7dd6c004fc3`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.33: acht dieren en vijanden erbij in de nieuwe look
+
+Erbij gekomen: de zandhaas, de woestijnvos, de moerasvors, de waterslang, de slijmspuwer, de magier, de prismamot en het skelet met boog. Samen met versie 0.32 zijn nu 17 van de 35 dieren en vijanden nieuw. Het skelet kijkt vier kanten op; daarvoor kan een dier nu een blad per rij hebben (`foe:<blad>`, `foe:<blad>:1`, ...), en `EncounterPresentation.PixelFrame` neemt de rij als derde waarde.
+
+Nog niet: de andere 18, waaronder de golems en alle eindbazen. Paars bestaat niet in het vaste palet: de magier en de prismamot zijn blauw. Het skelet dat naar links kijkt is het gespiegelde beeld van rechts, dus daar valt het licht van de verkeerde kant. De zandhaas en de woestijnvos zijn de haas en de vos in andere kleuren. De dieren van de woestijn en het moeras zijn alleen op het tekenblad bekeken, niet in de game.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase37-preview-485d4abc), versie 0.33.0-phase37. ZIP `BlueMapUnityPreview-phase-37-485d4abc-Windows-x64.zip`: 77,828,081 bytes, SHA256 `b1964f20d953d832bc02f25b444b00416057191b0d483260147ad9ef277106e7`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
