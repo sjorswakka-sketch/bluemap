@@ -47,6 +47,17 @@ class LauncherTests(unittest.TestCase):
         self.assertIn('if (manifestFile != null && !custom)', SOURCE)
         self.assertIn('Core.AllowLocalPackage = manifestFile != null;', SOURCE)
 
+    def test_the_player_chooses_where_the_game_goes(self) -> None:
+        # Asked by a tester: the game must be installable on another drive.
+        self.assertIn('if (Core.LocationChosen) { ShowWhere(); Begin(); return; }', SOURCE)
+        self.assertIn('new FolderBrowserDialog', SOURCE)
+        choose = SOURCE.split('public static void ChooseLocation(')[1].split('public static void Log(')[0]
+        # Updates delete old versions inside the folder, so a folder with someone else's files is refused before anything is written.
+        self.assertLess(choose.index('Directory.GetFileSystemEntries(target).Length > 0'), choose.index('Directory.CreateDirectory(target)'))
+        self.assertIn('string.Equals(Path.GetFileName(full), FolderName', SOURCE)
+        tool = (ROOT / 'tools/build_launcher.py').read_text(encoding='utf-8')
+        self.assertIn("'--choose', str(other)", tool)
+
     def test_it_builds_with_the_compiler_windows_ships(self) -> None:
         # C# 5 only: no string interpolation, null-conditional access or expression-bodied members.
         self.assertIsNone(re.search(r'\$"|\?\.|\)\s*=>\s*[A-Za-z(]', SOURCE))

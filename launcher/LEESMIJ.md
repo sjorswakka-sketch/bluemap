@@ -8,8 +8,11 @@ Eén klein programma dat de nieuwste versie van de game ophaalt en start. Speler
 
 1. Download `BlueMapLauncher.exe` en zet het ergens neer, bijvoorbeeld op het bureaublad.
 2. Start het. Windows toont de eerste keer "onbekende uitgever", omdat het programma niet is ondertekend: kies **Meer informatie** en dan **Toch uitvoeren**.
-3. De launcher haalt de game op (ongeveer 77 MB) en zet hem in `%LOCALAPPDATA%\BlueMapQuest`.
-4. Klik op **Spelen**.
+3. De eerste keer vraagt de launcher waar de game moet staan. Kies **Andere map…** om een andere schijf of map te kiezen; de game krijgt daar een eigen map `BlueMapQuest`. Kies je niets, dan komt hij in `%LOCALAPPDATA%\BlueMapQuest`.
+4. Klik op **Hier installeren**. De launcher haalt de game op (ongeveer 77 MB).
+5. Klik op **Spelen**.
+
+Later verhuizen kan met dezelfde knop **Andere map…**: de game wordt dan opnieuw opgehaald in de nieuwe map en de oude kopie mag je zelf weggooien.
 
 Zonder internet kun je gewoon verder spelen met de versie die er al staat. Je opslag staat los van de game in `%LOCALAPPDATA%\BlueMapQuestUnity` en wordt door een update niet aangeraakt.
 

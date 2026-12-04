@@ -29,23 +29,79 @@ namespace BlueMapLauncher
 
     public static class Core
     {
-        public const string LauncherVersion = "1.0.0";
+        public const string LauncherVersion = "1.1.0";
         // The list of what is newest lives in the game's own repository; the launcher trusts nothing else.
         public const string ManifestUrl = "https://raw.githubusercontent.com/sjorswakka-sketch/bluemap/claude/affectionate-mendel-vc1idx/migration/preview.json";
         public const string DownloadPrefix = "https://github.com/sjorswakka-sketch/bluemap/releases/download/";
         public const long MaximumPackageBytes = 600L * 1024 * 1024, MaximumUnpackedBytes = 4L * 1024 * 1024 * 1024;
         public const int MaximumEntries = 40000;
-        public static string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BlueMapQuest");
+        // Home holds the launcher's own notes (log, chosen folder). Root is where the game is installed; the player may put it on another drive.
+        public static string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BlueMapQuest");
+        public static string Root = Home;
+        public const string FolderName = "BlueMapQuest", Marker = "bluemap-quest-folder.txt";
         public static bool AllowLocalPackage; // tests only, and only together with their own root
         public static bool English = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "nl";
 
         public static string T(string dutch, string english) { return English ? english : dutch; }
         static string Versions { get { return Path.Combine(Root, "versions"); } }
         static string CurrentFile { get { return Path.Combine(Root, "current.txt"); } }
+        static string LocationFile { get { return Path.Combine(Home, "location.txt"); } }
+        /// <summary>False on a first start: the player is then asked where the game should go.</summary>
+        public static bool LocationChosen { get { return File.Exists(LocationFile) || InstalledVersion() != null; } }
+
+        /// <summary>Use the folder the player chose earlier, if any.</summary>
+        public static void LoadLocation()
+        {
+            try
+            {
+                if (!File.Exists(LocationFile)) return;
+                string chosen = File.ReadAllText(LocationFile, Encoding.UTF8).Trim();
+                if (chosen.Length > 0 && Path.IsPathRooted(chosen)) Root = Path.GetFullPath(chosen);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            catch (ArgumentException) { }
+            catch (NotSupportedException) { }
+        }
+
+        /// <summary>The game always gets a folder of its own inside the place the player picks.</summary>
+        public static string LocationFor(string picked)
+        {
+            string full = Path.GetFullPath(picked).TrimEnd(Path.DirectorySeparatorChar);
+            if (full.EndsWith(":", StringComparison.Ordinal)) full += Path.DirectorySeparatorChar;
+            return string.Equals(Path.GetFileName(full), FolderName, StringComparison.OrdinalIgnoreCase) ? full : Path.Combine(full, FolderName);
+        }
+
+        /// <summary>Remember where the game is installed. A folder that already holds something else is refused, because updates clean up inside it.</summary>
+        public static void ChooseLocation(string picked)
+        {
+            string target;
+            try
+            {
+                if (picked == null || picked.Trim().Length == 0 || !Path.IsPathRooted(picked)) throw new ArgumentException("not rooted");
+                target = LocationFor(picked);
+            }
+            catch (Exception error)
+            {
+                if (error is ArgumentException || error is NotSupportedException || error is PathTooLongException) throw new LauncherException(T("Dat is geen geldige map.", "That is not a valid folder."));
+                throw;
+            }
+            try
+            {
+                bool ours = File.Exists(Path.Combine(target, "current.txt")) || File.Exists(Path.Combine(target, Marker));
+                if (Directory.Exists(target) && !ours && Directory.GetFileSystemEntries(target).Length > 0)
+                    throw new LauncherException(T("Daar staat al een map BlueMapQuest met andere bestanden. Kies een andere plek.", "A BlueMapQuest folder with other files is already there. Choose another place."));
+                Directory.CreateDirectory(target); File.WriteAllText(Path.Combine(target, Marker), "BlueMap Quest", new UTF8Encoding(false));
+                Directory.CreateDirectory(Home); File.WriteAllText(LocationFile, target, new UTF8Encoding(false));
+            }
+            catch (IOException error) { throw new LauncherException(T("In die map kan niet geschreven worden: ", "Cannot write in that folder: ") + error.Message); }
+            catch (UnauthorizedAccessException error) { throw new LauncherException(T("In die map kan niet geschreven worden: ", "Cannot write in that folder: ") + error.Message); }
+            Root = target; Log("location " + target);
+        }
 
         public static void Log(string line)
         {
-            try { Directory.CreateDirectory(Root); File.AppendAllText(Path.Combine(Root, "launcher.log"), DateTime.UtcNow.ToString("u", CultureInfo.InvariantCulture) + " " + line + Environment.NewLine, new UTF8Encoding(false)); }
+            try { Directory.CreateDirectory(Home); File.AppendAllText(Path.Combine(Home, "launcher.log"), DateTime.UtcNow.ToString("u", CultureInfo.InvariantCulture) + " " + line + Environment.NewLine, new UTF8Encoding(false)); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
@@ -251,30 +307,78 @@ namespace BlueMapLauncher
 
     public sealed class LauncherForm : Form
     {
-        readonly Label status = new Label(), detail = new Label();
+        readonly Label status = new Label(), detail = new Label(), where = new Label();
         readonly ProgressBar bar = new ProgressBar();
-        readonly Button play = new Button(), close = new Button();
+        readonly Button play = new Button(), close = new Button(), change = new Button();
         volatile bool stopping;
+        bool choosing; string picked;
 
         public LauncherForm()
         {
-            Text = "BlueMap Quest"; ClientSize = new Size(520, 230); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
+            Text = "BlueMap Quest"; ClientSize = new Size(520, 262); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.FromArgb(15, 24, 46); ForeColor = Color.White; Font = new Font("Segoe UI", 10f);
             var title = new Label { Text = "BlueMap Quest", Font = new Font("Segoe UI", 20f, FontStyle.Bold), ForeColor = Color.FromArgb(178, 235, 255), AutoSize = false, Bounds = new Rectangle(24, 16, 472, 44) };
             status.Bounds = new Rectangle(24, 70, 472, 26); detail.Bounds = new Rectangle(24, 98, 472, 22); detail.ForeColor = Color.FromArgb(173, 199, 219);
             bar.Bounds = new Rectangle(24, 128, 472, 18); bar.Maximum = 1000;
-            play.Text = Core.T("Spelen", "Play"); play.Bounds = new Rectangle(24, 168, 230, 40); play.Enabled = false; play.FlatStyle = FlatStyle.Flat; play.BackColor = Color.FromArgb(34, 70, 110);
-            close.Text = Core.T("Afsluiten", "Quit"); close.Bounds = new Rectangle(266, 168, 230, 40); close.FlatStyle = FlatStyle.Flat; close.BackColor = Color.FromArgb(28, 40, 66);
-            play.Click += delegate { try { if (Core.Start(Core.InstalledVersion())) Close(); } catch (Exception error) { status.Text = Core.Explain(error); } };
+            play.Text = Core.T("Spelen", "Play"); play.Bounds = new Rectangle(24, 200, 230, 40); play.Enabled = false; play.FlatStyle = FlatStyle.Flat; play.BackColor = Color.FromArgb(34, 70, 110);
+            close.Text = Core.T("Afsluiten", "Quit"); close.Bounds = new Rectangle(266, 200, 230, 40); close.FlatStyle = FlatStyle.Flat; close.BackColor = Color.FromArgb(28, 40, 66);
+            where.Bounds = new Rectangle(24, 158, 352, 22); where.ForeColor = Color.FromArgb(173, 199, 219); where.AutoEllipsis = true; where.Font = new Font("Segoe UI", 8.5f);
+            change.Text = Core.T("Andere map…", "Other folder…"); change.Bounds = new Rectangle(386, 154, 110, 28); change.FlatStyle = FlatStyle.Flat; change.BackColor = Color.FromArgb(28, 40, 66); change.Font = new Font("Segoe UI", 8.5f);
+            change.Click += delegate { Browse(); };
+            play.Click += delegate
+            {
+                try
+                {
+                    if (choosing) { Core.ChooseLocation(picked); choosing = false; play.Text = Core.T("Spelen", "Play"); play.Enabled = false; ShowWhere(); Begin(); }
+                    else if (Core.Start(Core.InstalledVersion())) Close();
+                }
+                catch (Exception error) { status.Text = Core.Explain(error); }
+            };
             close.Click += delegate { Close(); };
-            Controls.AddRange(new Control[] { title, status, detail, bar, play, close });
-            Shown += delegate { var worker = new Thread(Work) { IsBackground = true }; worker.Start(); };
+            Controls.AddRange(new Control[] { title, status, detail, bar, where, change, play, close });
+            Shown += delegate
+            {
+                if (Core.LocationChosen) { ShowWhere(); Begin(); return; }
+                // First start: ask where the game should go before anything is downloaded.
+                choosing = true; picked = Core.Home; ShowWhere();
+                status.Text = Core.T("Waar wil je de game installeren?", "Where do you want to install the game?");
+                detail.Text = Core.T("Ongeveer 1,5 GB vrije ruimte nodig. Kies gerust een andere schijf.", "About 1.5 GB of free space needed. Feel free to pick another drive.");
+                play.Text = Core.T("Hier installeren", "Install here"); play.Enabled = true;
+            };
             FormClosing += delegate { stopping = true; };
+        }
+
+        void Begin() { change.Enabled = false; var worker = new Thread(Work) { IsBackground = true }; worker.Start(); }
+
+        void ShowWhere() { where.Text = Core.T("Map: ", "Folder: ") + (choosing ? Core.LocationFor(picked) : Core.Root); }
+
+        void Browse()
+        {
+            using (var dialog = new FolderBrowserDialog { Description = Core.T("Kies waar BlueMap Quest moet staan. De game krijgt daar een eigen map.", "Choose where BlueMap Quest should go. The game gets a folder of its own there."), ShowNewFolderButton = true })
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    if (choosing) { Core.LocationFor(dialog.SelectedPath); picked = dialog.SelectedPath; ShowWhere(); return; }
+                    string before = Core.Root;
+                    Core.ChooseLocation(dialog.SelectedPath); ShowWhere();
+                    if (!string.Equals(before, Core.Root, StringComparison.OrdinalIgnoreCase) && Directory.Exists(Path.Combine(before, "versions")))
+                        MessageBox.Show(this, Core.T("De game wordt nu in de nieuwe map gezet. De oude kopie blijft staan in:\n", "The game now goes into the new folder. The old copy stays in:\n") + before + Core.T("\nDie map mag je zelf weggooien. Je opslag staat ergens anders en blijft bewaard.", "\nYou may delete that folder yourself. Your saves live elsewhere and are kept."), "BlueMap Quest");
+                    play.Enabled = false; bar.Value = 0; Begin();
+                }
+                catch (Exception error) { status.Text = Core.Explain(error); }
+            }
         }
 
         void Ui(Action action) { if (IsDisposed || stopping) return; try { BeginInvoke(action); } catch (InvalidOperationException) { } }
 
         void Work()
+        {
+            try { Fetch(); }
+            finally { Ui(delegate { change.Enabled = true; }); }
+        }
+
+        void Fetch()
         {
             string installed = Core.InstalledVersion();
             Ui(delegate { status.Text = Core.T("Zoeken naar de nieuwste versie…", "Looking for the newest version…"); detail.Text = installed == null ? "" : Core.T("Geïnstalleerd: ", "Installed: ") + installed; play.Enabled = installed != null; });
@@ -307,10 +411,11 @@ namespace BlueMapLauncher
         [STAThread]
         public static int Main(string[] args)
         {
-            string manifestFile = null; bool headless = false, start = true, custom = false;
+            string manifestFile = null, choose = null; bool headless = false, start = true, custom = false;
             for (int i = 0; i < args.Length; i++)
             {
-                if (args[i] == "--root" && i + 1 < args.Length) { Core.Root = Path.GetFullPath(args[++i]); custom = true; }
+                if (args[i] == "--root" && i + 1 < args.Length) { Core.Home = Core.Root = Path.GetFullPath(args[++i]); custom = true; }
+                else if (args[i] == "--choose" && i + 1 < args.Length) choose = args[++i];
                 else if (args[i] == "--manifest-file" && i + 1 < args.Length) manifestFile = args[++i];
                 else if (args[i] == "--headless") headless = true;
                 else if (args[i] == "--no-start") start = false;
@@ -320,9 +425,12 @@ namespace BlueMapLauncher
             // A manifest from disk is a test feature and may never touch a real installation.
             if (manifestFile != null && !custom) { Console.Error.WriteLine("--manifest-file needs --root"); return 2; }
             Core.AllowLocalPackage = manifestFile != null;
+            Core.LoadLocation();
             if (!headless) { Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); Application.Run(new LauncherForm()); return 0; }
             try
             {
+                if (choose != null) Core.ChooseLocation(choose);
+                Console.WriteLine("folder=" + Core.Root);
                 var manifest = manifestFile != null ? Core.ParseManifest(File.ReadAllText(manifestFile, Encoding.UTF8)) : Core.FetchManifest();
                 string installed = Core.InstalledVersion();
                 Console.WriteLine("newest=" + manifest.Version + " installed=" + (installed ?? "none"));

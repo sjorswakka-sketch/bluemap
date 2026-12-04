@@ -114,6 +114,27 @@ def selftest(exe: Path) -> int:
         require(code == 2, 'A test manifest was accepted without its own root')
         checks += 1
         require((root / 'current.txt').read_text().strip() == '3.0.0-test', 'The installed version changed during refusals')
+        # The player may put the game on another drive: it gets a folder of its own there and the choice is remembered.
+        home, other = work / 'home', work / 'other drive'
+        other.mkdir()
+
+        def choose(manifest_path, expect, extra, *needles):
+            nonlocal checks
+            code, text = launch(exe, '--root', str(home), '--manifest-file', str(manifest_path), *extra)
+            require(code == expect and all(needle in text for needle in needles), 'Launcher folder test failed: ' + str(needles) + '\n' + text)
+            checks += 1
+
+        place = other / 'BlueMapQuest'
+        choose(manifest(work, '1.0.0-test', v1), 0, ('--choose', str(other)), 'folder=' + str(place), 'installed=1.0.0-test')
+        require((place / 'versions/1.0.0-test').is_dir() and (place / 'current.txt').is_file() and not (home / 'versions').exists(), 'The game did not land in the chosen folder')
+        require((home / 'location.txt').read_text(encoding='utf-8').strip() == str(place) and (home / 'launcher.log').is_file(), 'The chosen folder was not remembered')
+        choose(manifest(work, '2.0.0-test', v2), 0, (), 'folder=' + str(place), 'installed=2.0.0-test')
+        # A folder that already holds something else is refused, because updates clean up inside it.
+        taken = work / 'taken'
+        (taken / 'BlueMapQuest/versions/my-own-files').mkdir(parents=True)
+        choose(manifest(work, '3.0.0-test', v3), 1, ('--choose', str(taken)), 'other files', 'installed=2.0.0-test')
+        require((taken / 'BlueMapQuest/versions/my-own-files').is_dir() and (home / 'location.txt').read_text(encoding='utf-8').strip() == str(place), 'A refused folder was touched')
+        choose(manifest(work, '3.0.0-test', v3), 1, ('--choose', 'not-a-full-path'), 'not a valid folder')
     print('LAUNCHER OK: built and', checks, 'update rules proven on fake packages; nothing downloaded, game never started')
     return checks
 
