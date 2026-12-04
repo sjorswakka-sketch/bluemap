@@ -66,13 +66,13 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (235, 1340))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (247, 1412))
         self.assertEqual((index['sheets'][36]['id'], index['sheets'][36]['width'], index['sheets'][36]['height']), ('loose:node-a22370caba090f95bc1a', 136, 148))
-        # The villagers: every original resident sheet except the cat has six sheets (three directions, standing 4 and walking 8), one row each in one picture.
+        # The villagers: every original resident sheet except the cat, and the two village workers, has six sheets (three directions, standing 4 and walking 8), one row each in one picture.
         people = index['sheets'][37:]
         drawn = sorted({s['id'].split(':')[1] for s in people})
-        self.assertEqual(drawn, sorted(p.name[6:-4] for p in (ROOT / 'assets').glob('pixel_npc_*.png') if p.name != 'pixel_npc_muis.png'))
-        self.assertEqual(len(drawn), 33)
+        self.assertEqual(drawn, sorted(p.name[6:-4] for p in (ROOT / 'assets').glob('pixel_npc_*.png') if p.name != 'pixel_npc_muis.png') + ['op_courier', 'op_gardener'])
+        self.assertEqual(len(drawn), 35)
         for sheet in people:
             _, name, view, part = sheet['id'].split(':')
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['frames'], sheet['pivotY']), ('people', 64, 96, {'idle': 4, 'walk': 8}[part], 0.0625))

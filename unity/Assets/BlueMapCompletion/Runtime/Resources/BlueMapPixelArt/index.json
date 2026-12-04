@@ -2585,6 +2585,138 @@
    "frames": 8,
    "pivotX": 0.5,
    "pivotY": 0.0625
+  },
+  {
+   "id": "people:op_courier:down:idle",
+   "file": "people",
+   "x": 0,
+   "y": 3168,
+   "width": 64,
+   "height": 96,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "people:op_courier:down:walk",
+   "file": "people",
+   "x": 256,
+   "y": 3168,
+   "width": 64,
+   "height": 96,
+   "frames": 8,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "people:op_courier:up:idle",
+   "file": "people",
+   "x": 768,
+   "y": 3168,
+   "width": 64,
+   "height": 96,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "people:op_courier:up:walk",
+   "file": "people",
+   "x": 1024,
+   "y": 3168,
+   "width": 64,
+   "height": 96,
+   "frames": 8,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "people:op_courier:left:idle",
+   "file": "people",
+   "x": 1536,
+   "y": 3168,
+   "width": 64,
+   "height": 96,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "people:op_courier:left:walk",
+   "file": "people",
+   "x": 1792,
+   "y": 3168,
+   "width": 64,
+   "height": 96,
+   "frames": 8,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "people:op_gardener:down:idle",
+   "file": "people",
+   "x": 0,
+   "y": 3264,
+   "width": 64,
+   "height": 96,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "people:op_gardener:down:walk",
+   "file": "people",
+   "x": 256,
+   "y": 3264,
+   "width": 64,
+   "height": 96,
+   "frames": 8,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "people:op_gardener:up:idle",
+   "file": "people",
+   "x": 768,
+   "y": 3264,
+   "width": 64,
+   "height": 96,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "people:op_gardener:up:walk",
+   "file": "people",
+   "x": 1024,
+   "y": 3264,
+   "width": 64,
+   "height": 96,
+   "frames": 8,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "people:op_gardener:left:idle",
+   "file": "people",
+   "x": 1536,
+   "y": 3264,
+   "width": 64,
+   "height": 96,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
+  },
+  {
+   "id": "people:op_gardener:left:walk",
+   "file": "people",
+   "x": 1792,
+   "y": 3264,
+   "width": 64,
+   "height": 96,
+   "frames": 8,
+   "pivotX": 0.5,
+   "pivotY": 0.0625
   }
  ]
 }
