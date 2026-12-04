@@ -37,7 +37,8 @@ namespace BlueMapMigration.Completion
    foreach(var source in sources)
    {
     if(source==null)continue;var made=CopiesOf(source);
-    bool show=Enabled&&source.enabled&&source.gameObject.activeInHierarchy&&source.sprite!=null&&source.color.a>.5f;
+    // A picture of the new look (64 pixels per tile) carries its own coloured lines and gets no dark copies.
+    bool show=Enabled&&source.enabled&&source.gameObject.activeInHierarchy&&source.sprite!=null&&source.color.a>.5f&&source.sprite.pixelsPerUnit<64;
     var scale=source.transform.lossyScale;float unitX=1f/32f/Mathf.Max(.0001f,Mathf.Abs(scale.x)),unitY=1f/32f/Mathf.Max(.0001f,Mathf.Abs(scale.y));
     for(int i=0;i<made.Length;i++)
     {
