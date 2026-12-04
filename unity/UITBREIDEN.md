@@ -1,6 +1,6 @@
 # BlueMap Quest in Unity uitbreiden
 
-Deze gids zegt waar de dingen staan, wat je veilig kunt veranderen en wat eerst een opknapbeurt nodig heeft. Hij beschrijft de stand van versie 0.27.
+Deze gids zegt waar de dingen staan, wat je veilig kunt veranderen en wat eerst een opknapbeurt nodig heeft. Hij beschrijft de stand van versie 0.28.
 
 ## Hoe de game in elkaar zit
 
@@ -70,6 +70,7 @@ Dit kan, maar de game is nu gebouwd om de Godot-versie exact te volgen, niet om 
 - **De stijl** (sinds versie 0.25) is een bewerking van het camerabeeld in `BlueMapCompletion/Runtime/Style` en een lijn om figuren. De sterkte en kleuren staan in `BlueMapWarmStory.shader`; welke figuren een lijn krijgen bepaalt `StyleRouteController.cs`.
 - **De nieuwe pixel-art look** (in opbouw sinds versie 0.26) staat achter de instelling `pixel_art`. Nieuwe tekeningen zijn PNG-bladen van 64 pixels per tegel in `BlueMapCompletion/Runtime/Resources/BlueMapPixelArt`, beschreven in `index.json` en geladen door `PixelArtLibrary.cs`. Verander nooit de oorspronkelijke tekeningen.
 - **De grond van de nieuwe look** (sinds versie 0.27) komt uit `terrain.png` en wordt door `PixelTerrain.cs` net boven de oorspronkelijke tegels gelegd. Een nieuwe ondergrond voeg je toe als vlak in dat blad, als regel in `index.json` en als soort in `PixelTerrain.Rank`. De oorspronkelijke tegels en botsvlakken blijven altijd staan.
+- **De voorwerpen van de nieuwe look** (sinds versie 0.28) komen uit `objects.png`. Een voorwerp dat een tegel van de kaart is voeg je toe als beelden in dat blad, als regel in `index.json` en als geval in `PixelTerrain.Build`. Bomen zijn de bestaande kruinen in `PlayerWorld.cs` met een andere tekening.
 - **De renderer is de ingebouwde pipeline** met eigen eenvoudige shaders voor dag/nacht en licht. Voor 2D-licht, schaduwen en nabewerking is de Universal Render Pipeline (URP 2D) de gebruikelijke stap; de sprites en tegels blijven dan bruikbaar, de twee eigen shaders worden vervangen.
 - **De wereld wordt uit data opgebouwd**, niet uit Unity-scènes. Dat is goed voor grote werelden, maar een ontwerper kan nu geen kaart in de Unity-editor bewerken. Een kaarteditor of import uit Tiled is een logische uitbreiding.
 - **De code is compact geschreven** (lange regels, weinig tussenstappen) om dicht bij de bron te blijven. Vóór een grote verbouwing loont het om de onderdelen die je aanpakt eerst leesbaar te maken en in eigen assemblies te zetten, zodat compileren sneller gaat en afhankelijkheden zichtbaar worden.

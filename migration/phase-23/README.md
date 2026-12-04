@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.27](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase31-preview-5c36da21), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.28](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase32-preview-def476a7), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -94,6 +94,18 @@ Stap 2 van de nieuwe pixel-art look. Staat de schakelaar "Nieuwe look (in opbouw
 Nog niet: huizen, voorwerpen, figuren, effecten en menu's zijn nog de oude tekeningen en steken af tegen de donkerdere grond. Sneeuw, zand, moeras, grot en steen zijn nog niet opnieuw getekend. Het nieuwe water beweegt nog niet zelf.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase31-preview-5c36da21), versie 0.27.0-phase31. ZIP `BlueMapUnityPreview-phase-31-5c36da21-Windows-x64.zip`: 76,979,295 bytes, SHA256 `e03114622fafe99a992ec343a66ef06ba1ac2352828c346fc6bbadbde7773d9e`. De echte Windows-speler slaagt voor 812 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.28: de nieuwe look krijgt zijn voorwerpen
+
+Stap 3 van de nieuwe pixel-art look. Met de schakelaar "Nieuwe look (in opbouw)" aan tekent de game nu ook de voorwerpen die bij de kaart zelf horen opnieuw op 64 pixels per tegel.
+
+- **Tekenblad**: `objects.png` in `BlueMapCompletion/Runtime/Resources/BlueMapPixelArt` bevat bomen (4), dode bomen, struiken, stenen, hek, put, kisten, brugplanken, dak (9 delen), muur (9 delen), raam, deur en de stenen tempelmuur.
+- **Bomen**: de bestaande kruin van elke gewone boom krijgt de tekening van de hele nieuwe boom en houdt zijn plek, volgorde en doorschijnen als je erachter loopt. Zet je de look uit, dan komt de oude tekening terug.
+- **Huizen**: `PixelTerrain.cs` kiest per tegel het juiste deel van dak en muur aan de hand van de buren (nok, dakrand, zijkant, schaduw onder de dakrand, stenen voet) en legt raam of deur erbovenop.
+
+Nog niet: losse voorwerpen (lantaarns, borden, winkelgevel, fontein, standbeeld), figuren, effecten en menu's zijn nog de oude tekeningen. Dennen, wilgen en de ondergronden en muren van andere gebieden zijn nog niet opnieuw getekend.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase32-preview-def476a7), versie 0.28.0-phase32. ZIP `BlueMapUnityPreview-phase-32-def476a7-Windows-x64.zip`: 77,012,512 bytes, SHA256 `e6dc1d131d85410f1769c20002828780b989ba7e7d475d0f7123ebaf999a83bd`. De echte Windows-speler slaagt voor 813 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
