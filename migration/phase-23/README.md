@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.25](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase29-preview-ce313e15), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.26](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase30-preview-bbb012ac), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -70,6 +70,18 @@ Sjors koos op 3 december 2026 uit vijf opties de stijl "warm verhaal" met de lij
 Beide staan aan en zijn los uit te zetten bij Instellingen. In automatische tests van eerdere fases blijft de camera volledig onaangeroerd, zodat hun beeldvergelijkingen geldig blijven.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase29-preview-ce313e15), versie 0.25.0-phase29. ZIP `BlueMapUnityPreview-phase-29-ce313e15-Windows-x64.zip`: 76,802,633 bytes, SHA256 `b4b2cc1f5aafcd4f47a7fdb90b33e3890cf17a2efa2f0c468370300c8e919d3a`. De echte Windows-speler slaagt voor 810 controles en alle 836 Python-tests zijn groen. De eindtest meet op het gerenderde beeld dat het midden warmer wordt en de rand donkerder, en telt de lijnen om de figuren. Hoe het er in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.26: de basis voor de nieuwe pixel-art look
+
+Sjors legde op 3 december 2026 een stijlgids vast voor een nieuwe pixel-art look: tegels van 64 pixels, personages van 96 pixels hoog, een vast palet, zon van linksboven en een beeld dat alleen op hele veelvouden wordt getoond. Die look wordt in stappen gebouwd; dit is stap 1, de techniek.
+
+- **Schakelaar**: bij Instellingen staat "Nieuwe look (in opbouw): scherpe pixels". Hij staat uit, zodat de game er standaard uitziet als versie 0.25.
+- **Hele veelvouden**: staat hij aan, dan kiest `PixelPicture.cs` de beeldmaat zo dat een getekende pixel precies een heel aantal schermpixels groot is (2x op 1080p, 4x op 4K) en zet de camera op het raster van getekende pixels. In het venster van 1152 x 648 verandert er niets.
+- **Tekenbladen**: `PixelArtLibrary.cs` laadt gewone PNG-tekenbladen uit `BlueMapCompletion/Runtime/Resources/BlueMapPixelArt` volgens `index.json`. Een blad kan door handwerk worden vervangen zonder code te wijzigen. Het eerste blad is de held in vooraanzicht (14 beelden); het is nog niet in het spel te zien.
+
+Sorteren op voetpunt en doorschijnende boomkruinen had de game al. De nieuwe tekeningen zelf volgen per onderdeel: terrein, voorwerpen, personages, effecten, menu's.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase30-preview-bbb012ac), versie 0.26.0-phase30. ZIP `BlueMapUnityPreview-phase-30-bbb012ac-Windows-x64.zip`: 76,820,973 bytes, SHA256 `47b1c4e9b48ca69316e5b7332489ac0db9e382ec567fa0de497e3363ff9d2ac9`. De echte Windows-speler slaagt voor 811 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
