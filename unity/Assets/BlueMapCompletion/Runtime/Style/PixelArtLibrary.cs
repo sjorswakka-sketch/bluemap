@@ -27,7 +27,8 @@ namespace BlueMapMigration.Completion
    foreach(var sheet in index.sheets)
    {
     var texture=Resources.Load<Texture2D>(Folder+sheet.file);
-    if(texture==null)throw new InvalidDataException("Pixel art sheet is missing: "+sheet.file);
+    if(texture==null){var sprite=Resources.Load<Sprite>(Folder+sheet.file);if(sprite!=null)texture=sprite.texture;}
+    if(texture==null){var found=Resources.LoadAll(Folder+sheet.file);throw new InvalidDataException("Pixel art sheet is missing: "+sheet.file+" (found "+found.Length+": "+string.Join(",",Array.ConvertAll(found,item=>item==null?"null":item.GetType().Name))+")");}
     if(string.IsNullOrEmpty(sheet.id)||sheets.ContainsKey(sheet.id)||sheet.frames<1||sheet.width<1||sheet.height<1||sheet.x<0||sheet.y<0||sheet.x+sheet.width*sheet.frames>texture.width||sheet.y+sheet.height>texture.height)
      throw new InvalidDataException("Pixel art sheet does not fit its picture: "+sheet.id);
     Crisp&=texture.filterMode==FilterMode.Point&&texture.mipmapCount==1;
