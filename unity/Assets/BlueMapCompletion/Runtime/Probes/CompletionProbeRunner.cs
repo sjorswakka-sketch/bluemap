@@ -438,7 +438,7 @@ namespace BlueMapMigration.Completion
             int fronts = groundNodes.Count(node => node.sprite.name == "objects:window:0" || node.sprite.name == "objects:door:0"), bridgeTiles = groundNodes.Count(node => node.sprite.name.StartsWith("objects:bridge:", StringComparison.Ordinal));
             // The loose drawings of the village: the landmark layer over the houses, the lanterns, signs, fountain and save stones.
             var looseNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.sprite != null && node.sprite.name.StartsWith("loose:", StringComparison.Ordinal)).ToArray();
-            bool looseOn = route.PixelLoose >= 15 && looseNodes.Length == route.PixelLoose && looseNodes.Any(node => node.sprite.rect.width == 2120 && node.sprite.rect.height == 1340)
+            bool looseOn = route.PixelLoose >= 15 && looseNodes.Any(node => node.sprite.rect.width == 136 && node.sprite.rect.height == 148) && looseNodes.Length == route.PixelLoose && looseNodes.Any(node => node.sprite.rect.width == 2120 && node.sprite.rect.height == 1340)
                 && looseNodes.All(node => node.sprite.pixelsPerUnit == 64 && node.sprite.texture.filterMode == FilterMode.Point);
             int looseShown = route.PixelLoose;
             // The hero of the new look: one sheet per direction; facing right mirrors the left-facing pictures.
@@ -448,6 +448,7 @@ namespace BlueMapMigration.Completion
             world.Motor.Facing = Vector2.down; world.UpdateAppearance(); bool heroUp = world.PixelHero.StartsWith("hero:up:", StringComparison.Ordinal);
             world.Motor.Facing = Vector2.up; world.UpdateAppearance(); bool heroDown = world.PixelHero.StartsWith("hero:down:", StringComparison.Ordinal) && !world.PixelHeroMirrored;
             world.Motor.Facing = heroFacing; world.UpdateAppearance(); string heroShown = route.PixelHero;
+            yield return new WaitForEndOfFrame();
             var heroNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.sprite != null && node.sprite.name.StartsWith("hero:", StringComparison.Ordinal)).ToArray();
             bool heroOn = heroRight && heroLeft && heroUp && heroDown && heroNodes.Length == 1 && heroNodes[0].sprite.rect.width == 64 && heroNodes[0].sprite.rect.height == 96
                 && heroNodes[0].sprite.pixelsPerUnit == 64 && heroNodes[0].sprite.texture.filterMode == FilterMode.Point;
@@ -473,6 +474,7 @@ namespace BlueMapMigration.Completion
             bool looseOff = route.PixelLoose == 0 && !UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Any(node => node.sprite != null && node.sprite.name.StartsWith("loose:", StringComparison.Ordinal));
             if (!(looseOn && looseOff)) Detail("loose", ("on", looseOn), ("shown", looseShown), ("nodes", looseNodes.Length), ("off", looseOff));
             check("completion_native_pixel_loose_landmarks_lanterns_and_signs", looseOn && looseOff);
+            world.UpdateAppearance();
             bool heroOff = route.PixelHero == "" && !UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Any(node => node.sprite != null && node.sprite.name.StartsWith("hero:", StringComparison.Ordinal));
             if (!(heroOn && heroOff)) Detail("hero", ("right", heroRight), ("left", heroLeft), ("up", heroUp), ("down", heroDown), ("shown", heroShown), ("nodes", heroNodes.Length), ("off", heroOff));
             check("completion_native_pixel_hero_four_directions", heroOn && heroOff);

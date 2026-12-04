@@ -31,26 +31,34 @@ namespace BlueMapMigration.Route
         private readonly List<MovingArt> moving=new List<MovingArt>();
         private readonly List<HomeStorageArt> homeStorage=new List<HomeStorageArt>();
         // The loose drawings captured from the original, so the new look can show its own picture of one and give the original back.
-        private sealed class CapturedArt{public SpriteRenderer Renderer;public string File;public Sprite Sprite;public Material Material;}
+        private sealed class CapturedArt{public SpriteRenderer Renderer;public string File;public Sprite Sprite,Left;public Material Material;public bool LeftOn,LeftNew;}
         private readonly List<CapturedArt> capturedArt=new List<CapturedArt>();
         /// <summary>How many loose drawings show the picture of the new look right now.</summary>
         public int PixelLoose {get;private set;}
         /// <summary>Shows the pictures of the new look for the loose drawings that have one, or gives the originals back. A new picture is exactly twice the size of its original, so it takes the same place.</summary>
         public void SetPixelLook(bool on)
         {
-            PixelLoose=0;
+            int count=0;
             foreach(var art in capturedArt)
             {
                 if(art.Renderer==null)continue;
-                bool shown=art.Renderer.sprite!=null&&art.Renderer.sprite.name.StartsWith("loose:",StringComparison.Ordinal);
-                if(on&&BlueMapMigration.Completion.PixelArtLibrary.Shared.TryFrames("loose:"+art.File.Substring(0,art.File.Length-4),out var frames))
+                var current=art.Renderer.sprite;
+                // Nothing changed since the last look: this runs every frame, so it must cost nothing then.
+                if(current==art.Left&&on==art.LeftOn){if(art.LeftNew)count++;continue;}
+                art.Left=current;art.LeftOn=on;art.LeftNew=false;
+                if(current==null)continue;
+                bool shown=current.name.StartsWith("loose:",StringComparison.Ordinal);
+                // Another part of the game may have put a different original picture here (the fountain starts to run): that is the picture to replace and to give back.
+                if(!shown){art.Sprite=current;art.Material=art.Renderer.sharedMaterial;}
+                if(on&&art.Sprite.texture!=null&&BlueMapMigration.Completion.PixelArtLibrary.Shared.TryFrames("loose:"+art.Sprite.texture.name,out var frames))
                 {
-                    if(frames[0].rect.width!=art.Sprite.rect.width*2||frames[0].rect.height!=art.Sprite.rect.height*2)throw new FormatException("New picture is not twice its original: "+art.File);
-                    if(!shown&&art.Renderer.sprite!=art.Sprite)continue;
-                    art.Renderer.sprite=frames[0];art.Renderer.sharedMaterial=catalog.straightMaterial;PixelLoose++;
+                    if(frames[0].rect.width!=art.Sprite.rect.width*2||frames[0].rect.height!=art.Sprite.rect.height*2)throw new FormatException("New picture is not twice its original: "+art.Sprite.texture.name);
+                    art.Renderer.sprite=frames[0];art.Renderer.sharedMaterial=catalog.straightMaterial;art.LeftNew=true;count++;
                 }
                 else if(shown){art.Renderer.sprite=art.Sprite;art.Renderer.sharedMaterial=art.Material;}
+                art.Left=art.Renderer.sprite;
             }
+            PixelLoose=count;
         }
         private Sprite openHomeStorageSprite;
         private readonly Dictionary<string,FoundationValue> sourceNodes;

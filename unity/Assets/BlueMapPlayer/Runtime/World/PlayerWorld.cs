@@ -60,7 +60,8 @@ namespace BlueMapMigration.Player
                 RoutePresentation?.SetPixelLook(false);
                 pixelGround=null;PixelGround=null;PixelTrees=0;return;
             }
-            if(pixelGround!=null)return;
+            // Each frame: a loose drawing may have been given another original picture in the meantime.
+            if(pixelGround!=null){RoutePresentation?.SetPixelLook(true);return;}
             PixelGround=BlueMapMigration.Completion.PixelTerrain.Build(terrainRoot.transform,Snapshot,tileNames,catalog.straightMaterial);pixelGround=PixelGround.Root;
             // The original stump is under the new grass; the crown becomes the whole new tree and keeps its place, order and fading.
             foreach(var tree in treeCrowns){tree.Item1.sprite=BlueMapMigration.Completion.PixelTerrain.Tree(tree.Item3);tree.Item1.sharedMaterial=catalog.straightMaterial;}
