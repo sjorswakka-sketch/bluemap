@@ -6,65 +6,98 @@ using BlueMapMigration.Foundation;
 namespace BlueMapMigration.Completion
 {
  /// <summary>
- /// Step 2 of the new look: the ground. Grass, path and water are drawn at 64 pixels per tile from the sheet
- /// terrain.png and laid over the original tiles, which stay in place underneath together with their collision.
- /// Where two kinds meet, the higher one (grass over path over water) grows a ragged edge into the lower one,
- /// so there is no straight seam along the grid. Tiles of other kinds are left exactly as they were.
- /// make_terrain.py holds a mirror of the joining rule; keep both in step.
+ /// The tiles of the new look. Step 2 is the ground: grass, path and water are drawn at 64 pixels per tile from the
+ /// sheet terrain.png. Where two kinds meet, the higher one (grass over path over water) grows a ragged edge into
+ /// the lower one, so there is no straight seam along the grid. Step 3 is the objects that are part of the map:
+ /// trees, bushes, rocks, fence, well, crates, bridge, houses and the temple wall, from the sheet objects.png.
+ /// Everything is laid over the original tiles, which stay in place underneath together with their collision.
+ /// Tiles of other kinds are left exactly as they were.
+ /// make_terrain.py holds a mirror of the joining rule and village_new.py one of the whole map; keep them in step.
  /// </summary>
  public static class PixelTerrain
  {
   public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;
   const float Round=26f;const int PageTiles=16;
   static readonly Color32 GrassShade=new Color32(0x25,0x49,0x2e,255),GrassLit=new Color32(0x6c,0x94,0x40,255),EarthDark=new Color32(0x3a,0x2a,0x32,255),EarthDeep=new Color32(0x58,0x42,0x36,255),
-   WaterDeep=new Color32(0x16,0x3c,0x50,255),WaterMid=new Color32(0x22,0x58,0x6a,255),WaterClear=new Color32(0x3c,0x7c,0x80,255),WaterPale=new Color32(0x6e,0xa4,0x94,255),WaterFoam=new Color32(0xa8,0xc8,0xb0,255),
-   OldShadow=new Color32(0x1b,0x33,0x30,140);
-  // The colours of the original grass, and of the soft shadow the original objects throw on it.
-  static readonly HashSet<int> OldGrass=new HashSet<int>{Key(82,127,80),Key(98,143,86),Key(110,156,97),Key(129,170,104),Key(145,184,117),Key(124,170,111),Key(119,165,106)};
-  static readonly HashSet<int> OldShade=new HashSet<int>{Key(80,117,76),Key(77,114,75),Key(76,118,77)};
+   WaterDeep=new Color32(0x16,0x3c,0x50,255),WaterMid=new Color32(0x22,0x58,0x6a,255),WaterClear=new Color32(0x3c,0x7c,0x80,255),WaterPale=new Color32(0x6e,0xa4,0x94,255),WaterFoam=new Color32(0xa8,0xc8,0xb0,255);
   static readonly string[] Kinds={"water","path","grass"};
-  static readonly HashSet<string> OnGrass=new HashSet<string>(StringComparer.Ordinal){"tree","bush","rock","dead_tree","well","fence"};
-  static int Key(int r,int g,int b)=>r<<16|g<<8|b;
+  // Objects that stand on grass: the new grass lies under them and the object is drawn anew on top.
+  static readonly HashSet<string> OnGrass=new HashSet<string>(StringComparer.Ordinal){"tree","bush","rock","dead_tree","well","fence","crate"};
   /// <summary>What was laid down for one map.</summary>
   public sealed class Result
   {
-   public GameObject Root;public int Ground,Joined,Details,Pages;
+   /// <summary>Ground: tiles that cover a cell. Joined: ground tiles drawn where two kinds meet. Details: flat things on the ground. Standing: things sorted by their foot, like figures.</summary>
+   public GameObject Root;public int Ground,Joined,Details,Standing,Pages;
   }
   sealed class Sheet
   {
-   public Texture2D Texture;public Color32[] Pixels;public Rect[] Area=new Rect[4];public IReadOnlyList<Sprite> Flowers,Tufts;
+   public Texture2D Texture;public Color32[] Pixels;public Rect[] Area=new Rect[4];
+   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall;
    public readonly Dictionary<int,Sprite> Plain=new Dictionary<int,Sprite>();
    // One pixel of kind 0 water, 1 path, 2 grass or 3 edge noise; x and y run from the top left and repeat.
    public Color32 At(int kind,int x,int y){var area=Area[kind];return Pixels[((int)area.yMax-1-(y&(Period-1)))*Texture.width+(int)area.x+(x&(Period-1))];}
   }
   static Sheet sheet;
+  static IReadOnlyList<Sprite> Frames(string id,int count,int width,int height)
+  {
+   if(!PixelArtLibrary.Shared.TryFrames(id,out var frames)||frames.Count!=count||frames[0].rect.width!=width||frames[0].rect.height!=height)throw new InvalidDataException("Sheet of the new look is missing or has another size: "+id);
+   return frames;
+  }
   static Sheet Load()
   {
    if(sheet!=null)return sheet;
-   var art=PixelArtLibrary.Shared;var loaded=new Sheet();string[] ids={"terrain:water","terrain:path","terrain:grass","terrain:edge"};
+   var loaded=new Sheet();string[] ids={"terrain:water","terrain:path","terrain:grass","terrain:edge"};
    for(int i=0;i<ids.Length;i++)
    {
-    if(!art.TryFrames(ids[i],out var frames)||frames.Count!=1||frames[0].rect.width!=Period||frames[0].rect.height!=Period)throw new InvalidDataException("Terrain sheet is missing: "+ids[i]);
-    if(loaded.Texture!=null&&loaded.Texture!=frames[0].texture)throw new InvalidDataException("Terrain sheets must share one picture.");
-    loaded.Texture=frames[0].texture;loaded.Area[i]=frames[0].rect;
+    var frame=Frames(ids[i],1,Period,Period)[0];
+    if(loaded.Texture!=null&&loaded.Texture!=frame.texture)throw new InvalidDataException("Terrain sheets must share one picture.");
+    loaded.Texture=frame.texture;loaded.Area[i]=frame.rect;
    }
-   if(!art.TryFrames("terrain:flowers",out loaded.Flowers)||!art.TryFrames("terrain:tufts",out loaded.Tufts)||loaded.Flowers.Count!=8||loaded.Tufts.Count!=8)throw new InvalidDataException("Terrain decals are missing.");
+   loaded.Flowers=Frames("terrain:flowers",8,Tile,Tile);loaded.Tufts=Frames("terrain:tufts",8,Tile,Tile);
+   loaded.Tree=Frames("objects:tree",4,96,128);loaded.DeadTree=Frames("objects:dead_tree",2,Tile,96);loaded.Bush=Frames("objects:bush",4,Tile,Tile);loaded.Rock=Frames("objects:rock",4,Tile,Tile);
+   loaded.Fence=Frames("objects:fence",1,Tile,Tile);loaded.Well=Frames("objects:well",1,Tile,Tile);loaded.Crate=Frames("objects:crate",2,Tile,Tile);loaded.Bridge=Frames("objects:bridge",2,Tile,Tile);
+   loaded.Roof=Frames("objects:roof",9,Tile,Tile);loaded.Wall=Frames("objects:wall",9,Tile,Tile);loaded.Window=Frames("objects:window",1,Tile,Tile);loaded.Door=Frames("objects:door",1,Tile,Tile);
+   loaded.StoneWall=Frames("objects:stonewall",2,Tile,Tile);
    loaded.Pixels=loaded.Texture.GetPixels32();return sheet=loaded;
   }
+  /// <summary>The whole tree of the new look (trunk and crown) for one of the original crown variants.</summary>
+  public static Sprite Tree(int variant){var trees=Load().Tree;return trees[variant&3];}
   static int Rank(string name)=>name=="water"?0:name=="path"?1:name=="grass"||name=="grass_flowers"||name=="grass_tufts"||OnGrass.Contains(name)?2:-1;
-  public static Result Build(Transform parent,FoundationWorldSnapshot snapshot,string[] tileNames,Func<int,int,Sprite> original,Material material)
+  static bool IsWall(string name)=>name=="house_wall"||name=="house_window"||name=="door";
+  public static Result Build(Transform parent,FoundationWorldSnapshot snapshot,string[] tileNames,Material material)
   {
-   var art=Load();var result=new Result{Root=new GameObject("New look: ground")};result.Root.transform.SetParent(parent,false);
-   int width=snapshot.Width,height=snapshot.Height;var ranks=new int[width*height];for(int i=0;i<ranks.Length;i++)ranks[i]=-1;
-   foreach(var cell in snapshot.TerrainCells)if(cell.X>=0&&cell.Y>=0&&cell.X<width&&cell.Y<height)ranks[cell.Y*width+cell.X]=Rank(tileNames[cell.AtlasX]);
-   int grassColumn=Array.IndexOf(tileNames,"grass");
-   var joined=new Dictionary<long,Sprite>();var leftovers=new Dictionary<int,Sprite>();var pages=new List<Texture2D>();Color32[] page=null;int slot=0;
+   var art=Load();var result=new Result{Root=new GameObject("New look: ground and objects")};result.Root.transform.SetParent(parent,false);
+   int width=snapshot.Width,height=snapshot.Height;var ranks=new int[width*height];var names=new string[width*height];for(int i=0;i<ranks.Length;i++){ranks[i]=-1;names[i]="";}
+   foreach(var cell in snapshot.TerrainCells)if(cell.X>=0&&cell.Y>=0&&cell.X<width&&cell.Y<height){names[cell.Y*width+cell.X]=tileNames[cell.AtlasX];ranks[cell.Y*width+cell.X]=Rank(tileNames[cell.AtlasX]);}
+   string NameAt(int x,int y)=>x<0||y<0||x>=width||y>=height?"":names[y*width+x];
+   var joined=new Dictionary<long,Sprite>();var pages=new List<Texture2D>();Color32[] page=null;int slot=0;
    void Flush(){if(page==null)return;pages[pages.Count-1].SetPixels32(page);pages[pages.Count-1].Apply(false,true);page=null;}
    foreach(var cell in snapshot.TerrainCells)
    {
     if(cell.X<0||cell.Y<0||cell.X>=width||cell.Y>=height)continue;
-    int rank=ranks[cell.Y*width+cell.X];if(rank<0)continue;
+    int rank=ranks[cell.Y*width+cell.X];string name=tileNames[cell.AtlasX];
     Vector2 at=FoundationCoordinates.TileCenter(cell.X,cell.Y);
+    if(rank<0)
+    {
+     // Objects that fill their whole tile.
+     Sprite whole=null,front=null;
+     if(name=="roof")
+     {
+      int column=NameAt(cell.X-1,cell.Y)!="roof"?0:NameAt(cell.X+1,cell.Y)!="roof"?2:1,row=NameAt(cell.X,cell.Y-1)!="roof"?0:NameAt(cell.X,cell.Y+1)!="roof"?2:1;
+      whole=art.Roof[row*3+column];
+     }
+     else if(IsWall(name))
+     {
+      int column=!IsWall(NameAt(cell.X-1,cell.Y))?0:!IsWall(NameAt(cell.X+1,cell.Y))?2:1,row=!IsWall(NameAt(cell.X,cell.Y+1))?2:NameAt(cell.X,cell.Y-1)=="roof"?0:1;
+      whole=art.Wall[row*3+column];front=name=="house_window"?art.Window[0]:name=="door"?art.Door[0]:null;
+     }
+     else if(name=="bridge")whole=art.Bridge[(cell.X+cell.Y)&1];
+     else if(name=="temple_wall")whole=art.StoneWall[(cell.X+cell.Y)&1];
+     if(whole==null)continue;
+     Node(result.Root.transform,whole,at,GroundOrder,material);result.Ground++;
+     if(front!=null){Node(result.Root.transform,front,at,DetailOrder,material);result.Details++;}
+     continue;
+    }
     // The eight neighbours that stand higher: two bits each, 0 for none, otherwise the neighbour's rank.
     int ring=0,bit=0;
     if(rank<2)for(int oy=-1;oy<=1;oy++)for(int ox=-1;ox<=1;ox++)
@@ -101,42 +134,19 @@ namespace BlueMapMigration.Completion
      result.Joined++;
     }
     Node(result.Root.transform,ground,at,GroundOrder,material);result.Ground++;
-    string name=tileNames[cell.AtlasX];
-    if(name=="grass_flowers"||name=="grass_tufts"){Node(result.Root.transform,(name=="grass_flowers"?art.Flowers:art.Tufts)[cell.AtlasY&7],at,DetailOrder,material);result.Details++;}
-    else if(OnGrass.Contains(name)&&grassColumn>=0)
-    {
-     int id=cell.AtlasX<<8|cell.AtlasY;
-     if(!leftovers.TryGetValue(id,out var object_)){object_=Leftover(original(cell.AtlasX,cell.AtlasY),original(grassColumn,cell.AtlasY));leftovers.Add(id,object_);}
-     Node(result.Root.transform,object_,at,DetailOrder,material);result.Details++;
-    }
+    IReadOnlyList<Sprite> flat=name=="grass_flowers"?art.Flowers:name=="grass_tufts"?art.Tufts:name=="bush"?art.Bush:name=="rock"?art.Rock:name=="crate"?art.Crate:name=="fence"?art.Fence:name=="well"?art.Well:null;
+    if(flat!=null){Node(result.Root.transform,flat[cell.AtlasY%flat.Count],at,DetailOrder,material);result.Details++;}
+    // A dead tree is taller than its tile, so it is sorted by its foot like a figure. A living tree is the crown that PlayerWorld already has.
+    else if(name=="dead_tree"){Node(result.Root.transform,art.DeadTree[cell.AtlasY&1],at,cell.Y*32+28,material);result.Standing++;}
    }
    Flush();result.Pages=pages.Count;
-   var owner=result.Root.AddComponent<Owned>();owner.Textures.AddRange(pages);foreach(var sprite in leftovers.Values){owner.Textures.Add(sprite.texture);owner.Sprites.Add(sprite);}owner.Sprites.AddRange(joined.Values);
+   var owner=result.Root.AddComponent<Owned>();owner.Textures.AddRange(pages);owner.Sprites.AddRange(joined.Values);
    return result;
   }
   static void Node(Transform parent,Sprite sprite,Vector2 at,int order,Material material)
   {
-   var node=new GameObject("New look ground");node.transform.SetParent(parent,false);node.transform.localPosition=at;
+   var node=new GameObject("New look tile");node.transform.SetParent(parent,false);node.transform.localPosition=at;
    var renderer=node.AddComponent<SpriteRenderer>();renderer.sprite=sprite;renderer.sharedMaterial=material;renderer.sortingOrder=order;
-  }
-  /// <summary>An original object tile with its old grass taken out, so the object stands on the new grass.</summary>
-  static Sprite Leftover(Sprite tile,Sprite grass)
-  {
-   Rect a=tile.textureRect,b=grass.textureRect;int w=(int)a.width,h=(int)a.height;
-   Color32[] source=Block(tile.texture,a),under=Block(grass.texture,b);var pixels=new Color32[w*h];
-   for(int i=0;i<pixels.Length;i++)
-   {
-    Color32 c=source[i],g=under[i];int key=Key(c.r,c.g,c.b);
-    pixels[i]=c.a==0||(c.r==g.r&&c.g==g.g&&c.b==g.b)||OldGrass.Contains(key)?new Color32(0,0,0,0):OldShade.Contains(key)?OldShadow:c;
-   }
-   var texture=new Texture2D(w,h,TextureFormat.RGBA32,false){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp,name="New look: object on grass"};
-   texture.SetPixels32(pixels);texture.Apply(false,true);
-   return Sprite.Create(texture,new Rect(0,0,w,h),new Vector2(.5f,.5f),tile.pixelsPerUnit,0,SpriteMeshType.FullRect);
-  }
-  static Color32[] Block(Texture2D texture,Rect area)
-  {
-   var colours=texture.GetPixels((int)area.x,(int)area.y,(int)area.width,(int)area.height);var block=new Color32[colours.Length];
-   for(int i=0;i<block.Length;i++)block[i]=colours[i];return block;
   }
   /// <summary>Draws one tile where a higher kind of ground grows into this one. Rows in the page run upward.</summary>
   static void Compose(Sheet art,int rank,int ring,int cellX,int cellY,Color32[] page,int left,int bottom)

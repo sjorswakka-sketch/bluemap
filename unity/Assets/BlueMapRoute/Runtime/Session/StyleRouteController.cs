@@ -20,6 +20,8 @@ namespace BlueMapMigration.Route
   public bool PixelPictureActive=>World!=null&&World.PixelViewHeight>0;public int PixelScale {get;private set;}
   /// <summary>Step 2 of the new pixel-art look: the new ground laid over the original tiles, or null while it is off.</summary>
   public PixelTerrain.Result PixelGround=>World==null?null:World.PixelGround;
+  /// <summary>Step 3: how many trees show the drawing of the new look right now.</summary>
+  public int PixelTrees=>World==null?0:World.PixelTrees;
   public bool OutlinesActive=>FigureOutline.Enabled;public int OutlinedFigures=>outlined.Count(row=>row.Value!=null);
   public int OutlineCopiesShown=>outlined.Values.Where(outline=>outline!=null).Sum(outline=>outline.Visible);
   WarmStoryEffect warmStory;readonly Dictionary<GameObject,FigureOutline> outlined=new Dictionary<GameObject,FigureOutline>();double outlineSearch;

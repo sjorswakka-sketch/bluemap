@@ -44,15 +44,26 @@ namespace BlueMapMigration.Player
         /// <summary>Set by the new look: the height of the view in original pixels, chosen so one drawn pixel covers a whole number of screen pixels. Zero keeps the original view.</summary>
         public float PixelViewHeight {get;set;}
         private GameObject pixelGround;
+        // The crowns of ordinary trees with their original drawing and variant, so the new look can show its own tree and give the original back.
+        private readonly List<Tuple<SpriteRenderer,Sprite,int>> treeCrowns = new List<Tuple<SpriteRenderer,Sprite,int>>();
+        /// <summary>How many trees show the drawing of the new look right now.</summary>
+        public int PixelTrees {get;private set;}
         /// <summary>The ground of the new look for this map, or null while the original ground is shown.</summary>
         public BlueMapMigration.Completion.PixelTerrain.Result PixelGround {get;private set;}
         /// <summary>Lays the new ground over the original tiles when the new look is on, and takes it away again when it is off.</summary>
         public void SyncPixelGround()
         {
             bool wanted=PixelViewHeight>0&&terrainRoot!=null&&Snapshot!=null;
-            if(!wanted){if(pixelGround!=null){pixelGround.SetActive(false);Destroy(pixelGround);}pixelGround=null;PixelGround=null;return;}
+            if(!wanted)
+            {
+                if(pixelGround!=null){pixelGround.SetActive(false);Destroy(pixelGround);foreach(var tree in treeCrowns)if(tree.Item1!=null)catalog.Apply(tree.Item1,tree.Item2);}
+                pixelGround=null;PixelGround=null;PixelTrees=0;return;
+            }
             if(pixelGround!=null)return;
-            PixelGround=BlueMapMigration.Completion.PixelTerrain.Build(terrainRoot.transform,Snapshot,tileNames,(x,y)=>terrain[x+":"+y].sprite,catalog.straightMaterial);pixelGround=PixelGround.Root;
+            PixelGround=BlueMapMigration.Completion.PixelTerrain.Build(terrainRoot.transform,Snapshot,tileNames,catalog.straightMaterial);pixelGround=PixelGround.Root;
+            // The original stump is under the new grass; the crown becomes the whole new tree and keeps its place, order and fading.
+            foreach(var tree in treeCrowns){tree.Item1.sprite=BlueMapMigration.Completion.PixelTerrain.Tree(tree.Item3);tree.Item1.sharedMaterial=catalog.straightMaterial;}
+            PixelTrees=treeCrowns.Count;
         }
         private Vector2 CameraView=>PixelViewHeight>0?new Vector2(PixelViewHeight*Screen.width/Mathf.Max(1,Screen.height),PixelViewHeight):PlayerCameraMath.View;
         public WorldAccessModel WorldAccess { get; private set; }
@@ -147,7 +158,7 @@ namespace BlueMapMigration.Player
             RoutePresentation?.Dispose(); RoutePresentation=null;
             if(!preserveMotion){Motor.StopForTransition();rollPending=false;Aim.DeviceChanged();}
             if (terrainRoot != null) { terrainRoot.SetActive(false); Destroy(terrainRoot); }
-            pixelGround=null;PixelGround=null;
+            pixelGround=null;PixelGround=null;PixelTrees=0;treeCrowns.Clear();
             terrainRoot = new GameObject("Retained terrain and passive collision geometry"); terrainRoot.transform.SetParent(transform,false);
             crowns.Clear(); waters.Clear();routeColliderOwners.Clear();residentFootOffsets.Clear();residentMoveVelocities.Clear();dynamicResidentFeet.Clear(); SourceTileColliders=0; SourceObjectColliders=0;
             foreach (var cell in Snapshot.TerrainCells)
@@ -161,6 +172,7 @@ namespace BlueMapMigration.Player
                     Vector2 at=new Vector2(cell.X*32+16,cell.Y*32+28);
                     var crown=SpriteNode(catalog.GetSprite("canopy:"+name+":"+cell.AtlasY),FoundationCoordinates.ToUnity(at),(int)at.y,terrainRoot.transform);
                     crowns.Add(Tuple.Create(crown,at));
+                    if(name=="tree")treeCrowns.Add(Tuple.Create(crown,crown.sprite,cell.AtlasY));
                 }
                 int waterRow = name=="water" ? 0 : name=="ce_sea" ? 1 : name=="bog_water" ? 2 : name=="ce_shore" ? 3 : -1;
                 if (waterRow>=0) waters.Add(Tuple.Create(node,cell.X,cell.Y,waterRow));
