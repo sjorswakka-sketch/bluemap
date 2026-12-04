@@ -31,7 +31,7 @@ PREVIEW_VERSIONS = {3: PREVIEW_VERSION, 6: "0.2.0-phase6", 7: "0.3.0-phase7",
                     21: "0.17.0-phase21", 22: "0.18.0-phase22",
                     23: "0.19.0-phase23", 24: "0.20.0-phase24", 25: "0.21.0-phase25",
                     26: "0.22.0-phase26", 27: "0.23.0-phase27", 28: "0.24.0-phase28",
-                    29: "0.25.0-phase29", 30: "0.26.0-phase30", 31: "0.27.0-phase31", 32: "0.28.0-phase32"}
+                    29: "0.25.0-phase29", 30: "0.26.0-phase30", 31: "0.27.0-phase31", 32: "0.28.0-phase32", 33: "0.29.0-phase33"}
 RESIDENTS_THIRD_PARTY_NOTICE = '''Godot Engine (4.4.1) AStarGrid2D and SortArray behavior adaptation.
 https://github.com/godotengine/godot/tree/4.4.1-stable/core/math/a_star_grid_2d.cpp
 https://github.com/godotengine/godot/tree/4.4.1-stable/core/templates/sort_array.h
@@ -524,6 +524,8 @@ PIXEL_DETAIL_CHECKS = {"completion_native_pixel_picture_whole_multiples_and_shee
 TERRAIN_DETAIL_CHECKS = {"completion_native_pixel_terrain_joins_grass_path_and_water"}
 # Added with version 0.28.
 OBJECT_DETAIL_CHECKS = {"completion_native_pixel_objects_trees_houses_and_bridge"}
+# Added with version 0.29.
+LOOSE_DETAIL_CHECKS = {"completion_native_pixel_loose_landmarks_lanterns_and_signs"}
 REQUIRED_FILES = {
     "BlueMapUnityProbe.exe", "UnityPlayer.dll", "UnityCrashHandler64.exe",
     "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll",
@@ -1156,6 +1158,8 @@ def validate_completion(result: dict, identity: dict) -> None:
         require(TERRAIN_DETAIL_CHECKS <= names, "Required pixel terrain check is missing")
     if identity["phase"] >= 32:
         require(OBJECT_DETAIL_CHECKS <= names, "Required pixel objects check is missing")
+    if identity["phase"] >= 33:
+        require(LOOSE_DETAIL_CHECKS <= names, "Required pixel loose drawings check is missing")
     maps, average, slowest = result["frameMaps"], result["frameAverageMs"], result["frameSlowestMs"]
     require(isinstance(maps, list) and len(maps) == 5 and len(set(maps)) == 5 and all(isinstance(name, str) for name in maps),
             "Frame times must cover five different maps")
@@ -1232,6 +1236,7 @@ def _instructions(identity: dict) -> bytes:
         21: "Migratiefase 21: het uur van de dag, donkere grotten, weer, lamplicht en achtergrondgeluid, de wereldkaart (N), snelreizen tussen altaren, prestaties (T), het beestenboek (B) en taal en geluid in het pauzemenu; nog niet de volledige overgezette game.\n",
         22: "Migratiefase 22: het einde met epiloog en aftiteling, Nieuw spel+, een veilige kopie terug naar de Godot-game, gemeten beeldtijden en een lange speelsessie door alle 37 gebieden. Unity is nog niet de hoofdversie; dat is de laatste fase.\n",
         23: "Fase 23: Unity is de hoofdversie. De game begint met een titelscherm (Doorgaan, Nieuw spel, Nieuw spel+, geluid, bediening, opslag en import) en de openingspagina's, en toont je levens als hartjes. Nog niet alles uit de Godot-game is overgezet; zie de pagina van fase 23 op GitHub.\n",
+        33: "Versie 0.29: de nieuwe look in het dorp. Met de Nieuwe look aan zijn nu ook de smederij, de winkel, de tempelpoort, het gilde en de herberg opnieuw getekend, net als de lantaarns, de borden, de fontein en de bewaarsteen. Figuren en de overige losse voorwerpen zijn nog de oude tekeningen; die volgen. De schakelaar staat uit.",
         32: "Versie 0.28: de nieuwe look krijgt zijn voorwerpen. Met de Nieuwe look aan zijn nu ook bomen, struiken, stenen, het hek, de put, kisten, de brug, de huizen en de tempelmuur opnieuw getekend op 64 pixels per tegel. Lantaarns, borden, de winkel en de figuren zijn nog de oude tekeningen; die volgen. De schakelaar staat uit.",
         31: "Versie 0.27: de nieuwe look krijgt zijn grond. Zet je bij Instellingen de Nieuwe look aan, dan zijn gras, pad en water opnieuw getekend op 64 pixels per tegel, met rafelige overgangen in plaats van rechte naden. Huizen, voorwerpen en figuren zijn nog de oude tekeningen; die volgen. De schakelaar staat uit.",
         30: "Versie 0.26: de basis voor de nieuwe pixel-art look. Bij Instellingen staat een schakelaar Nieuwe look (in opbouw); die staat uit. Zet je hem aan, dan is elke getekende pixel precies een heel aantal schermpixels groot, ook op volledig scherm. De nieuwe tekeningen zelf komen in de volgende versies. Nog niet alles uit de Godot-game is overgezet; zie de pagina van fase 23 op GitHub.\n",

@@ -30,6 +30,28 @@ namespace BlueMapMigration.Route
         private readonly List<Sprite> owned=new List<Sprite>();
         private readonly List<MovingArt> moving=new List<MovingArt>();
         private readonly List<HomeStorageArt> homeStorage=new List<HomeStorageArt>();
+        // The loose drawings captured from the original, so the new look can show its own picture of one and give the original back.
+        private sealed class CapturedArt{public SpriteRenderer Renderer;public string File;public Sprite Sprite;public Material Material;}
+        private readonly List<CapturedArt> capturedArt=new List<CapturedArt>();
+        /// <summary>How many loose drawings show the picture of the new look right now.</summary>
+        public int PixelLoose {get;private set;}
+        /// <summary>Shows the pictures of the new look for the loose drawings that have one, or gives the originals back. A new picture is exactly twice the size of its original, so it takes the same place.</summary>
+        public void SetPixelLook(bool on)
+        {
+            PixelLoose=0;
+            foreach(var art in capturedArt)
+            {
+                if(art.Renderer==null)continue;
+                bool shown=art.Renderer.sprite!=null&&art.Renderer.sprite.name.StartsWith("loose:",StringComparison.Ordinal);
+                if(on&&BlueMapMigration.Completion.PixelArtLibrary.Shared.TryFrames("loose:"+art.File.Substring(0,art.File.Length-4),out var frames))
+                {
+                    if(frames[0].rect.width!=art.Sprite.rect.width*2||frames[0].rect.height!=art.Sprite.rect.height*2)throw new FormatException("New picture is not twice its original: "+art.File);
+                    if(!shown&&art.Renderer.sprite!=art.Sprite)continue;
+                    art.Renderer.sprite=frames[0];art.Renderer.sharedMaterial=catalog.straightMaterial;PixelLoose++;
+                }
+                else if(shown){art.Renderer.sprite=art.Sprite;art.Renderer.sharedMaterial=art.Material;}
+            }
+        }
         private Sprite openHomeStorageSprite;
         private readonly Dictionary<string,FoundationValue> sourceNodes;
         private readonly FoundationValue art,sourceItems,sourceNpcs;
@@ -102,6 +124,7 @@ namespace BlueMapMigration.Route
                 sourceVisualOffsets[address]=offset;
                 int order=entry.Require("ground").AsBool()?-15000+checked((int)node.Require("address").Items[1].AsInt64()):Mathf.RoundToInt(at.y);
                 var renderer=Node(address,sprite,at+offset,order,catalog.premultipliedMaterial);
+                capturedArt.Add(new CapturedArt{Renderer=renderer,File=name,Sprite=sprite,Material=renderer.sharedMaterial});
                 if(node.Require("script").AsString().EndsWith("/stock_chest.gd",StringComparison.Ordinal))
                     homeStorage.Add(new HomeStorageArt{Renderer=renderer,ClosedSprite=renderer.sprite,ClosedMaterial=renderer.sharedMaterial,ClosedPosition=renderer.transform.localPosition,ClosedScale=renderer.transform.localScale,ClosedOrder=renderer.sortingOrder,SourcePosition=at});
                 CapturedNodes++;

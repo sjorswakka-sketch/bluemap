@@ -57,6 +57,7 @@ namespace BlueMapMigration.Player
             if(!wanted)
             {
                 if(pixelGround!=null){pixelGround.SetActive(false);Destroy(pixelGround);foreach(var tree in treeCrowns)if(tree.Item1!=null)catalog.Apply(tree.Item1,tree.Item2);}
+                RoutePresentation?.SetPixelLook(false);
                 pixelGround=null;PixelGround=null;PixelTrees=0;return;
             }
             if(pixelGround!=null)return;
@@ -64,6 +65,7 @@ namespace BlueMapMigration.Player
             // The original stump is under the new grass; the crown becomes the whole new tree and keeps its place, order and fading.
             foreach(var tree in treeCrowns){tree.Item1.sprite=BlueMapMigration.Completion.PixelTerrain.Tree(tree.Item3);tree.Item1.sharedMaterial=catalog.straightMaterial;}
             PixelTrees=treeCrowns.Count;
+            RoutePresentation?.SetPixelLook(true);
         }
         private Vector2 CameraView=>PixelViewHeight>0?new Vector2(PixelViewHeight*Screen.width/Mathf.Max(1,Screen.height),PixelViewHeight):PlayerCameraMath.View;
         public WorldAccessModel WorldAccess { get; private set; }
@@ -182,6 +184,7 @@ namespace BlueMapMigration.Player
             if(RouteMode)
             {
                 RoutePresentation=new RouteSourcePresentation(catalog,Snapshot,Session.State,terrainRoot.transform,WorldAccess);
+                RoutePresentation.SetPixelLook(pixelGround!=null);
                 if(routeAppearance==null)routeAppearance=new RouteAvatarAppearance(catalog,visual.transform);
                 if(routeSort==null)routeSort=visual.AddComponent<UnityEngine.Rendering.SortingGroup>();
             }

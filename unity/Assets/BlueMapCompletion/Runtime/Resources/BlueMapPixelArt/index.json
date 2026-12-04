@@ -231,6 +231,61 @@
    "frames": 2,
    "pivotX": 0.5,
    "pivotY": 0.5
+  },
+  {
+   "id": "loose:node-91f7a94f74c915ab9e84",
+   "file": "loose-landmarks",
+   "x": 0,
+   "y": 0,
+   "width": 2120,
+   "height": 1340,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-109bd80d0c023b340e49",
+   "file": "loose-lantern",
+   "x": 0,
+   "y": 0,
+   "width": 56,
+   "height": 136,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-b4e26e170dcc071e266c",
+   "file": "loose-sign",
+   "x": 0,
+   "y": 0,
+   "width": 72,
+   "height": 70,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-b2d3c7fc5e57ad48952b",
+   "file": "loose-fountain",
+   "x": 0,
+   "y": 0,
+   "width": 136,
+   "height": 136,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-5750ee2137506ef3cb2d",
+   "file": "loose-savestone",
+   "x": 0,
+   "y": 0,
+   "width": 72,
+   "height": 80,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
   }
  ]
 }

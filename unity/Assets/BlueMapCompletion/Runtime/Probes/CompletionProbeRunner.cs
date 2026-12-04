@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.28.0-phase32");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.29.0-phase33");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -436,11 +436,16 @@ namespace BlueMapMigration.Completion
             int newTrees = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Count(node => node.sprite != null && node.sprite.name.StartsWith("objects:tree:", StringComparison.Ordinal));
             int roofTiles = groundNodes.Count(node => node.sprite.name.StartsWith("objects:roof:", StringComparison.Ordinal)), wallTiles = groundNodes.Count(node => node.sprite.name.StartsWith("objects:wall:", StringComparison.Ordinal));
             int fronts = groundNodes.Count(node => node.sprite.name == "objects:window:0" || node.sprite.name == "objects:door:0"), bridgeTiles = groundNodes.Count(node => node.sprite.name.StartsWith("objects:bridge:", StringComparison.Ordinal));
+            // The loose drawings of the village: the landmark layer over the houses, the lanterns, signs, fountain and save stones.
+            var looseNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.sprite != null && node.sprite.name.StartsWith("loose:", StringComparison.Ordinal)).ToArray();
+            bool looseOn = route.PixelLoose >= 15 && looseNodes.Length == route.PixelLoose && looseNodes.Any(node => node.sprite.rect.width == 2120 && node.sprite.rect.height == 1340)
+                && looseNodes.All(node => node.sprite.pixelsPerUnit == 64 && node.sprite.texture.filterMode == FilterMode.Point);
+            int looseShown = route.PixelLoose;
             bool objectsOn = newTrees > 20 && newTrees == route.PixelTrees && roofTiles > 8 && wallTiles > 8 && fronts > 2 && fronts < wallTiles && bridgeTiles > 0;
             int groundCount = ground == null ? 0 : ground.Ground, groundJoined = ground == null ? 0 : ground.Joined, groundDetails = ground == null ? 0 : ground.Details, groundPages = ground == null ? 0 : ground.Pages;
             Capture("pixel");
             var pixelArt = PixelArtLibrary.Shared; IReadOnlyList<Sprite> heroIdle = null, heroWalk = null;
-            bool sheets = pixelArt.Crisp && pixelArt.Sheets == 21 && pixelArt.Sprites == 76 && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
+            bool sheets = pixelArt.Crisp && pixelArt.Sheets == 26 && pixelArt.Sprites == 81 && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
                 && heroIdle.Concat(heroWalk).All(frame => frame.rect.width == 64 && frame.rect.height == 96 && frame.pixelsPerUnit == 64 && frame.texture.filterMode == FilterMode.Point) && !pixelArt.TryFrames("missing", out _);
             GameSettings.Toggle("pixel_art"); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             bool pixelOff = !route.PixelPictureActive && route.PixelScale == 0 && route.Camera.orthographicSize == 5.0625f;
@@ -455,6 +460,9 @@ namespace BlueMapMigration.Completion
             bool objectsOff = route.PixelTrees == 0 && !UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Any(node => node.sprite != null && node.sprite.name.StartsWith("objects:", StringComparison.Ordinal));
             if (!(objectsOn && objectsOff)) Detail("objects", ("on", objectsOn), ("trees", newTrees), ("shown", route.PixelTrees), ("roof", roofTiles), ("wall", wallTiles), ("fronts", fronts), ("bridge", bridgeTiles), ("off", objectsOff));
             check("completion_native_pixel_objects_trees_houses_and_bridge", objectsOn && objectsOff);
+            bool looseOff = route.PixelLoose == 0 && !UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Any(node => node.sprite != null && node.sprite.name.StartsWith("loose:", StringComparison.Ordinal));
+            if (!(looseOn && looseOff)) Detail("loose", ("on", looseOn), ("shown", looseShown), ("nodes", looseNodes.Length), ("off", looseOff));
+            check("completion_native_pixel_loose_landmarks_lanterns_and_signs", looseOn && looseOff);
         }
     }
 }

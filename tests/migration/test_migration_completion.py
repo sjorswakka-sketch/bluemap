@@ -28,7 +28,7 @@ class CompletionContractTests(unittest.TestCase):
 
     def test_package_contract_names_the_native_checks(self) -> None:
         self.assertEqual(package.PREVIEW_VERSIONS[22], '0.18.0-phase22')
-        self.assertEqual(set(self.contract['coverage']['nativeChecks']), package.COMPLETION_DETAIL_CHECKS | package.FINISH_DETAIL_CHECKS | package.EXPANSION_DETAIL_CHECKS | package.FEEL_DETAIL_CHECKS | package.LIVING_DETAIL_CHECKS | package.SETTINGS_DETAIL_CHECKS | package.STORY_LAYER_DETAIL_CHECKS | package.STYLE_DETAIL_CHECKS | package.PIXEL_DETAIL_CHECKS | package.TERRAIN_DETAIL_CHECKS | package.OBJECT_DETAIL_CHECKS)
+        self.assertEqual(set(self.contract['coverage']['nativeChecks']), package.COMPLETION_DETAIL_CHECKS | package.FINISH_DETAIL_CHECKS | package.EXPANSION_DETAIL_CHECKS | package.FEEL_DETAIL_CHECKS | package.LIVING_DETAIL_CHECKS | package.SETTINGS_DETAIL_CHECKS | package.STORY_LAYER_DETAIL_CHECKS | package.STYLE_DETAIL_CHECKS | package.PIXEL_DETAIL_CHECKS | package.TERRAIN_DETAIL_CHECKS | package.OBJECT_DETAIL_CHECKS | package.LOOSE_DETAIL_CHECKS)
         self.assertEqual(len(package.COMPLETION_DETAIL_CHECKS), 62)
         self.assertEqual(package.PREVIEW_VERSIONS[23], '0.19.0-phase23')
         self.assertEqual(package.PREVIEW_VERSIONS[24], '0.20.0-phase24')
@@ -40,6 +40,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[30], '0.26.0-phase30')
         self.assertEqual(package.PREVIEW_VERSIONS[31], '0.27.0-phase31')
         self.assertEqual(package.PREVIEW_VERSIONS[32], '0.28.0-phase32')
+        self.assertEqual(package.PREVIEW_VERSIONS[33], '0.29.0-phase33')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -54,7 +55,14 @@ class CompletionContractTests(unittest.TestCase):
         self.assertIn('new Plan(Mathf.Max(1,screenHeight/BaseHeight),screenWidth,screenHeight)', picture)
         index = json.loads((ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Resources/BlueMapPixelArt/index.json').read_text(encoding='utf-8'))
         # Step 3 added the objects of the map; the ground sheets of step 2 come first and are unchanged.
-        self.assertEqual([(s['id'], s['frames'], s['width'], s['height']) for s in index['sheets'][8:]], [
+        # A new picture of a loose drawing is exactly twice the size of the original capture it replaces.
+        captures = {n['file'][:-4]: n for n in json.loads((ROOT / 'unity/Assets/BlueMapRoute/Runtime/Presentation/Resources/BlueMapRouteArt/index.json').read_text(encoding='utf-8'))['nodes']}
+        loose = index['sheets'][21:]
+        self.assertEqual(len(loose), 5)
+        for sheet in loose:
+            original = captures[sheet['id'].split(':', 1)[1]]
+            self.assertEqual((sheet['width'], sheet['height'], sheet['frames'], sheet['pivotX'], sheet['pivotY']), (original['width'] * 2, original['height'] * 2, 1, 0.0, 1.0))
+        self.assertEqual([(s['id'], s['frames'], s['width'], s['height']) for s in index['sheets'][8:21]], [
             ('objects:tree', 4, 96, 128), ('objects:dead_tree', 2, 64, 96), ('objects:bush', 4, 64, 64), ('objects:rock', 4, 64, 64), ('objects:fence', 1, 64, 64), ('objects:well', 1, 64, 64),
             ('objects:crate', 2, 64, 64), ('objects:bridge', 2, 64, 64), ('objects:roof', 9, 64, 64), ('objects:wall', 9, 64, 64), ('objects:window', 1, 64, 64), ('objects:door', 1, 64, 64),
             ('objects:stonewall', 2, 64, 64)])
