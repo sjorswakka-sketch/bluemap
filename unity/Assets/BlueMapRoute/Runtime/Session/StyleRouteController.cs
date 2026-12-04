@@ -18,6 +18,8 @@ namespace BlueMapMigration.Route
   public bool WarmStoryActive=>warmStory!=null&&warmStory.Active;public bool WarmStoryReady=>warmStory!=null&&warmStory.Ready;public int WarmStoryApplied=>warmStory==null?0:warmStory.Applied;
   /// <summary>Step 1 of the new pixel-art look: one drawn pixel covers a whole number of screen pixels.</summary>
   public bool PixelPictureActive=>World!=null&&World.PixelViewHeight>0;public int PixelScale {get;private set;}
+  /// <summary>Step 2 of the new pixel-art look: the new ground laid over the original tiles, or null while it is off.</summary>
+  public PixelTerrain.Result PixelGround=>World==null?null:World.PixelGround;
   public bool OutlinesActive=>FigureOutline.Enabled;public int OutlinedFigures=>outlined.Count(row=>row.Value!=null);
   public int OutlineCopiesShown=>outlined.Values.Where(outline=>outline!=null).Sum(outline=>outline.Visible);
   WarmStoryEffect warmStory;readonly Dictionary<GameObject,FigureOutline> outlined=new Dictionary<GameObject,FigureOutline>();double outlineSearch;
@@ -28,13 +30,14 @@ namespace BlueMapMigration.Route
    {
     if(StyleEnabled&&GameSettings.PixelArt){var plan=PixelPicture.For(Screen.width,Screen.height);PixelScale=plan.Scale;World.PixelViewHeight=plan.SourceViewHeight;}
     else{PixelScale=0;World.PixelViewHeight=0;}
+    World.SyncPixelGround();
    }
    bool warm=StyleEnabled&&GameSettings.Get("warm_style");FigureOutline.Enabled=StyleEnabled&&GameSettings.Get("outlines");
    // The camera is left completely alone until the look is wanted, so plain pictures stay exactly as they were.
    if(warmStory==null){if(!warm)return;warmStory=Camera.GetComponent<WarmStoryEffect>();if(warmStory==null)warmStory=Camera.gameObject.AddComponent<WarmStoryEffect>();}
    warmStory.Active=warm;warmStory.enabled=warm;
   }
-  void ClearStyle(){PixelScale=0;if(World!=null)World.PixelViewHeight=0;if(warmStory!=null){warmStory.Active=false;warmStory.enabled=false;}FigureOutline.Enabled=false;outlined.Clear();outlineSearch=0;}
+  void ClearStyle(){PixelScale=0;if(World!=null){World.PixelViewHeight=0;World.SyncPixelGround();}if(warmStory!=null){warmStory.Active=false;warmStory.enabled=false;}FigureOutline.Enabled=false;outlined.Clear();outlineSearch=0;}
   void Outline(GameObject figure,bool ownOnly)
   {
    if(figure==null||outlined.ContainsKey(figure))return;var outline=figure.GetComponent<FigureOutline>();if(outline==null)outline=figure.AddComponent<FigureOutline>();outline.OwnOnly=ownOnly;outlined.Add(figure,outline);

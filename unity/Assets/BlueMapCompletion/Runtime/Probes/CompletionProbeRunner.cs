@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.26.0-phase30");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.27.0-phase31");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -428,15 +428,25 @@ namespace BlueMapMigration.Completion
             GameSettings.Toggle("pixel_art"); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             Vector3 eye = route.Camera.transform.position;
             bool pixelOn = route.PixelPictureActive && route.PixelScale == 1 && route.Camera.orthographicSize == 5.0625f && Mathf.Abs(eye.x * 64 - Mathf.Round(eye.x * 64)) < .001f && Mathf.Abs(eye.y * 64 - Mathf.Round(eye.y * 64)) < .001f;
+            // Step 2: with the new look on, grass, path and water are drawn anew over the original tiles.
+            var ground = route.PixelGround; var groundNodes = ground == null || ground.Root == null ? new SpriteRenderer[0] : ground.Root.GetComponentsInChildren<SpriteRenderer>();
+            bool groundOn = ground != null && ground.Ground > 100 && ground.Joined > 10 && ground.Details > 0 && ground.Pages >= 1 && groundNodes.Length == ground.Ground + ground.Details
+                && groundNodes.All(node => node.sprite != null && node.sprite.texture.filterMode == FilterMode.Point && (node.sortingOrder == PixelTerrain.GroundOrder || node.sortingOrder == PixelTerrain.DetailOrder));
+            int groundCount = ground == null ? 0 : ground.Ground, groundJoined = ground == null ? 0 : ground.Joined, groundDetails = ground == null ? 0 : ground.Details, groundPages = ground == null ? 0 : ground.Pages;
             Capture("pixel");
             var pixelArt = PixelArtLibrary.Shared; IReadOnlyList<Sprite> heroIdle = null, heroWalk = null;
-            bool sheets = pixelArt.Crisp && pixelArt.Sheets == 2 && pixelArt.Sprites == 14 && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
+            bool sheets = pixelArt.Crisp && pixelArt.Sheets == 8 && pixelArt.Sprites == 34 && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
                 && heroIdle.Concat(heroWalk).All(frame => frame.rect.width == 64 && frame.rect.height == 96 && frame.pixelsPerUnit == 64 && frame.texture.filterMode == FilterMode.Point) && !pixelArt.TryFrames("missing", out _);
             GameSettings.Toggle("pixel_art"); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             bool pixelOff = !route.PixelPictureActive && route.PixelScale == 0 && route.Camera.orthographicSize == 5.0625f;
+            bool groundOff = route.PixelGround == null && !UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Any(node => node.sortingOrder == PixelTerrain.GroundOrder || node.sortingOrder == PixelTerrain.DetailOrder);
+            IReadOnlyList<Sprite> grassSheet = null, flowerSheet = null;
+            bool groundSheets = pixelArt.TryFrames("terrain:grass", out grassSheet) && grassSheet.Count == 1 && grassSheet[0].rect.width == 256 && pixelArt.TryFrames("terrain:flowers", out flowerSheet) && flowerSheet.Count == 8 && flowerSheet[0].rect.width == 64;
             route.StyleEnabled = false; route.Tick(.1); yield return new WaitForEndOfFrame();
             if (!(wholeMultiples && pixelOffByDefault && needsSwitch && pixelOn && sheets && pixelOff)) Detail("pixel", ("multiples", wholeMultiples), ("default", pixelOffByDefault), ("needsSwitch", needsSwitch), ("on", pixelOn), ("scale", route.PixelScale), ("size", route.Camera.orthographicSize), ("eye", eye.x + "/" + eye.y), ("sheets", sheets), ("count", pixelArt.Sheets + "/" + pixelArt.Sprites), ("crisp", pixelArt.Crisp), ("off", pixelOff));
             check("completion_native_pixel_picture_whole_multiples_and_sheets", wholeMultiples && pixelOffByDefault && needsSwitch && pixelOn && sheets && pixelOff && captures == 10);
+            if (!(groundOn && groundOff && groundSheets)) Detail("ground", ("on", groundOn), ("ground", groundCount), ("joined", groundJoined), ("details", groundDetails), ("pages", groundPages), ("nodes", groundNodes.Length), ("off", groundOff), ("sheets", groundSheets));
+            check("completion_native_pixel_terrain_joins_grass_path_and_water", groundOn && groundOff && groundSheets);
         }
     }
 }

@@ -28,7 +28,7 @@ class CompletionContractTests(unittest.TestCase):
 
     def test_package_contract_names_the_native_checks(self) -> None:
         self.assertEqual(package.PREVIEW_VERSIONS[22], '0.18.0-phase22')
-        self.assertEqual(set(self.contract['coverage']['nativeChecks']), package.COMPLETION_DETAIL_CHECKS | package.FINISH_DETAIL_CHECKS | package.EXPANSION_DETAIL_CHECKS | package.FEEL_DETAIL_CHECKS | package.LIVING_DETAIL_CHECKS | package.SETTINGS_DETAIL_CHECKS | package.STORY_LAYER_DETAIL_CHECKS | package.STYLE_DETAIL_CHECKS | package.PIXEL_DETAIL_CHECKS)
+        self.assertEqual(set(self.contract['coverage']['nativeChecks']), package.COMPLETION_DETAIL_CHECKS | package.FINISH_DETAIL_CHECKS | package.EXPANSION_DETAIL_CHECKS | package.FEEL_DETAIL_CHECKS | package.LIVING_DETAIL_CHECKS | package.SETTINGS_DETAIL_CHECKS | package.STORY_LAYER_DETAIL_CHECKS | package.STYLE_DETAIL_CHECKS | package.PIXEL_DETAIL_CHECKS | package.TERRAIN_DETAIL_CHECKS)
         self.assertEqual(len(package.COMPLETION_DETAIL_CHECKS), 62)
         self.assertEqual(package.PREVIEW_VERSIONS[23], '0.19.0-phase23')
         self.assertEqual(package.PREVIEW_VERSIONS[24], '0.20.0-phase24')
@@ -38,6 +38,13 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[28], '0.24.0-phase28')
         self.assertEqual(package.PREVIEW_VERSIONS[29], '0.25.0-phase29')
         self.assertEqual(package.PREVIEW_VERSIONS[30], '0.26.0-phase30')
+        self.assertEqual(package.PREVIEW_VERSIONS[31], '0.27.0-phase31')
+        ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
+        # The new ground lies just above the original tiles, which stay in place with their collision.
+        self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
+        world = (ROOT / 'unity/Assets/BlueMapPlayer/Runtime/World/PlayerWorld.cs').read_text(encoding='utf-8')
+        self.assertIn('bool wanted=PixelViewHeight>0&&terrainRoot!=null&&Snapshot!=null;', world)
+        self.assertIn('var node = SpriteNode(sprite.sprite,FoundationCoordinates.TileCenter(cell.X,cell.Y),-20000,terrainRoot.transform);', world)
         settings = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Settings/GameSettings.cs').read_text(encoding='utf-8')
         # The new look is built in steps: it stays off until the player switches it on.
         self.assertIn('static bool Default(string key)=>key!="pixel_art"&&', settings)
@@ -45,7 +52,8 @@ class CompletionContractTests(unittest.TestCase):
         self.assertIn('public const int ArtPixelsPerTile=64,BaseHeight=540;', picture)
         self.assertIn('new Plan(Mathf.Max(1,screenHeight/BaseHeight),screenWidth,screenHeight)', picture)
         index = json.loads((ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Resources/BlueMapPixelArt/index.json').read_text(encoding='utf-8'))
-        self.assertEqual([(s['id'], s['frames'], s['width'], s['height']) for s in index['sheets']], [('hero:down:idle', 6, 64, 96), ('hero:down:walk', 8, 64, 96)])
+        self.assertEqual([(s['id'], s['frames'], s['width'], s['height']) for s in index['sheets']], [('hero:down:idle', 6, 64, 96), ('hero:down:walk', 8, 64, 96), ('terrain:grass', 1, 256, 256), ('terrain:path', 1, 256, 256), ('terrain:water', 1, 256, 256), ('terrain:edge', 1, 256, 256),
+                                                                                                        ('terrain:flowers', 8, 64, 64), ('terrain:tufts', 8, 64, 64)])
         style = (ROOT / 'unity/Assets/BlueMapRoute/Runtime/Session/StyleRouteController.cs').read_text(encoding='utf-8')
         # Earlier proofs compare plain pictures: the look is off in automated runs unless a proof asks for it.
         self.assertIn('public bool StyleEnabled{get=>styleEnabled??!Automated;', style)

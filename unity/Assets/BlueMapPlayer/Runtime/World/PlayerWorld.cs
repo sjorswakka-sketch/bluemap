@@ -43,6 +43,17 @@ namespace BlueMapMigration.Player
         public GameObject FigureVisual=>visual;
         /// <summary>Set by the new look: the height of the view in original pixels, chosen so one drawn pixel covers a whole number of screen pixels. Zero keeps the original view.</summary>
         public float PixelViewHeight {get;set;}
+        private GameObject pixelGround;
+        /// <summary>The ground of the new look for this map, or null while the original ground is shown.</summary>
+        public BlueMapMigration.Completion.PixelTerrain.Result PixelGround {get;private set;}
+        /// <summary>Lays the new ground over the original tiles when the new look is on, and takes it away again when it is off.</summary>
+        public void SyncPixelGround()
+        {
+            bool wanted=PixelViewHeight>0&&terrainRoot!=null&&Snapshot!=null;
+            if(!wanted){if(pixelGround!=null){pixelGround.SetActive(false);Destroy(pixelGround);}pixelGround=null;PixelGround=null;return;}
+            if(pixelGround!=null)return;
+            PixelGround=BlueMapMigration.Completion.PixelTerrain.Build(terrainRoot.transform,Snapshot,tileNames,(x,y)=>terrain[x+":"+y].sprite,catalog.straightMaterial);pixelGround=PixelGround.Root;
+        }
         private Vector2 CameraView=>PixelViewHeight>0?new Vector2(PixelViewHeight*Screen.width/Mathf.Max(1,Screen.height),PixelViewHeight):PlayerCameraMath.View;
         public WorldAccessModel WorldAccess { get; private set; }
         public void SetWorldAccess(WorldAccessModel access)
@@ -136,6 +147,7 @@ namespace BlueMapMigration.Player
             RoutePresentation?.Dispose(); RoutePresentation=null;
             if(!preserveMotion){Motor.StopForTransition();rollPending=false;Aim.DeviceChanged();}
             if (terrainRoot != null) { terrainRoot.SetActive(false); Destroy(terrainRoot); }
+            pixelGround=null;PixelGround=null;
             terrainRoot = new GameObject("Retained terrain and passive collision geometry"); terrainRoot.transform.SetParent(transform,false);
             crowns.Clear(); waters.Clear();routeColliderOwners.Clear();residentFootOffsets.Clear();residentMoveVelocities.Clear();dynamicResidentFeet.Clear(); SourceTileColliders=0; SourceObjectColliders=0;
             foreach (var cell in Snapshot.TerrainCells)
@@ -153,6 +165,7 @@ namespace BlueMapMigration.Player
                 int waterRow = name=="water" ? 0 : name=="ce_sea" ? 1 : name=="bog_water" ? 2 : name=="ce_shore" ? 3 : -1;
                 if (waterRow>=0) waters.Add(Tuple.Create(node,cell.X,cell.Y,waterRow));
             }
+            SyncPixelGround();
             AddSourceObjects();
             if(RouteMode)
             {
