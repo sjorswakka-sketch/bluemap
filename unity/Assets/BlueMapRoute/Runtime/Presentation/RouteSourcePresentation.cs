@@ -48,7 +48,7 @@ namespace BlueMapMigration.Route
         /// <summary>Shows every villager in the look that is on now, without waiting for the next update of each.</summary>
         private void RefreshPeople()
         {
-            foreach(var item in moving)if(item.Kind=="npc")StandingPerson(item,peopleClock);
+            foreach(var item in moving)if(item.Kind=="npc"||item.Kind=="captured-person")StandingPerson(item,peopleClock);
             foreach(var r in residents.Values)
             {
                 if(!r.Person||r.Body==null)continue;
@@ -187,7 +187,14 @@ namespace BlueMapMigration.Route
                 sourceVisualOffsets[address]=offset;
                 int order=entry.Require("ground").AsBool()?-15000+checked((int)node.Require("address").Items[1].AsInt64()):Mathf.RoundToInt(at.y);
                 var renderer=Node(address,sprite,at+offset,order,catalog.premultipliedMaterial);
-                capturedArt.Add(new CapturedArt{Renderer=renderer,File=name,Sprite=sprite,Material=renderer.sharedMaterial});
+                if(node.Require("script").AsString().EndsWith("/village_actor.gd",StringComparison.Ordinal))
+                {
+                    // A village worker captured as a standing picture: its feet are 20 original pixels under the node, the new figure stands there.
+                    string worker=fields.TryGet("role",out var workerRole)&&workerRole.AsString()=="gardener"?"op_gardener":"op_courier";
+                    moving.Add(new MovingArt{Renderer=renderer,Address=address,Position=at+new Vector2(0,4),Kind="captured-person",Sheet=worker,Scale=2,Humanoid=true,
+                        Plain=sprite,PlainMaterial=renderer.sharedMaterial,PlainPosition=renderer.transform.localPosition,PlainScale=renderer.transform.localScale});
+                }
+                else capturedArt.Add(new CapturedArt{Renderer=renderer,File=name,Sprite=sprite,Material=renderer.sharedMaterial});
                 if(node.Require("script").AsString().EndsWith("/stock_chest.gd",StringComparison.Ordinal))
                     homeStorage.Add(new HomeStorageArt{Renderer=renderer,ClosedSprite=renderer.sprite,ClosedMaterial=renderer.sharedMaterial,ClosedPosition=renderer.transform.localPosition,ClosedScale=renderer.transform.localScale,ClosedOrder=renderer.sortingOrder,SourcePosition=at});
                 CapturedNodes++;
@@ -341,7 +348,7 @@ namespace BlueMapMigration.Route
         public void SetPosition(string sourceAddress,Vector2 sourcePosition)
         {
             if(residents.TryGetValue(sourceAddress,out var resident)){resident.Position=sourcePosition;resident.Root.transform.localPosition=FoundationCoordinates.ToUnity(sourcePosition);resident.Group.sortingOrder=Mathf.RoundToInt(sourcePosition.y);return;}
-            foreach(var item in moving)if(item.Address==sourceAddress){item.Position=sourcePosition+item.VisualOffset;item.Renderer.transform.localPosition=FoundationCoordinates.ToUnity(item.Position);item.Renderer.sortingOrder=Mathf.RoundToInt(sourcePosition.y);return;}
+            foreach(var item in moving)if(item.Address==sourceAddress&&item.Kind!="captured-person"){item.Position=sourcePosition+item.VisualOffset;item.Renderer.transform.localPosition=FoundationCoordinates.ToUnity(item.Position);item.Renderer.sortingOrder=Mathf.RoundToInt(sourcePosition.y);return;}
             if(objects.TryGetValue(sourceAddress,out var node))
             {
                 // Captured sprites use a top-left transparent-margin offset; retain it while moving their source anchor.
@@ -547,7 +554,7 @@ namespace BlueMapMigration.Route
                 else if(item.Kind=="chest")
                 {bool opened=state.Flag(item.UniqueKey);string spriteKey="chest:"+(opened?1:0);if(item.Sheet!=spriteKey){catalog.Apply(item.Renderer,Sheet("chest",opened?1:0,0,item.Cell));item.Sheet=spriteKey;}}
                 else if(item.Kind=="waterfall")catalog.Apply(item.Renderer,catalog.GetSprite("generated:waterfall:"+((int)(clock*8)%8)));
-                else if(item.Kind=="npc")StandingPerson(item,clock);
+                else if(item.Kind=="npc"||item.Kind=="captured-person")StandingPerson(item,clock);
             }
         }
         public void Dispose(){foreach(var sprite in owned)UnityEngine.Object.Destroy(sprite);owned.Clear();if(circleTexture!=null)UnityEngine.Object.Destroy(circleTexture);if(residentShadowTexture!=null)UnityEngine.Object.Destroy(residentShadowTexture);foreach(var texture in residentPrimitiveTextures)UnityEngine.Object.Destroy(texture);residentPrimitiveTextures.Clear();heatWindows?.Dispose();StoryVisuals?.Dispose();}

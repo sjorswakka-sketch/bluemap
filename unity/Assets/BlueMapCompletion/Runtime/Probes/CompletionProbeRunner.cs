@@ -454,7 +454,7 @@ namespace BlueMapMigration.Completion
                 && heroNodes[0].sprite.pixelsPerUnit == 64 && heroNodes[0].sprite.texture.filterMode == FilterMode.Point;
             // The villagers of the new look: as tall as the hero, standing on their feet.
             var peopleNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.enabled && node.sprite != null && node.sprite.name.StartsWith("people:", StringComparison.Ordinal)).ToArray();
-            bool peopleOn = peopleNodes.Length >= 3 && peopleNodes.Select(node => node.sprite.name.Split(':')[1]).Distinct().Count() >= 3
+            bool peopleOn = peopleNodes.Length >= 3 && peopleNodes.Any(node => node.sprite.name.StartsWith("people:op_", StringComparison.Ordinal)) && peopleNodes.Select(node => node.sprite.name.Split(':')[1]).Distinct().Count() >= 3
                 && peopleNodes.All(node => node.sprite.rect.width == 64 && node.sprite.rect.height == 96 && node.sprite.pixelsPerUnit == 64 && node.sprite.texture.filterMode == FilterMode.Point);
             bool objectsOn = newTrees > 20 && newTrees == route.PixelTrees && roofTiles > 8 && wallTiles > 8 && fronts > 2 && fronts < wallTiles && bridgeTiles > 0;
             int groundCount = ground == null ? 0 : ground.Ground, groundJoined = ground == null ? 0 : ground.Joined, groundDetails = ground == null ? 0 : ground.Details, groundPages = ground == null ? 0 : ground.Pages;
