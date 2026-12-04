@@ -464,7 +464,19 @@ namespace BlueMapMigration.Completion
                 && BlueMapMigration.Combat.EncounterPresentation.PixelFrame("bat", 2) != BlueMapMigration.Combat.EncounterPresentation.PixelFrame("bat", 0);
             bool objectsOn = newTrees > 20 && newTrees == route.PixelTrees && roofTiles > 8 && wallTiles > 8 && fronts > 2 && fronts < wallTiles && bridgeTiles > 0;
             int groundCount = ground == null ? 0 : ground.Ground, groundJoined = ground == null ? 0 : ground.Joined, groundDetails = ground == null ? 0 : ground.Details, groundPages = ground == null ? 0 : ground.Pages;
+            // The village has no creatures: go to the forest, stand beside one and look at it resting and fighting.
+            string lookMap = state.MapId; Travel("forest"); route.Tick(.1);
+            var foeActor = route.Encounter.Actors.FirstOrDefault(actor => BlueMapMigration.Combat.EncounterPresentation.PixelFrame(actor.Text("sheet", actor.Kind), 0) != null);
+            if (foeActor != null) { world.Teleport(foeActor.Position + new Vector2(44, 10)); world.FocusCameraOnPlayer(); }
+            route.Tick(.05); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
+            Func<SpriteRenderer[]> foesShown = () => UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.enabled && node.gameObject.activeInHierarchy && node.sprite != null && node.sprite.name.StartsWith("foe:", StringComparison.Ordinal)).ToArray();
+            var foeResting = foesShown(); string foeKinds = String.Join(",", foeResting.Select(node => node.sprite.name.Split(':')[1]).Distinct().OrderBy(name => name, StringComparer.Ordinal));
+            // Twice the pixels at twice the density: as large in the world as the original cell of 32 at 64 per unit.
+            bool foeSized = foeResting.All(node => Mathf.Abs(node.sprite.bounds.size.x - .5f) < .0001f && node.sprite.texture.filterMode == FilterMode.Point);
+            route.CombatSimulationEnabled = true; route.Tick(.05); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
+            int foeFighting = route.Encounter.PixelFoes, foeFightNodes = foesShown().Length;
             Capture("pixel");
+            route.CombatSimulationEnabled = false; route.Tick(.05); Travel(lookMap); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             var pixelArt = PixelArtLibrary.Shared; IReadOnlyList<Sprite> heroIdle = null, heroWalk = null;
             bool sheets = pixelArt.Crisp && pixelArt.Sheets == 256 && pixelArt.Sprites == 1445 && pixelArt.Packed == 4 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
                 && heroIdle.Concat(heroWalk).All(frame => frame.rect.width == 64 && frame.rect.height == 96 && frame.pixelsPerUnit == 64 && frame.texture.filterMode == FilterMode.Point) && !pixelArt.TryFrames("missing", out _);
@@ -492,8 +504,9 @@ namespace BlueMapMigration.Completion
             if (!(peopleOn && peopleOff)) Detail("people", ("on", peopleOn), ("nodes", peopleNodes.Length), ("off", peopleOff));
             check("completion_native_pixel_villagers_new_figures", peopleOn && peopleOff);
             bool foesOff = !BlueMapMigration.Combat.EncounterPresentation.PixelLook && !UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Any(node => node.enabled && node.sprite != null && node.sprite.name.StartsWith("foe:", StringComparison.Ordinal));
-            Detail("creatures", ("on", foesOn), ("frames", foeFrames), ("nodes", foeNodes.Length), ("off", foesOff));
-            check("completion_native_pixel_first_creatures", foesOn && foesOff);
+            bool foesSeen = foeActor != null && foeResting.Length >= 1 && foeSized && foeFighting >= 1 && foeFightNodes >= foeFighting;
+            Detail("creatures", ("on", foesOn), ("frames", foeFrames), ("village", foeNodes.Length), ("resting", foeResting.Length), ("kinds", foeKinds), ("sized", foeSized), ("fighting", foeFighting), ("fightNodes", foeFightNodes), ("off", foesOff));
+            check("completion_native_pixel_first_creatures", foesOn && foesSeen && foesOff);
         }
         /// <summary>Every direction has its four sheets: standing 6, walking 8, running 8 and acting 6 frames.</summary>
         static bool HeroSheets(PixelArtLibrary art)
