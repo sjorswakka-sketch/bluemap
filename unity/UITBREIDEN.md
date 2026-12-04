@@ -1,6 +1,6 @@
 # BlueMap Quest in Unity uitbreiden
 
-Deze gids zegt waar de dingen staan, wat je veilig kunt veranderen en wat eerst een opknapbeurt nodig heeft. Hij beschrijft de stand van versie 0.31.
+Deze gids zegt waar de dingen staan, wat je veilig kunt veranderen en wat eerst een opknapbeurt nodig heeft. Hij beschrijft de stand van versie 0.32.
 
 ## Hoe de game in elkaar zit
 
@@ -74,6 +74,7 @@ Dit kan, maar de game is nu gebouwd om de Godot-versie exact te volgen, niet om 
 - **Losse tekeningen in de nieuwe look** (sinds versie 0.29): zet een PNG van precies tweemaal de maat van de oorspronkelijke opname in `BlueMapPixelArt` en voeg in `index.json` een regel `loose:<bestandsnaam van de opname zonder .png>` toe met draaipunt 0, 1. Meer is niet nodig.
 - **De held in de nieuwe look** (sinds versie 0.30): `hero.bytes` in `BlueMapPixelArt` is een PNG-blad met per rij een richting (voor, achter, links) en per rij 6 + 8 + 8 + 6 beelden van 64 bij 96 (stilstaan, lopen, rennen, handeling). Vervang het blad om de held te veranderen; een extra beweging vraagt een regel in `index.json` en een keuze in `PlayerWorld.ShowPixelHero`. Grote bladen lever je als PNG-gegevens (`.bytes`): het grootste spelbestand zit dicht tegen de grens van 512 MB.
 - **Bewoners in de nieuwe look** (sinds versie 0.31): `people.bytes` in `BlueMapPixelArt` is een PNG-blad met een rij per bewoner; per rij voor, achter en links, elk 4 beelden stilstaan en 8 lopen van 64 bij 96. Een bewoner krijgt de nieuwe tekening zodra `index.json` de zes bladen `people:<bladnaam>:<richting>:<idle|walk>` voor zijn oorspronkelijke bladnaam bevat; ontbreken ze, dan blijft de oude tekening staan.
+- **Dieren en vijanden in de nieuwe look** (sinds versie 0.32): `foes.bytes` in `BlueMapPixelArt` is een PNG-blad met een rij per dier. Een dier krijgt de nieuwe tekening zodra `index.json` een blad `foe:<bladnaam>` bevat met evenveel beelden als de eerste rij van het oorspronkelijke blad, op vakken van twee keer het oorspronkelijke vak; ontbreekt het, dan blijft de oude tekening staan. Bladen met meer rijen (zoals het skelet) kunnen zo nog niet.
 - **De renderer is de ingebouwde pipeline** met eigen eenvoudige shaders voor dag/nacht en licht. Voor 2D-licht, schaduwen en nabewerking is de Universal Render Pipeline (URP 2D) de gebruikelijke stap; de sprites en tegels blijven dan bruikbaar, de twee eigen shaders worden vervangen.
 - **De wereld wordt uit data opgebouwd**, niet uit Unity-scènes. Dat is goed voor grote werelden, maar een ontwerper kan nu geen kaart in de Unity-editor bewerken. Een kaarteditor of import uit Tiled is een logische uitbreiding.
 - **De code is compact geschreven** (lange regels, weinig tussenstappen) om dicht bij de bron te blijven. Vóór een grote verbouwing loont het om de onderdelen die je aanpakt eerst leesbaar te maken en in eigen assemblies te zetten, zodat compileren sneller gaat en afhankelijkheden zichtbaar worden.
