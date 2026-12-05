@@ -481,7 +481,7 @@ namespace BlueMapMigration.Completion
             Capture("pixel");
             route.CombatSimulationEnabled = false; route.Tick(.05); Travel(lookMap); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             var pixelArt = PixelArtLibrary.Shared; IReadOnlyList<Sprite> heroIdle = null, heroWalk = null;
-            bool sheets = pixelArt.Crisp && pixelArt.Sheets == 267 && pixelArt.Sprites == 1490 && pixelArt.Packed == 4 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
+            bool sheets = pixelArt.Crisp && pixelArt.Sheets == 285 && pixelArt.Sprites == 1567 && pixelArt.Packed == 4 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
                 && heroIdle.Concat(heroWalk).All(frame => frame.rect.width == 64 && frame.rect.height == 96 && frame.pixelsPerUnit == 64 && frame.texture.filterMode == FilterMode.Point) && !pixelArt.TryFrames("missing", out _);
             GameSettings.Toggle("pixel_art"); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             bool pixelOff = !route.PixelPictureActive && route.PixelScale == 0 && route.Camera.orthographicSize == 5.0625f;
