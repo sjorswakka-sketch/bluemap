@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.40](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase44-preview-345776e0), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.41](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase45-preview-2377f836), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -214,6 +214,14 @@ De grondlaag kent twee soorten grond meer: woestijnzand (`dune_sand`, ook onder 
 Nog niet goed: het zandsteen heeft geen hoogte. Het pad is de donkere aarde van het dorp. De bewoner en de oude waterlaag zijn oud. De amandel- en de pistacheboom lijken op elkaar. De controle telt in de Dorstvallei alle tegels, het zandsteen en de cactussen; de Zonnekloof is niet bekeken.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase44-preview-345776e0), versie 0.40.0-phase44. ZIP `BlueMapUnityPreview-phase-44-345776e0-Windows-x64.zip`: 78,230,531 bytes, SHA256 `6812af444c2cef85dde5f2bd7cf0a7cefd58fdbed1e50844f19f4a3830cd64bf`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.41: het moeras in de nieuwe look
+
+De grondlaag kent twee soorten grond meer: moeraswater (`bog_water`, boven water en onder ijs) en modder (`mud`, boven ijs en onder het strand); nu zestien soorten. Meer passen er niet: de ring van buren heeft vier bits per buur. Een volgend gebied met eigen grond vraagt eerst een bredere ring. Het moeraswater krijgt een donkere oever en een rand van kroos. `marsh_grass` is het gewone gras, ook onder pollen, riet en wilgen. Het riet is een staande tekening van anderhalve tegel hoog, gesorteerd op zijn voet zoals de cactus. De wilg is net als de den een hele nieuwe boom op de plek van de oude kruin (`PixelTerrain.Tree`, variant 16 en hoger). Grond, pollen, riet en wilgen staan in `marsh.bytes`, twaalf losse tekeningen in `loose-marsh.bytes`; alles komt uit `make_marsh.py`.
+
+Nog niet goed: de wilgen aan de rand staan in een strakke rij. De vlonders zijn de brug uit het dorp en het pad is de aarde van het dorp. De drie tentoonstellingstafels verschillen alleen in het lint; de kattenstaart is wijnrood. De oude waterlaag is oud. De controle telt in het Kruipmoeras alle tegels, de wilgen en het riet.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase45-preview-2377f836), versie 0.41.0-phase45. ZIP `BlueMapUnityPreview-phase-45-2377f836-Windows-x64.zip`: 78,311,169 bytes, SHA256 `dc365f0ea10f8d8613a6a65066e3d30098bc9ea49c9e38b2e31f81906a061b66`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
