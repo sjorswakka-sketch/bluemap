@@ -116,6 +116,7 @@ namespace BlueMapMigration.WorldAccess
             Check("world_access_native_portal_transitions",portals&&Last.portalCases==69&&Last.portalCrossings==69);
             Check("world_access_native_locked_portals_stay_closed",locks&&lockedCases>=9);
             Check("world_access_original_quest_locks",locks&&lockedCases>=9&&checks.Where(c=>c.name=="world_access_source_portal_conditions"||c.name=="world_access_source_gate_conditions").All(c=>c.passed));
+            Debug.Log("World access timing: travels="+BlueMapMigration.Route.RouteWorldController.TravelCount+" seconds prepare/enter/draw/targets/combat/residents/save="+String.Join("/",BlueMapMigration.Route.RouteWorldController.TravelSeconds.Select(v=>v.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture))));
             Debug.Log("World access stage: boats");bool boatPassed=true,cancelled=true,boatNavigation=true;int boatCases=0,multiChoices=0;
             void ControllerPress(string action){var frame=new InputFrame{ControllerActive=true};frame.pressed.Add(action);route.HandleFrame(frame);}
             foreach(string map in repository.MapIds)

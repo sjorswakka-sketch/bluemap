@@ -164,8 +164,12 @@ namespace BlueMapMigration.Route
         }
         private void RecordVisit(string map)
         {var visits=Gameplay.State.Get("visited_maps").Entries.ToDictionary(p=>p.Key.AsString(),p=>p.Value,StringComparer.Ordinal);visits[map]=FoundationValue.Boolean(true);Gameplay.State.Set("visited_maps",FoundationValue.Object(visits));}
+        /// <summary>Seconds spent in each part of all map changes so far: prepare, enter, draw, targets, combat, residents, save.</summary>
+        public static readonly double[] TravelSeconds=new double[7];
+        public static int TravelCount;
         public bool TryTravel(string map,string spawn,bool preservePosition=false)
         {
+            var clock=System.Diagnostics.Stopwatch.StartNew();double lap=0;void Mark(int part){double now=clock.Elapsed.TotalSeconds;TravelSeconds[part]+=now-lap;lap=now;}
             if(!Running||!Maps.Contains(map,StringComparer.Ordinal)||Gameplay.State.InputLocked)return false;
             if(!repository.Read(map).Arrivals.Any(a=>a.Name==spawn)){ShowMessage(T("Deze aankomst bestaat niet.","This arrival does not exist."));return false;}
             Access.MigrateSourceWorldState();
@@ -175,8 +179,8 @@ namespace BlueMapMigration.Route
             FoundationWorldSnapshot prepared;Vector2 arrival;
             try{prepared=Access.Project(map);var at=prepared.Arrivals.FirstOrDefault(v=>v.Name==spawn);if(at==null){ShowMessage(T("Deze aankomst bestaat niet.","This arrival does not exist."));return false;}arrival=Access.ResolveArrival(prepared,preservePosition?Access.PrepareSavedPosition(prepared,Position(old)):at.Resolved);if(!Access.SpawnFits(prepared,arrival)){ShowMessage(T("Geen veilige aankomst beschikbaar.","No safe arrival is available."));return false;}}
             catch(Exception error)when(error is FormatException||error is InvalidOperationException){ShowMessage(error.Message);return false;}
-            if(!Session.TryEnterPrepared(prepared,spawn,arrival)){ShowMessage(Session.LastDiagnostic);return false;}NativeTransitions++;accessDirty=false;
-            work=null;Gameplay.ResetCat();RecordVisit(map);if(!preservePosition)Combat?.StopForTransition();World.PresentCurrent(preservePosition);BuildTargets();RestorePickups(retainedPickups);LoadCombatMap(preservePosition);LoadResidentsMap(preservePosition);ShowMessage(AreaName);Save();return true;
+            Mark(0);if(!Session.TryEnterPrepared(prepared,spawn,arrival)){ShowMessage(Session.LastDiagnostic);return false;}NativeTransitions++;accessDirty=false;Mark(1);
+            work=null;Gameplay.ResetCat();RecordVisit(map);if(!preservePosition)Combat?.StopForTransition();World.PresentCurrent(preservePosition);Mark(2);BuildTargets();RestorePickups(retainedPickups);Mark(3);LoadCombatMap(preservePosition);Mark(4);LoadResidentsMap(preservePosition);Mark(5);ShowMessage(AreaName);Save();Mark(6);TravelCount++;return true;
         }
         public bool Save()
         {

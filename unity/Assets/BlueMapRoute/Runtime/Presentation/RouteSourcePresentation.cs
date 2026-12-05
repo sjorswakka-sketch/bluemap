@@ -166,13 +166,15 @@ namespace BlueMapMigration.Route
             public Vector2 SourcePosition;
             public int ClosedOrder;
         }
+        // Parsed once: these values cannot be changed, and every map change used to read both files again.
+        private static FoundationValue manifest,oracleData;
+        public static FoundationValue Manifest {get{if(manifest==null){var file=Resources.Load<TextAsset>(ResourcePath);if(file==null)throw new FormatException("Original route art manifest is missing.");manifest=FoundationJson.ParsePlain(file.text);}return manifest;}}
+        private static FoundationValue Oracle=>oracleData??(oracleData=FoundationJson.ParsePlain(Resources.Load<TextAsset>("BlueMapRouteOracle").text));
         public RouteSourcePresentation(Phase6Catalog catalog,FoundationWorldSnapshot snapshot,FoundationGameState state,Transform parent,WorldAccessModel access=null)
         {
             this.catalog=catalog;this.snapshot=snapshot;this.parent=parent;Access=access;residentState=state;
-            var file=Resources.Load<TextAsset>(ResourcePath);
-            if(file==null)throw new FormatException("Original route art manifest is missing.");
-            art=FoundationJson.ParsePlain(file.text);
-            var oracle=FoundationJson.ParsePlain(Resources.Load<TextAsset>("BlueMapRouteOracle").text).Require("catalogs");sourceItems=oracle.Require("items");sourceNpcs=oracle.Require("npcs");
+            art=Manifest;
+            var oracle=Oracle.Require("catalogs");sourceItems=oracle.Require("items");sourceNpcs=oracle.Require("npcs");
             if(art.Require("schemaVersion").AsInt64()!=1||art.Require("tilePixels").AsInt64()!=32||art.Require("alphaMode").AsString()!="premultiplied")throw new FormatException("Original route art contract changed.");
             sourceNodes=snapshot.Root.Require("scene").Items.ToDictionary(Address,StringComparer.Ordinal);
             var worldArt=WorldArtCatalog.For(snapshot);var selectedArt=worldArt??art;
