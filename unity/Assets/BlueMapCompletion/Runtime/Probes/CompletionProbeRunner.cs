@@ -345,6 +345,8 @@ namespace BlueMapMigration.Completion
             check("completion_native_living_world_life_footprints_and_fish", livingOff && belongs && night && daytime && forestLeaves && indoors && prints && melted && noPrints && fish && lifeless && captures == 7);
 
             // --- The settings screen: your profile's language and sound, and the switches of this computer ---
+            // What a player on this computer stored in the real game is theirs: the proof only has to leave it exactly as it was.
+            string storedBefore = String.Join(";", GameSettings.Keys.Select(key => PlayerPrefs.HasKey(GameSettings.Prefix + key) ? key + "=" + PlayerPrefs.GetInt(GameSettings.Prefix + key) : key));
             Travel("village"); bool untouched = GameSettings.MemoryOnly && GameSettings.Rumble && GameSettings.CameraLead && GameSettings.Sparks && GameSettings.LivingWorld && GameSettings.MovingWater && !GameSettings.Fullscreen;
             route.OpenPause(); route.ActivatePause(9); var settings = route.Settings;
             bool shown = route.Modal == "settings" && settings.IsOpen && settings.Rows.Count == 14 && settings.Rows[0].Id == "language" && settings.Rows[13].Id == "close";
@@ -362,7 +364,7 @@ namespace BlueMapMigration.Completion
             for (int i = 0; i < 14; i++) settings.Change(1); bool capped = route.Persistence.Preferences.MusicVolume == 1; for (int i = 0; i < 10 - (int)Math.Round(music * 10); i++) settings.Change(-1); capped &= Math.Abs(route.Persistence.Preferences.MusicVolume - music) < 1e-9;
             bool wasMuted = route.Persistence.Preferences.Muted; settings.Select("mute"); settings.Change(1); bool mute = route.Persistence.Preferences.Muted != wasMuted; settings.Change(1); mute &= route.Persistence.Preferences.Muted == wasMuted;
             settings.Select("close"); settings.Change(1); bool backToPause = route.Modal == "pause" && !settings.IsOpen; route.CloseModal();
-            bool nothingStored = GameSettings.Keys.All(key => !PlayerPrefs.HasKey(GameSettings.Prefix + key)) && GameSettings.Changes == 12;
+            bool nothingStored = storedBefore == String.Join(";", GameSettings.Keys.Select(key => PlayerPrefs.HasKey(GameSettings.Prefix + key) ? key + "=" + PlayerPrefs.GetInt(GameSettings.Prefix + key) : key)) && GameSettings.Changes == 12;
             route.FeelEffectsEnabled = false; route.LivingWorldEnabled = false; route.WaterEffectsEnabled = false; route.Tick(.1);
             if (!(untouched && shown && wrapsRows && noRumble && rumbleBack && noSparks && sparksBack && alive && quietWorld && stillWater && noLead && windowLeftAlone && language && volume && capped && mute && backToPause && nothingStored)) Detail("settings", ("untouched", untouched), ("shown", shown), ("wraps", wrapsRows), ("noRumble", noRumble), ("rumbleBack", rumbleBack), ("noSparks", noSparks), ("sparksBack", sparksBack), ("alive", alive), ("quietWorld", quietWorld), ("stillWater", stillWater), ("noLead", noLead), ("window", windowLeftAlone), ("language", language), ("volume", volume), ("capped", capped), ("mute", mute), ("pause", backToPause), ("stored", nothingStored), ("changes", GameSettings.Changes));
             check("completion_native_settings_screen_and_switches", untouched && shown && wrapsRows && noRumble && rumbleBack && noSparks && sparksBack && alive && quietWorld && stillWater && noLead && windowLeftAlone && language && volume && capped && mute && backToPause && nothingStored && captures == 8);
