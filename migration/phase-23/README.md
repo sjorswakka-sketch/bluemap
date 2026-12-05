@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.35](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase39-preview-078908f8), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.36](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase40-preview-c9f750c9), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -174,6 +174,14 @@ Het eerste hele gebied na het dorp. In het Fluisterbos en aan de bosrand zijn de
 Nog niet goed: planten en struiken zijn uit ronde vormen getekend en lijken op elkaar. Roze en paars bestaan niet in het palet. Andere toestanden van een voorwerp (open kist, geplukte struik) zijn nog oud. De waterval beweegt niet. De controle telt in het bos de nieuwe tekeningen en de 68 muurtegels; de rest is op een getekende kaart bekeken. Buiten dorp en bos zijn grond en voorwerpen nog oud.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase39-preview-078908f8), versie 0.35.0-phase39. ZIP `BlueMapUnityPreview-phase-39-078908f8-Windows-x64.zip`: 77,942,167 bytes, SHA256 `d1feb8a7d019a6b789481c631b6903d8304e79658d8801197217dd26902b2448`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.36: de grond van de kust in de nieuwe look
+
+Op de zes kustkaarten (kust, haven, landtong, riviermonding, meeuweneiland, getijdenbaai) is de grond opnieuw getekend: zee, ondiep water, strand, duin, klif en de planken van de steigers, in `coast.bytes`. De grondlaag (`PixelTerrain.cs`) kent nu acht soorten grond in een vaste volgorde van laag naar hoog (zee, ondiep, zoet water, strand, pad, duin, gras, klif); een hogere soort groeit met een rafelige rand in elke lagere ernaast, en waar zee of ondiep water het land raakt ligt branding.
+
+Nog niet goed: alleen de grond is nieuw; voorwerpen, gebouwen en bewoners van de kust zijn nog oud. De zee beweegt in de nieuwe look niet. De klif heeft geen hoogte. In de getijdenholte zijn alleen zeewater en planken nieuw. De controle telt op de kustkaart alle 2.088 tegels; de andere vijf kaarten zijn op een getekende kaart bekeken.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase40-preview-c9f750c9), versie 0.36.0-phase40. ZIP `BlueMapUnityPreview-phase-40-c9f750c9-Windows-x64.zip`: 78,030,345 bytes, SHA256 `aebe6030833d5975a2a2b00e10ac61803ff879712535bd54db32a45fcfd8acc9`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
