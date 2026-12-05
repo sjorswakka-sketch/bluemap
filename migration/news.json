@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "De hele game krijgt een nieuwe pixel-art look. Het dorp, het bos, de kust, de grot met de mijn, de sneeuw, de woestijn, het moeras, de ruïnes, de tempel en de arena zijn klaar, net als de held, de bewoners en alle wezens; de andere gebieden volgen, een heel gebied per update. Zet de nieuwe look aan in het spel via Instellingen.",
-    "en": "The whole game is getting a new pixel-art look. The village, the forest, the coast, the cave with the mine, the snow, the desert, the marsh, the ruins, the temple and the arena are done, as are the hero, the villagers and all creatures; the other areas follow, one whole area per update. Turn the new look on in the game under Settings."
+    "nl": "De hele game krijgt een nieuwe pixel-art look. Het dorp, het bos, de kust, de grot met de mijn, de sneeuw, de woestijn, het moeras, de ruïnes, de tempel, de arena en de dieptes zijn klaar, net als de held, de bewoners en alle wezens; de andere gebieden volgen, een heel gebied per update. Zet de nieuwe look aan in het spel via Instellingen.",
+    "en": "The whole game is getting a new pixel-art look. The village, the forest, the coast, the cave with the mine, the snow, the desert, the marsh, the ruins, the temple, the arena and the depths are done, as are the hero, the villagers and all creatures; the other areas follow, one whole area per update. Turn the new look on in the game under Settings."
   },
   "updates": [
+    {
+      "version": "0.45",
+      "date": "5 dec 2026",
+      "text": {
+        "nl": "De dieptes zijn nu in de nieuwe look: een vloer van donkere platen, bijna zwarte muren, runenplaten die blauw gloeien en hoge kristallen. Ook de wachter is opnieuw getekend.",
+        "en": "The depths are now in the new look: a floor of dark slabs, walls that are almost black, rune plates that glow blue and tall crystals. The guardian has been redrawn too."
+      }
+    },
     {
       "version": "0.44",
       "date": "5 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "Het moeras is nu in de nieuwe look: het Kruipmoeras heeft nieuw moeraswater met kroos, natte modder, hoog riet en nieuwe wilgen, en alles wat je er verzamelt is opnieuw getekend.",
         "en": "The marsh is now in the new look: it has new bog water with duckweed, wet mud, tall reeds and new willows, and everything you gather there has been redrawn."
-      }
-    },
-    {
-      "version": "0.40",
-      "date": "5 dec 2026",
-      "text": {
-        "nl": "De woestijn is nu in de nieuwe look: de Dorstvallei en de Zonnekloof hebben nieuw zand en zandsteen, hoge cactussen, en de bron en alles wat je er verzamelt zijn opnieuw getekend.",
-        "en": "The desert is now in the new look: the two desert maps have new sand and sandstone, tall cacti, and the spring and everything you gather there have been redrawn."
       }
     }
   ]
