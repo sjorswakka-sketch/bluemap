@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.43](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase47-preview-e97559ca), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.44](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase48-preview-9e4111e4), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -238,6 +238,14 @@ Weer hele tegels met rechte randen, zoals in de rietkluis. `hall` in `PixelTerra
 Nog niet goed: runen, trap en zegel zijn blauw in plaats van paars. De runen bewegen niet. De loper heeft bij de uitstulping geen nette hoek. `carpet` en `void_stairs` op andere kaarten (arenahal, dieptes) zijn nog oud.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase47-preview-e97559ca), versie 0.43.0-phase47. ZIP `BlueMapUnityPreview-phase-47-e97559ca-Windows-x64.zip`: 78,440,261 bytes, SHA256 `00cdedef6681d8debb994f6535221048eacc8b66fc3fce2bd9c5b8cc82a04c27`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.44: de arena en de arenahal in de nieuwe look
+
+Weer hele tegels met rechte randen. `stadium` in `PixelTerrain.Build` is waar op een kaart met `arena_wall` en zonder `grass`; alleen daar krijgen `arena_sand` en `wood_floor` (zestien tegels in vier standen van schaduw), `arena_wall` (bovenkant of voorkant), `arena_tribune`, `arena_gate`, `arena_arch`, `counter` (linkereind, midden, rechtereind, als detail op de planken) en `carpet` (de loper van de tempel) hun nieuwe tegel. Een krat krijgt daar geen gras maar planken onder zich. In het dorp houdt de arena haar oude muur. Alles staat in `arena.bytes`, vijf losse tekeningen in `loose-arena.bytes`; alles komt uit `make_arena.py`.
+
+Nog niet goed: het publiek (`arena_crowd.gd`) en het scorebord (tekst) zijn oud. De banken en de poorten in de zijmuren zijn niet gedraaid. De arena in het dorp is oud. De controle telt in de ring alle tegels; de hal is op een getekende kaart bekeken.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase48-preview-9e4111e4), versie 0.44.0-phase48. ZIP `BlueMapUnityPreview-phase-48-9e4111e4-Windows-x64.zip`: 78,539,315 bytes, SHA256 `5d79eeeffb5e46044cde832890c6f178be2e0c849fbd560ff46564140059878f`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
