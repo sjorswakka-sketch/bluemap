@@ -5346,6 +5346,215 @@
    "frames": 1,
    "pivotX": 0.0,
    "pivotY": 1.0
+  },
+  {
+   "id": "objects:arenasand0",
+   "file": "arena",
+   "x": 0,
+   "y": 0,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:arenasand1",
+   "file": "arena",
+   "x": 0,
+   "y": 64,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:arenasand2",
+   "file": "arena",
+   "x": 0,
+   "y": 128,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:arenasand3",
+   "file": "arena",
+   "x": 0,
+   "y": 192,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:arenawood0",
+   "file": "arena",
+   "x": 0,
+   "y": 256,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:arenawood1",
+   "file": "arena",
+   "x": 0,
+   "y": 320,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:arenawood2",
+   "file": "arena",
+   "x": 0,
+   "y": 384,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:arenawood3",
+   "file": "arena",
+   "x": 0,
+   "y": 448,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:arenatop",
+   "file": "arena",
+   "x": 0,
+   "y": 512,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:arenaface",
+   "file": "arena",
+   "x": 0,
+   "y": 576,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:arenabench",
+   "file": "arena",
+   "x": 256,
+   "y": 576,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:arenagate",
+   "file": "arena",
+   "x": 512,
+   "y": 576,
+   "width": 64,
+   "height": 64,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:arenaarch",
+   "file": "arena",
+   "x": 576,
+   "y": 576,
+   "width": 64,
+   "height": 64,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:arenacounter",
+   "file": "arena",
+   "x": 640,
+   "y": 576,
+   "width": 64,
+   "height": 64,
+   "frames": 3,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "loose:node-d6af6adfada87aab35d0",
+   "file": "loose-arena",
+   "x": 0,
+   "y": 0,
+   "width": 272,
+   "height": 94,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-8e45d3fd6f761e89c781",
+   "file": "loose-arena",
+   "x": 0,
+   "y": 94,
+   "width": 272,
+   "height": 94,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-46d4600ea9d97f847a77",
+   "file": "loose-arena",
+   "x": 272,
+   "y": 94,
+   "width": 72,
+   "height": 74,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-7cc8bdf209ff37d62412",
+   "file": "loose-arena",
+   "x": 344,
+   "y": 94,
+   "width": 72,
+   "height": 74,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-73b8e39e58f3de15aa27",
+   "file": "loose-arena",
+   "x": 416,
+   "y": 94,
+   "width": 64,
+   "height": 72,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
   }
  ]
 }

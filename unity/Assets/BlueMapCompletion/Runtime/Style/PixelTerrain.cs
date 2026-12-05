@@ -48,7 +48,7 @@ namespace BlueMapMigration.Completion
   sealed class Sheet
   {
    public Texture2D[] Textures=new Texture2D[Noise+1];public Color32[][] Pixels=new Color32[Noise+1][];public Rect[] Area=new Rect[Noise+1];
-   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow,VaultFloor,VaultWall,VaultFace,VaultCrack,VaultPillar,TempleFloor,TempleTop,TempleFace,TempleRune,TempleCarpet,TempleStairs,TempleDoor;
+   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow,VaultFloor,VaultWall,VaultFace,VaultCrack,VaultPillar,TempleFloor,TempleTop,TempleFace,TempleRune,TempleCarpet,TempleStairs,TempleDoor,ArenaSand,ArenaWood,ArenaTop,ArenaFace,ArenaBench,ArenaGate,ArenaArch,ArenaCounter;
    public readonly Dictionary<int,Sprite> Plain=new Dictionary<int,Sprite>();
    // One pixel of a kind of ground or of the edge noise; x and y run from the top left and repeat.
    public Color32 At(int kind,int x,int y)=>Pixels[kind][(Period-1-(y&(Period-1)))*Period+(x&(Period-1))];
@@ -91,6 +91,11 @@ namespace BlueMapMigration.Completion
    var templeFloor=new List<Sprite>();for(int state=0;state<4;state++)templeFloor.AddRange(Frames("objects:templefloor"+state,16,Tile,Tile));loaded.TempleFloor=templeFloor;
    loaded.TempleTop=Frames("objects:templetop",16,Tile,Tile);loaded.TempleFace=Frames("objects:templeface",4,Tile,Tile);loaded.TempleRune=Frames("objects:templerune",4,Tile,Tile);
    loaded.TempleCarpet=Frames("objects:templecarpet",9,Tile,Tile);loaded.TempleStairs=Frames("objects:templestairs",1,Tile,Tile);loaded.TempleDoor=Frames("objects:templedoor",1,Tile,Tile);
+   // The arena and its hall: sand and planks in the four states of shade, the wall, the benches, gate, arch and counter (left end, middle, right end).
+   var arenaSand=new List<Sprite>();var arenaWood=new List<Sprite>();
+   for(int state=0;state<4;state++){arenaSand.AddRange(Frames("objects:arenasand"+state,16,Tile,Tile));arenaWood.AddRange(Frames("objects:arenawood"+state,16,Tile,Tile));}
+   loaded.ArenaSand=arenaSand;loaded.ArenaWood=arenaWood;loaded.ArenaTop=Frames("objects:arenatop",16,Tile,Tile);loaded.ArenaFace=Frames("objects:arenaface",4,Tile,Tile);
+   loaded.ArenaBench=Frames("objects:arenabench",4,Tile,Tile);loaded.ArenaGate=Frames("objects:arenagate",1,Tile,Tile);loaded.ArenaArch=Frames("objects:arenaarch",1,Tile,Tile);loaded.ArenaCounter=Frames("objects:arenacounter",3,Tile,Tile);
    return sheet=loaded;
   }
   /// <summary>The whole tree of the new look (trunk and crown) for one of the original crown variants; PineVariant and up is the pine in the snow, WillowVariant and up the willow in the marsh.</summary>
@@ -113,6 +118,9 @@ namespace BlueMapMigration.Completion
    bool sandy=Array.IndexOf(names,"dune_sand")>=0;
    // Inside the temple, where its floor lies; the temple in the village is seen from outside and keeps its wall.
    bool hall=Array.IndexOf(names,"temple_floor")>=0;
+   // Inside the arena and its hall: its wall without any grass. The arena in the village is seen from outside and keeps its old wall. A crate stands on the planks here.
+   bool stadium=Array.IndexOf(names,"arena_wall")>=0&&Array.IndexOf(names,"grass")<0;
+   if(stadium)for(int i=0;i<names.Length;i++)if(names[i]=="crate")ranks[i]=-1;
    if(sandy)for(int i=0;i<names.Length;i++)if(OnGrass.Contains(names[i]))ranks[i]=Desert;
    // A cave mouth stands on the ground beside it: on grass in the open, on the cave floor inside a cave.
    for(int i=0;i<names.Length;i++)if(names[i]=="cave_mouth")
@@ -152,7 +160,7 @@ namespace BlueMapMigration.Completion
       whole=art.TempleFloor[((NameAt(cell.X,cell.Y-1)=="temple_wall"?1:0)+(NameAt(cell.X-1,cell.Y)=="temple_wall"?2:0))*16+(cell.Y&3)*4+(cell.X&3)];
       if(name=="temple_rune")front=art.TempleRune[cell.AtlasY&3];
      }
-     else if(hall&&name=="carpet")
+     else if((hall||stadium)&&name=="carpet")
      {
       int column=NameAt(cell.X-1,cell.Y)!="carpet"?0:NameAt(cell.X+1,cell.Y)!="carpet"?2:1,row=NameAt(cell.X,cell.Y-1)!="carpet"?0:NameAt(cell.X,cell.Y+1)!="carpet"?2:1;
       whole=art.TempleCarpet[row*3+column];
@@ -173,6 +181,17 @@ namespace BlueMapMigration.Completion
      }
      else if(name=="ruin_wall"){string below=NameAt(cell.X,cell.Y+1);whole=below=="ruin_wall"||below==""?art.VaultWall[(cell.Y&3)*4+(cell.X&3)]:art.VaultFace[cell.X&3];}
      else if(name=="ruin_stairs"&&(IsVaultFloor(NameAt(cell.X-1,cell.Y))||IsVaultFloor(NameAt(cell.X+1,cell.Y))||IsVaultFloor(NameAt(cell.X,cell.Y-1))||IsVaultFloor(NameAt(cell.X,cell.Y+1))))whole=art.RuinStairs[0];
+     else if(stadium&&(name=="arena_sand"||name=="wood_floor"||name=="crate"||name=="counter"))
+     {
+      int shade=(NameAt(cell.X,cell.Y-1)=="arena_wall"?1:0)+(NameAt(cell.X-1,cell.Y)=="arena_wall"?2:0);
+      whole=(name=="arena_sand"?art.ArenaSand:art.ArenaWood)[shade*16+(cell.Y&3)*4+(cell.X&3)];
+      if(name=="crate")front=art.Crate[cell.AtlasY%art.Crate.Count];
+      else if(name=="counter"){bool before=NameAt(cell.X-1,cell.Y)=="counter",after=NameAt(cell.X+1,cell.Y)=="counter";front=art.ArenaCounter[!before&&after?0:before&&!after?2:1];}
+     }
+     else if(stadium&&name=="arena_wall"){string beneath=NameAt(cell.X,cell.Y+1);whole=beneath=="arena_wall"||beneath==""?art.ArenaTop[(cell.Y&3)*4+(cell.X&3)]:art.ArenaFace[cell.X&3];}
+     else if(stadium&&name=="arena_tribune")whole=art.ArenaBench[(cell.X*3+cell.Y)&3];
+     else if(stadium&&name=="arena_gate")whole=art.ArenaGate[0];
+     else if(stadium&&name=="arena_arch")whole=art.ArenaArch[0];
      if(whole==null)continue;
      Node(result.Root.transform,whole,at,GroundOrder,material);result.Ground++;
      if(front!=null){Node(result.Root.transform,front,at,DetailOrder,material);result.Details++;}

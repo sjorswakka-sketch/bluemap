@@ -55,6 +55,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[45], '0.41.0-phase45')
         self.assertEqual(package.PREVIEW_VERSIONS[46], '0.42.0-phase46')
         self.assertEqual(package.PREVIEW_VERSIONS[47], '0.43.0-phase47')
+        self.assertEqual(package.PREVIEW_VERSIONS[48], '0.44.0-phase48')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -78,7 +79,7 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (486, 1982))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (505, 2144))
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
         foes = index['sheets'][247:285]
         self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis',
@@ -243,6 +244,22 @@ class CompletionContractTests(unittest.TestCase):
             original = temple_nodes[sheet['id'].split(':', 1)[1]]
             self.assertEqual((sheet['width'], sheet['height'], sheet['frames'], sheet['pivotX'], sheet['pivotY']), (original['width'] * 2, original['height'] * 2, 1, 0.0, 1.0))
         for name in ('temple', 'loose-temple'):
+            self.assertTrue((art / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
+        # The arena and its hall: whole tiles again, only inside; the crowd and the score board keep their captures.
+        self.assertEqual([(s['id'], s['frames']) for s in index['sheets'][486:500]], [
+            ('objects:arenasand0', 16), ('objects:arenasand1', 16), ('objects:arenasand2', 16), ('objects:arenasand3', 16), ('objects:arenawood0', 16), ('objects:arenawood1', 16), ('objects:arenawood2', 16),
+            ('objects:arenawood3', 16), ('objects:arenatop', 16), ('objects:arenaface', 4), ('objects:arenabench', 4), ('objects:arenagate', 1), ('objects:arenaarch', 1), ('objects:arenacounter', 3)])
+        self.assertTrue(all((s['file'], s['width'], s['height']) == ('arena', 64, 64) for s in index['sheets'][486:500]))
+        self.assertIn('bool stadium=Array.IndexOf(names,"arena_wall")>=0&&Array.IndexOf(names,"grass")<0;', terrain)
+        self.assertIn('else if((hall||stadium)&&name=="carpet")', terrain)
+        arena_nodes = {node['file'][:-4]: node for node in world if node['mapId'] in ('arena', 'arena_hall') and not node['ground']}
+        self.assertEqual({node['script'].split('/')[-1] for name, node in arena_nodes.items() if name not in drawn_loose}, {'arena_crowd.gd', 'arena_board.gd'})
+        arena_loose = [s for s in index['sheets'] if s['file'] == 'loose-arena']
+        self.assertEqual(len(arena_loose), 5)
+        for sheet in arena_loose:
+            original = arena_nodes[sheet['id'].split(':', 1)[1]]
+            self.assertEqual((sheet['width'], sheet['height'], sheet['frames'], sheet['pivotX'], sheet['pivotY']), (original['width'] * 2, original['height'] * 2, 1, 0.0, 1.0))
+        for name in ('arena', 'loose-arena'):
             self.assertTrue((art / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
         self.assertIn('else if(name=="stone")whole=art.RuinWall[', terrain)
         # A cave mouth stands on the ground beside it: grass in the open, the cave floor inside a cave.
