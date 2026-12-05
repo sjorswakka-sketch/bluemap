@@ -5555,6 +5555,149 @@
    "frames": 1,
    "pivotX": 0.0,
    "pivotY": 1.0
+  },
+  {
+   "id": "objects:deepfloor0",
+   "file": "depths",
+   "x": 0,
+   "y": 0,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:deepfloor1",
+   "file": "depths",
+   "x": 0,
+   "y": 64,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:deepfloor2",
+   "file": "depths",
+   "x": 0,
+   "y": 128,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:deepfloor3",
+   "file": "depths",
+   "x": 0,
+   "y": 192,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:deeptop",
+   "file": "depths",
+   "x": 0,
+   "y": 256,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:deepface",
+   "file": "depths",
+   "x": 0,
+   "y": 320,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:deeppad",
+   "file": "depths",
+   "x": 256,
+   "y": 320,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:deepcrystal",
+   "file": "depths",
+   "x": 0,
+   "y": 384,
+   "width": 64,
+   "height": 96,
+   "frames": 2,
+   "pivotX": 0.5,
+   "pivotY": 0.3333333333333333
+  },
+  {
+   "id": "loose:node-66d9df0c3f3a208dcceb",
+   "file": "loose-depths",
+   "x": 0,
+   "y": 0,
+   "width": 180,
+   "height": 174,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-3e3fa1dd983859d727ca",
+   "file": "loose-depths",
+   "x": 180,
+   "y": 0,
+   "width": 68,
+   "height": 142,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-32dc0574e4408b51184c",
+   "file": "loose-depths",
+   "x": 248,
+   "y": 0,
+   "width": 108,
+   "height": 108,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-c9eb2a4de6165fad3769",
+   "file": "loose-depths",
+   "x": 356,
+   "y": 0,
+   "width": 52,
+   "height": 74,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-f629693918b9c0e94bc8",
+   "file": "loose-depths",
+   "x": 0,
+   "y": 174,
+   "width": 200,
+   "height": 72,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
   }
  ]
 }

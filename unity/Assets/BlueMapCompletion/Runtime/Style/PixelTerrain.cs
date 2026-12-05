@@ -48,7 +48,7 @@ namespace BlueMapMigration.Completion
   sealed class Sheet
   {
    public Texture2D[] Textures=new Texture2D[Noise+1];public Color32[][] Pixels=new Color32[Noise+1][];public Rect[] Area=new Rect[Noise+1];
-   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow,VaultFloor,VaultWall,VaultFace,VaultCrack,VaultPillar,TempleFloor,TempleTop,TempleFace,TempleRune,TempleCarpet,TempleStairs,TempleDoor,ArenaSand,ArenaWood,ArenaTop,ArenaFace,ArenaBench,ArenaGate,ArenaArch,ArenaCounter;
+   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow,VaultFloor,VaultWall,VaultFace,VaultCrack,VaultPillar,TempleFloor,TempleTop,TempleFace,TempleRune,TempleCarpet,TempleStairs,TempleDoor,ArenaSand,ArenaWood,ArenaTop,ArenaFace,ArenaBench,ArenaGate,ArenaArch,ArenaCounter,DeepFloor,DeepTop,DeepFace,DeepPad,DeepCrystal;
    public readonly Dictionary<int,Sprite> Plain=new Dictionary<int,Sprite>();
    // One pixel of a kind of ground or of the edge noise; x and y run from the top left and repeat.
    public Color32 At(int kind,int x,int y)=>Pixels[kind][(Period-1-(y&(Period-1)))*Period+(x&(Period-1))];
@@ -96,6 +96,9 @@ namespace BlueMapMigration.Completion
    for(int state=0;state<4;state++){arenaSand.AddRange(Frames("objects:arenasand"+state,16,Tile,Tile));arenaWood.AddRange(Frames("objects:arenawood"+state,16,Tile,Tile));}
    loaded.ArenaSand=arenaSand;loaded.ArenaWood=arenaWood;loaded.ArenaTop=Frames("objects:arenatop",16,Tile,Tile);loaded.ArenaFace=Frames("objects:arenaface",4,Tile,Tile);
    loaded.ArenaBench=Frames("objects:arenabench",4,Tile,Tile);loaded.ArenaGate=Frames("objects:arenagate",1,Tile,Tile);loaded.ArenaArch=Frames("objects:arenaarch",1,Tile,Tile);loaded.ArenaCounter=Frames("objects:arenacounter",3,Tile,Tile);
+   // The depths: dark slabs in the four states of shade, the wall, the rune plate and the crystal that stands taller than a tile.
+   var deepFloor=new List<Sprite>();for(int state=0;state<4;state++)deepFloor.AddRange(Frames("objects:deepfloor"+state,16,Tile,Tile));loaded.DeepFloor=deepFloor;
+   loaded.DeepTop=Frames("objects:deeptop",16,Tile,Tile);loaded.DeepFace=Frames("objects:deepface",4,Tile,Tile);loaded.DeepPad=Frames("objects:deeppad",4,Tile,Tile);loaded.DeepCrystal=Frames("objects:deepcrystal",2,Tile,96);
    return sheet=loaded;
   }
   /// <summary>The whole tree of the new look (trunk and crown) for one of the original crown variants; PineVariant and up is the pine in the snow, WillowVariant and up the willow in the marsh.</summary>
@@ -103,6 +106,7 @@ namespace BlueMapMigration.Completion
   public static Sprite Tree(int variant){var trees=variant>=WillowVariant?Load().Willow:variant>=PineVariant?Load().Pine:Load().Tree;return trees[variant&3];}
   static int Rank(string name)=>name=="ce_sea"?Sea:name=="ce_shore"?Shore:name=="water"?Water:name=="bog_water"?Bog:name=="mud"?Mud:name=="ice"?Ice:OnSnow.Contains(name)?Snow:OnDesert.Contains(name)?Desert:name=="sandstone"?Sandstone:name=="ce_sand"?Sand:name=="path"?Path:name=="ce_dune"?Dune
    :name=="grass"||name=="grass_flowers"||name=="grass_tufts"||name=="ce_grass"||name=="oasis_grass"||OnMarsh.Contains(name)||OnGrass.Contains(name)?Grass:name=="ce_cliff"?Cliff:OnCave.Contains(name)?Cave:name=="cave_wall"?Rock:-1;
+  static bool IsDeepWall(string name)=>name=="void_wall"||name=="cave_wall";
   static bool IsVaultFloor(string name)=>name=="ruin_floor"||name=="ruin_cracked"||name=="ruin_pillar";
   static bool IsWall(string name)=>name=="house_wall"||name=="house_window"||name=="door";
   public static Result Build(Transform parent,FoundationWorldSnapshot snapshot,string[] tileNames,Material material)
@@ -118,6 +122,8 @@ namespace BlueMapMigration.Completion
    bool sandy=Array.IndexOf(names,"dune_sand")>=0;
    // Inside the temple, where its floor lies; the temple in the village is seen from outside and keeps its wall.
    bool hall=Array.IndexOf(names,"temple_floor")>=0;
+   // The depths, and the hall of echoes in the cave: wherever their floor lies.
+   bool deep=Array.IndexOf(names,"void_floor")>=0;
    // Inside the arena and its hall: its wall without any grass. The arena in the village is seen from outside and keeps its old wall. A crate stands on the planks here.
    bool stadium=Array.IndexOf(names,"arena_wall")>=0&&Array.IndexOf(names,"grass")<0;
    if(stadium)for(int i=0;i<names.Length;i++)if(names[i]=="crate")ranks[i]=-1;
@@ -165,7 +171,14 @@ namespace BlueMapMigration.Completion
       int column=NameAt(cell.X-1,cell.Y)!="carpet"?0:NameAt(cell.X+1,cell.Y)!="carpet"?2:1,row=NameAt(cell.X,cell.Y-1)!="carpet"?0:NameAt(cell.X,cell.Y+1)!="carpet"?2:1;
       whole=art.TempleCarpet[row*3+column];
      }
-     else if(hall&&name=="void_stairs")whole=art.TempleStairs[0];
+     else if((hall||deep)&&name=="void_stairs")whole=art.TempleStairs[0];
+     else if(deep&&(name=="void_floor"||name=="rune_pad"||name=="void_crystal"))
+     {
+      whole=art.DeepFloor[((IsDeepWall(NameAt(cell.X,cell.Y-1))?1:0)+(IsDeepWall(NameAt(cell.X-1,cell.Y))?2:0))*16+(cell.Y&3)*4+(cell.X&3)];
+      if(name=="rune_pad")front=art.DeepPad[cell.AtlasY&3];
+      else if(name=="void_crystal"){Node(result.Root.transform,art.DeepCrystal[cell.AtlasY&1],at,cell.Y*32+28,material);result.Standing++;}
+     }
+     else if(deep&&name=="void_wall"){string lower=NameAt(cell.X,cell.Y+1);whole=lower=="void_wall"||lower==""?art.DeepTop[(cell.Y&3)*4+(cell.X&3)]:art.DeepFace[cell.X&3];}
      else if(hall&&name=="temple_door")whole=art.TempleDoor[0];
      else if(name=="ce_boardwalk")whole=art.Boardwalk[(cell.X+cell.Y)&1];
      // The old wall in the forest: seen from above, and from the front where nothing of the wall lies below it.
