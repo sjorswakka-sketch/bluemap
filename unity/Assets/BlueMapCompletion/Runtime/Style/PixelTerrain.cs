@@ -48,7 +48,7 @@ namespace BlueMapMigration.Completion
   sealed class Sheet
   {
    public Texture2D[] Textures=new Texture2D[Noise+1];public Color32[][] Pixels=new Color32[Noise+1][];public Rect[] Area=new Rect[Noise+1];
-   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow,VaultFloor,VaultWall,VaultFace,VaultCrack,VaultPillar;
+   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow,VaultFloor,VaultWall,VaultFace,VaultCrack,VaultPillar,TempleFloor,TempleTop,TempleFace,TempleRune,TempleCarpet,TempleStairs,TempleDoor;
    public readonly Dictionary<int,Sprite> Plain=new Dictionary<int,Sprite>();
    // One pixel of a kind of ground or of the edge noise; x and y run from the top left and repeat.
    public Color32 At(int kind,int x,int y)=>Pixels[kind][(Period-1-(y&(Period-1)))*Period+(x&(Period-1))];
@@ -87,6 +87,10 @@ namespace BlueMapMigration.Completion
    // The vault and the ruins: sixteen flagstone tiles in each of four states of shade (none, wall above, wall to the left, both).
    var vaultFloor=new List<Sprite>();for(int state=0;state<4;state++)vaultFloor.AddRange(Frames("objects:vaultfloor"+state,16,Tile,Tile));loaded.VaultFloor=vaultFloor;
    loaded.VaultWall=Frames("objects:vaultwall",16,Tile,Tile);loaded.VaultFace=Frames("objects:vaultface",4,Tile,Tile);loaded.VaultCrack=Frames("objects:vaultcrack",4,Tile,Tile);loaded.VaultPillar=Frames("objects:vaultpillar",2,Tile,96);
+   // The temple hall: a chequered floor in the same four states of shade, the wall, the runner (three columns by three rows), runes, stairs and door.
+   var templeFloor=new List<Sprite>();for(int state=0;state<4;state++)templeFloor.AddRange(Frames("objects:templefloor"+state,16,Tile,Tile));loaded.TempleFloor=templeFloor;
+   loaded.TempleTop=Frames("objects:templetop",16,Tile,Tile);loaded.TempleFace=Frames("objects:templeface",4,Tile,Tile);loaded.TempleRune=Frames("objects:templerune",4,Tile,Tile);
+   loaded.TempleCarpet=Frames("objects:templecarpet",9,Tile,Tile);loaded.TempleStairs=Frames("objects:templestairs",1,Tile,Tile);loaded.TempleDoor=Frames("objects:templedoor",1,Tile,Tile);
    return sheet=loaded;
   }
   /// <summary>The whole tree of the new look (trunk and crown) for one of the original crown variants; PineVariant and up is the pine in the snow, WillowVariant and up the willow in the marsh.</summary>
@@ -107,6 +111,8 @@ namespace BlueMapMigration.Completion
    if(snowy)for(int i=0;i<names.Length;i++)if(OnGrass.Contains(names[i]))ranks[i]=Snow;
    // In the desert they stand on sand.
    bool sandy=Array.IndexOf(names,"dune_sand")>=0;
+   // Inside the temple, where its floor lies; the temple in the village is seen from outside and keeps its wall.
+   bool hall=Array.IndexOf(names,"temple_floor")>=0;
    if(sandy)for(int i=0;i<names.Length;i++)if(OnGrass.Contains(names[i]))ranks[i]=Desert;
    // A cave mouth stands on the ground beside it: on grass in the open, on the cave floor inside a cave.
    for(int i=0;i<names.Length;i++)if(names[i]=="cave_mouth")
@@ -136,7 +142,23 @@ namespace BlueMapMigration.Completion
       whole=art.Wall[row*3+column];front=name=="house_window"?art.Window[0]:name=="door"?art.Door[0]:null;
      }
      else if(name=="bridge")whole=art.Bridge[(cell.X+cell.Y)&1];
-     else if(name=="temple_wall")whole=art.StoneWall[(cell.X+cell.Y)&1];
+     else if(name=="temple_wall")
+     {
+      if(!hall)whole=art.StoneWall[(cell.X+cell.Y)&1];
+      else{string under=NameAt(cell.X,cell.Y+1);whole=under=="temple_wall"||under==""?art.TempleTop[(cell.Y&3)*4+(cell.X&3)]:art.TempleFace[cell.X&3];}
+     }
+     else if(hall&&(name=="temple_floor"||name=="temple_rune"))
+     {
+      whole=art.TempleFloor[((NameAt(cell.X,cell.Y-1)=="temple_wall"?1:0)+(NameAt(cell.X-1,cell.Y)=="temple_wall"?2:0))*16+(cell.Y&3)*4+(cell.X&3)];
+      if(name=="temple_rune")front=art.TempleRune[cell.AtlasY&3];
+     }
+     else if(hall&&name=="carpet")
+     {
+      int column=NameAt(cell.X-1,cell.Y)!="carpet"?0:NameAt(cell.X+1,cell.Y)!="carpet"?2:1,row=NameAt(cell.X,cell.Y-1)!="carpet"?0:NameAt(cell.X,cell.Y+1)!="carpet"?2:1;
+      whole=art.TempleCarpet[row*3+column];
+     }
+     else if(hall&&name=="void_stairs")whole=art.TempleStairs[0];
+     else if(hall&&name=="temple_door")whole=art.TempleDoor[0];
      else if(name=="ce_boardwalk")whole=art.Boardwalk[(cell.X+cell.Y)&1];
      // The old wall in the forest: seen from above, and from the front where nothing of the wall lies below it.
      else if(name=="stone")whole=art.RuinWall[(NameAt(cell.X,cell.Y+1)=="stone"?0:2)+((cell.X+cell.Y)&1)];

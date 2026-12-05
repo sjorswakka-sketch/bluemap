@@ -5203,6 +5203,149 @@
    "frames": 1,
    "pivotX": 0.0,
    "pivotY": 1.0
+  },
+  {
+   "id": "objects:templefloor0",
+   "file": "temple",
+   "x": 0,
+   "y": 0,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:templefloor1",
+   "file": "temple",
+   "x": 0,
+   "y": 64,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:templefloor2",
+   "file": "temple",
+   "x": 0,
+   "y": 128,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:templefloor3",
+   "file": "temple",
+   "x": 0,
+   "y": 192,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:templetop",
+   "file": "temple",
+   "x": 0,
+   "y": 256,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:templeface",
+   "file": "temple",
+   "x": 0,
+   "y": 320,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:templerune",
+   "file": "temple",
+   "x": 256,
+   "y": 320,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:templecarpet",
+   "file": "temple",
+   "x": 0,
+   "y": 384,
+   "width": 64,
+   "height": 64,
+   "frames": 9,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:templestairs",
+   "file": "temple",
+   "x": 576,
+   "y": 384,
+   "width": 64,
+   "height": 64,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:templedoor",
+   "file": "temple",
+   "x": 640,
+   "y": 384,
+   "width": 64,
+   "height": 64,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "loose:node-df6c3ae5ba9fc1c15589",
+   "file": "loose-temple",
+   "x": 0,
+   "y": 0,
+   "width": 200,
+   "height": 200,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-efb3c245f48518d04e28",
+   "file": "loose-temple",
+   "x": 200,
+   "y": 0,
+   "width": 44,
+   "height": 72,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-3c21f98d2660d9f72128",
+   "file": "loose-temple",
+   "x": 244,
+   "y": 0,
+   "width": 264,
+   "height": 72,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
   }
  ]
 }
