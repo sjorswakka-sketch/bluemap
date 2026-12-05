@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.38](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase42-preview-1767893f), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.39](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase43-preview-e7ff4044), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -198,6 +198,14 @@ De grondlaag kent twee soorten grond meer: de grotvloer (`cave_floor`, ook onder
 Nog niet goed: de wanden hebben geen hoogte. De mijnwerker en de waterlaag in de mijn zijn oud. Het paarse echokristal is donkerblauw. Op de Stoompiek en in de resonantiekamer staat de nieuwe rots naast oude grond. De controle telt in de grot alle tegels; de mijn is op een getekende kaart bekeken.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase42-preview-1767893f), versie 0.38.0-phase42. ZIP `BlueMapUnityPreview-phase-42-1767893f-Windows-x64.zip`: 78,118,086 bytes, SHA256 `aa6a7a826b1195a6c67f323d8b3b71e1d4eb02fb7e7e77dc8c9e82a7f35176b8`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.39: de sneeuw in de nieuwe look
+
+De grondlaag kent twee soorten grond meer: ijs (`ice`, boven water en onder het pad) en sneeuw (`snow`, ook onder pollen, struiken en dennen; boven gras en onder klif en rots). Op een kaart met sneeuw staan rotsen, de put en kratten op sneeuw in plaats van op gras. De den is net als de gewone boom een hele nieuwe boom op de plek van de oude kruin (`PixelTerrain.Tree`, variant 8 en hoger). Grond, pollen, struiken, rotsen en dennen staan in `snow.bytes`, 33 losse tekeningen in `loose-snow.bytes`; alles komt uit `make_snow.py`.
+
+Nog niet goed: de daken hebben geen sneeuw. De vier bewoners en de oude water- en berglaag zijn oud. Spinazie, boerenkool en veldsla lijken op elkaar; rode kool is wijnrood en de alpenaster blauw. Het vuur in de vuurkorf beweegt niet. De controle telt in het IJsdal alle tegels, het ijs en de dennen; de Dampkroon is op een getekende kaart bekeken, de Bergpas niet.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase43-preview-e7ff4044), versie 0.39.0-phase43. ZIP `BlueMapUnityPreview-phase-43-e7ff4044-Windows-x64.zip`: 78,175,988 bytes, SHA256 `50b5007e5212ac4dcb44c77f8e77272da35520057beb7c8e814ca82e45580d40`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 

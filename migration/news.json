@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "De hele game krijgt een nieuwe pixel-art look. Het dorp, het bos, de kust en de grot met de mijn zijn klaar, net als de held, de bewoners en alle wezens; de andere gebieden volgen, een heel gebied per update. Zet de nieuwe look aan in het spel via Instellingen.",
-    "en": "The whole game is getting a new pixel-art look. The village, the forest, the coast and the cave with the mine are done, as are the hero, the villagers and all creatures; the other areas follow, one whole area per update. Turn the new look on in the game under Settings."
+    "nl": "De hele game krijgt een nieuwe pixel-art look. Het dorp, het bos, de kust, de grot met de mijn en de sneeuw zijn klaar, net als de held, de bewoners en alle wezens; de andere gebieden volgen, een heel gebied per update. Zet de nieuwe look aan in het spel via Instellingen.",
+    "en": "The whole game is getting a new pixel-art look. The village, the forest, the coast, the cave with the mine and the snow are done, as are the hero, the villagers and all creatures; the other areas follow, one whole area per update. Turn the new look on in the game under Settings."
   },
   "updates": [
+    {
+      "version": "0.39",
+      "date": "5 dec 2026",
+      "text": {
+        "nl": "De sneeuw is nu in de nieuwe look: het IJsdal, de Bergpas en de Dampkroon hebben nieuwe sneeuw en nieuw ijs, besneeuwde dennen, en alles wat je er verzamelt is opnieuw getekend.",
+        "en": "The snow is now in the new look: the three snow maps have new snow and ice, snowy pines, and everything you gather there has been redrawn."
+      }
+    },
     {
       "version": "0.38",
       "date": "5 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "Het bos is nu helemaal in de nieuwe look: alle planten, bessenstruiken, paddenstoelen, de kist, de waterval en de ruïne zijn opnieuw getekend.",
         "en": "The forest is now fully in the new look: all plants, berry bushes, mushrooms, the chest, the waterfall and the ruin have been redrawn."
-      }
-    },
-    {
-      "version": "0.34",
-      "date": "5 dec 2026",
-      "text": {
-        "nl": "Alle 35 wezens zijn opnieuw getekend, ook de golems, de slijmkoning en de wachter.",
-        "en": "All 35 creatures have been redrawn, including the golems, the slime king and the guardian."
       }
     }
   ]
