@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.42](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase46-preview-03ee0f35), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.43](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase47-preview-e97559ca), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -230,6 +230,14 @@ Gebouwde plekken houden rechte randen. Hun tegels gaan daarom niet door de grond
 Nog niet goed: grote muurvlakken zijn eentonig. Het water in de rietkluis heeft een rechte rand en de brug is die uit het dorp. Welke zuil afgebroken is volgt uit de plek op de kaart. De bewoner is oud. De controle telt in de ruïnes alle tegels, de barsten en de zuilen; de rietkluis is op een getekende kaart bekeken.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase46-preview-03ee0f35), versie 0.42.0-phase46. ZIP `BlueMapUnityPreview-phase-46-03ee0f35-Windows-x64.zip`: 78,370,220 bytes, SHA256 `4545247f293717a905c58e92b12d133f065e5894c32cece684e685bac749350b`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.43: de tempel van binnen in de nieuwe look
+
+Weer hele tegels met rechte randen, zoals in de rietkluis. `hall` in `PixelTerrain.Build` is waar op een kaart met `temple_floor`; alleen daar krijgen `temple_wall` (bovenkant of voorkant), `carpet` (drie kolommen bij drie rijen, naar de buren), `void_stairs` en `temple_door` hun nieuwe tegel. In het dorp houdt de tempelmuur zijn tekening van buiten. `temple_floor` en `temple_rune` krijgen een vloertegel uit een dambord van zestien, in vier standen van schaduw; de rune ligt als detail op de vloer. Alles staat in `temple.bytes`, drie losse tekeningen in `loose-temple.bytes`; alles komt uit `make_temple.py`.
+
+Nog niet goed: runen, trap en zegel zijn blauw in plaats van paars. De runen bewegen niet. De loper heeft bij de uitstulping geen nette hoek. `carpet` en `void_stairs` op andere kaarten (arenahal, dieptes) zijn nog oud.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase47-preview-e97559ca), versie 0.43.0-phase47. ZIP `BlueMapUnityPreview-phase-47-e97559ca-Windows-x64.zip`: 78,440,261 bytes, SHA256 `00cdedef6681d8debb994f6535221048eacc8b66fc3fce2bd9c5b8cc82a04c27`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
