@@ -44,7 +44,7 @@ namespace BlueMapMigration.Player
         /// <summary>Set by the new look: the height of the view in original pixels, chosen so one drawn pixel covers a whole number of screen pixels. Zero keeps the original view.</summary>
         public float PixelViewHeight {get;set;}
         private GameObject pixelGround;
-        // The crowns of ordinary trees with their original drawing and variant, so the new look can show its own tree and give the original back.
+        // The crowns of ordinary trees and of pines with their original drawing and variant, so the new look can show its own tree and give the original back.
         private readonly List<Tuple<SpriteRenderer,Sprite,int>> treeCrowns = new List<Tuple<SpriteRenderer,Sprite,int>>();
         /// <summary>How many trees show the drawing of the new look right now.</summary>
         public int PixelTrees {get;private set;}
@@ -177,6 +177,7 @@ namespace BlueMapMigration.Player
                     var crown=SpriteNode(catalog.GetSprite("canopy:"+name+":"+cell.AtlasY),FoundationCoordinates.ToUnity(at),(int)at.y,terrainRoot.transform);
                     crowns.Add(Tuple.Create(crown,at));
                     if(name=="tree")treeCrowns.Add(Tuple.Create(crown,crown.sprite,cell.AtlasY));
+                    else if(name=="pine")treeCrowns.Add(Tuple.Create(crown,crown.sprite,BlueMapMigration.Completion.PixelTerrain.PineVariant+(cell.AtlasY&3)));
                 }
                 int waterRow = name=="water" ? 0 : name=="ce_sea" ? 1 : name=="bog_water" ? 2 : name=="ce_shore" ? 3 : -1;
                 if (waterRow>=0) waters.Add(Tuple.Create(node,cell.X,cell.Y,waterRow));
