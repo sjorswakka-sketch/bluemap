@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.34](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase38-preview-538663bb), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.35](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase39-preview-078908f8), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -166,6 +166,14 @@ De laatste 18 zijn getekend, waaronder de golems, de slijmkoning en de wachter v
 Nog niet goed: de grote vijanden zijn dezelfde tekencode met meer pixels (elk dier is getekend op een veld van 64 bij 64 eenheden), dus ze hebben grovere vormen en minder detail dan hun grootte toelaat. Paars bestaat niet in het vaste palet: de leegtegolem is blauw, de wachter grijs met blauwe kristallen. Vijf zijn een andere vijand in andere kleuren (sluiper, huidmot, hoeder, leegtegolem, wachter). De eindbazen en de meeste andere zijn alleen op het tekenblad bekeken, niet in de game. Projectielen, pilaren en aanvalseffecten zijn nog oud.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase38-preview-538663bb), versie 0.34.0-phase38. ZIP `BlueMapUnityPreview-phase-38-538663bb-Windows-x64.zip`: 77,901,590 bytes, SHA256 `8037806ffb6ec18b9a1b500a692b78c082cdfb85e832bd72d40956440c58c29a`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.35: het bos in de nieuwe look
+
+Het eerste hele gebied na het dorp. In het Fluisterbos en aan de bosrand zijn de 27 losse tekeningen die nog oud waren opnieuw getekend (planten om te verzamelen, bessenstruiken, noten, paddenstoelen, takken, stenen, koperrots, stronk, kist, hekken, schietschijf, vlag, sporen, waterval), samen in `loose-forest.bytes`. De ruïnemuur (tegel `stone`), de trap van de ruïne en de grotingang zijn nieuwe tegels in `objects.png`; een grotingang krijgt alleen in de open lucht gras onder zich.
+
+Nog niet goed: planten en struiken zijn uit ronde vormen getekend en lijken op elkaar. Roze en paars bestaan niet in het palet. Andere toestanden van een voorwerp (open kist, geplukte struik) zijn nog oud. De waterval beweegt niet. De controle telt in het bos de nieuwe tekeningen en de 68 muurtegels; de rest is op een getekende kaart bekeken. Buiten dorp en bos zijn grond en voorwerpen nog oud.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase39-preview-078908f8), versie 0.35.0-phase39. ZIP `BlueMapUnityPreview-phase-39-078908f8-Windows-x64.zip`: 77,942,167 bytes, SHA256 `d1feb8a7d019a6b789481c631b6903d8304e79658d8801197217dd26902b2448`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
