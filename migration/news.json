@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "De hele game krijgt een nieuwe pixel-art look. Het dorp, het bos, de kust, de grot met de mijn, de sneeuw, de woestijn en het moeras zijn klaar, net als de held, de bewoners en alle wezens; de andere gebieden volgen, een heel gebied per update. Zet de nieuwe look aan in het spel via Instellingen.",
-    "en": "The whole game is getting a new pixel-art look. The village, the forest, the coast, the cave with the mine, the snow, the desert and the marsh are done, as are the hero, the villagers and all creatures; the other areas follow, one whole area per update. Turn the new look on in the game under Settings."
+    "nl": "De hele game krijgt een nieuwe pixel-art look. Het dorp, het bos, de kust, de grot met de mijn, de sneeuw, de woestijn, het moeras en de ruïnes zijn klaar, net als de held, de bewoners en alle wezens; de andere gebieden volgen, een heel gebied per update. Zet de nieuwe look aan in het spel via Instellingen.",
+    "en": "The whole game is getting a new pixel-art look. The village, the forest, the coast, the cave with the mine, the snow, the desert, the marsh and the ruins are done, as are the hero, the villagers and all creatures; the other areas follow, one whole area per update. Turn the new look on in the game under Settings."
   },
   "updates": [
+    {
+      "version": "0.42",
+      "date": "5 dec 2026",
+      "text": {
+        "nl": "De rietkluis en de ruïnes zijn nu in de nieuwe look: een vloer van lichte tegels, donkere muren met schaduw, hoge zuilen, en de boekenkast, de gedenksteen en de schietschijf zijn opnieuw getekend.",
+        "en": "The reed vault and the ruins are now in the new look: a floor of pale flagstones, dark walls that cast shade, tall pillars, and the bookcase, the memorial stone and the target have been redrawn."
+      }
+    },
     {
       "version": "0.41",
       "date": "5 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De grot en de mijn zijn nu in de nieuwe look: rotswanden met rafelige randen, kristallen, stalagmieten, de kern van de mijn en de fakkels zijn opnieuw getekend.",
         "en": "The cave and the mine are now in the new look: rock walls with ragged edges, crystals, stalagmites, the core of the mine and the torches have been redrawn."
-      }
-    },
-    {
-      "version": "0.37",
-      "date": "5 dec 2026",
-      "text": {
-        "nl": "De kust is nu helemaal in de nieuwe look: de vuurtoren, de boten, de havengebouwen, het waterrad en alles wat je er verzamelt zijn opnieuw getekend.",
-        "en": "The coast is now fully in the new look: the lighthouse, the boats, the harbour buildings, the water wheel and everything you gather there have been redrawn."
       }
     }
   ]

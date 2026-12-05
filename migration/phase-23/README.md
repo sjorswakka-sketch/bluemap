@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.41](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase45-preview-2377f836), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.42](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase46-preview-03ee0f35), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -222,6 +222,14 @@ De grondlaag kent twee soorten grond meer: moeraswater (`bog_water`, boven water
 Nog niet goed: de wilgen aan de rand staan in een strakke rij. De vlonders zijn de brug uit het dorp en het pad is de aarde van het dorp. De drie tentoonstellingstafels verschillen alleen in het lint; de kattenstaart is wijnrood. De oude waterlaag is oud. De controle telt in het Kruipmoeras alle tegels, de wilgen en het riet.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase45-preview-2377f836), versie 0.41.0-phase45. ZIP `BlueMapUnityPreview-phase-45-2377f836-Windows-x64.zip`: 78,311,169 bytes, SHA256 `dc365f0ea10f8d8613a6a65066e3d30098bc9ea49c9e38b2e31f81906a061b66`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.42: de rietkluis en de ruïnes in de nieuwe look
+
+Gebouwde plekken houden rechte randen. Hun tegels gaan daarom niet door de grondlaag met rangen, maar zijn hele tekeningen, net als het dak en de huismuur; de grondlaag (zestien soorten, vol) is niet verbreed. `ruin_floor`, `ruin_cracked` en `ruin_pillar` krijgen een vloertegel uit zestien die op elkaar aansluiten, in vier standen van schaduw (geen, muur erboven, muur links, beide). `ruin_wall` toont de bovenkant van de muur, of de voorkant waar er geen muur onder ligt. De barst ligt als detail op de vloer; de zuil is een staande tekening van anderhalve tegel hoog, gesorteerd op zijn voet. De trap gebruikt de bestaande tekening uit het bos. Alles staat in `vault.bytes`, negen losse tekeningen in `loose-vault.bytes`; alles komt uit `make_vault.py`.
+
+Nog niet goed: grote muurvlakken zijn eentonig. Het water in de rietkluis heeft een rechte rand en de brug is die uit het dorp. Welke zuil afgebroken is volgt uit de plek op de kaart. De bewoner is oud. De controle telt in de ruïnes alle tegels, de barsten en de zuilen; de rietkluis is op een getekende kaart bekeken.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase46-preview-03ee0f35), versie 0.42.0-phase46. ZIP `BlueMapUnityPreview-phase-46-03ee0f35-Windows-x64.zip`: 78,370,220 bytes, SHA256 `4545247f293717a905c58e92b12d133f065e5894c32cece684e685bac749350b`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
