@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.33.0-phase37");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.34.0-phase38");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -457,24 +457,25 @@ namespace BlueMapMigration.Completion
             bool peopleOn = peopleNodes.Length >= 3 && peopleNodes.Any(node => node.sprite.name.StartsWith("people:op_", StringComparison.Ordinal)) && peopleNodes.Select(node => node.sprite.name.Split(':')[1]).Distinct().Count() >= 3
                 && peopleNodes.All(node => node.sprite.rect.width == 64 && node.sprite.rect.height == 96 && node.sprite.pixelsPerUnit == 64 && node.sprite.texture.filterMode == FilterMode.Point);
             // The first creatures of the new look: each frame twice its original cell at twice the density, so nothing changes size.
-            string[] foeNames = { "slime", "slime_red", "slime_blue", "bat", "trail_hare", "trail_moth", "trail_gull", "trail_fox", "npc_muis", "zandhaas", "woestijnvos", "moerasvors", "waterslang", "slime_spitter", "mage", "prism_moth", "skeleton" };
+            string[] foeNames = { "slime", "slime_red", "slime_blue", "bat", "trail_hare", "trail_moth", "trail_gull", "trail_fox", "npc_muis", "zandhaas", "woestijnvos", "moerasvors", "waterslang", "slime_spitter", "mage", "prism_moth", "skeleton",
+                "rf_listener", "rf_bramble", "lw_stalker", "lw_warden", "lw_singer", "snow_macaque", "crystal_beetle", "hb_moth", "hb_root", "cv_slinger", "cv_ram", "ad_crab", "ad_wisp", "ad_keeper", "golem", "golem_void", "king", "guardian" };
             var foeNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.enabled && node.sprite != null && node.sprite.name.StartsWith("foe:", StringComparison.Ordinal)).ToArray();
-            int foeFrames = foeNames.Count(name => { var frame = BlueMapMigration.Combat.EncounterPresentation.PixelFrame(name, 0); return frame != null && frame.rect.width == 64 && frame.rect.height == 64 && frame.pixelsPerUnit == 128 && frame.texture.filterMode == FilterMode.Point && BlueMapMigration.Combat.EncounterPresentation.PixelFrame(name, 99) != null; });
-            bool foesOn = BlueMapMigration.Combat.EncounterPresentation.PixelLook && foeFrames == 17 && BlueMapMigration.Combat.EncounterPresentation.PixelFrame("golem", 0) == null && BlueMapMigration.Combat.EncounterPresentation.PixelFrame("slime", 0, 1) == null
+            int foeFrames = foeNames.Count(name => { var frame = BlueMapMigration.Combat.EncounterPresentation.PixelFrame(name, 0); return frame != null && frame.rect.width >= 64 && frame.rect.width == frame.rect.height && frame.pixelsPerUnit == 128 && frame.texture.filterMode == FilterMode.Point && BlueMapMigration.Combat.EncounterPresentation.PixelFrame(name, 99) != null; });
+            bool foesOn = BlueMapMigration.Combat.EncounterPresentation.PixelLook && foeFrames == 35 && BlueMapMigration.Combat.EncounterPresentation.PixelFrame("no_such_creature", 0) == null && BlueMapMigration.Combat.EncounterPresentation.PixelFrame("guardian", 7).rect.width == 192 && BlueMapMigration.Combat.EncounterPresentation.PixelFrame("golem", 0).rect.width == 128 && BlueMapMigration.Combat.EncounterPresentation.PixelFrame("slime", 0, 1) == null
                 && BlueMapMigration.Combat.EncounterPresentation.PixelFrame("skeleton", 3, 3) != null && BlueMapMigration.Combat.EncounterPresentation.PixelFrame("skeleton", 3, 3) != BlueMapMigration.Combat.EncounterPresentation.PixelFrame("skeleton", 3, 2)
                 && BlueMapMigration.Combat.EncounterPresentation.PixelFrame("bat", 2) != BlueMapMigration.Combat.EncounterPresentation.PixelFrame("bat", 0);
             bool objectsOn = newTrees > 20 && newTrees == route.PixelTrees && roofTiles > 8 && wallTiles > 8 && fronts > 2 && fronts < wallTiles && bridgeTiles > 0;
             int groundCount = ground == null ? 0 : ground.Ground, groundJoined = ground == null ? 0 : ground.Joined, groundDetails = ground == null ? 0 : ground.Details, groundPages = ground == null ? 0 : ground.Pages;
             // The village has no creatures: go to the forest, stand beside one and look at it resting and fighting.
             string lookMap = state.MapId; Travel("forest"); route.Tick(.1);
-            string[] foeFirst = { "slime_spitter", "skeleton", "mage" };
+            string[] foeFirst = { "hb_root", "hb_moth", "golem", "slime_spitter" };
             var foeActor = route.Encounter.Actors.Where(actor => BlueMapMigration.Combat.EncounterPresentation.PixelFrame(actor.Text("sheet", actor.Kind), 0) != null).OrderBy(actor => { int at = Array.IndexOf(foeFirst, actor.Text("sheet", actor.Kind)); return at < 0 ? 9 : at; }).FirstOrDefault();
             if (foeActor != null) { world.Teleport(foeActor.Position + new Vector2(44, 10)); world.FocusCameraOnPlayer(); }
             route.Tick(.05); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             Func<SpriteRenderer[]> foesShown = () => UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.enabled && node.gameObject.activeInHierarchy && node.sprite != null && node.sprite.name.StartsWith("foe:", StringComparison.Ordinal)).ToArray();
             var foeResting = foesShown(); string foeKinds = String.Join(",", foeResting.Select(node => node.sprite.name.Split(':')[1]).Distinct().OrderBy(name => name, StringComparer.Ordinal));
             // Twice the pixels at twice the density: as large in the world as the original cell of 32 at 64 per unit.
-            bool foeSized = foeResting.All(node => Mathf.Abs(node.sprite.bounds.size.x - .5f) < .0001f && node.sprite.texture.filterMode == FilterMode.Point);
+            bool foeSized = foeResting.All(node => Mathf.Abs(node.sprite.bounds.size.x - node.sprite.rect.width / 128f) < .0001f && node.sprite.texture.filterMode == FilterMode.Point);
             route.CombatSimulationEnabled = true; route.Tick(.05); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             int foeFighting = route.Encounter.PixelFoes, foeFightNodes = foesShown().Length;
             Capture("pixel");

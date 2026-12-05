@@ -45,6 +45,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[35], '0.31.0-phase35')
         self.assertEqual(package.PREVIEW_VERSIONS[36], '0.32.0-phase36')
         self.assertEqual(package.PREVIEW_VERSIONS[37], '0.33.0-phase37')
+        self.assertEqual(package.PREVIEW_VERSIONS[38], '0.34.0-phase38')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -68,15 +69,25 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (267, 1490))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (285, 1567))
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
         foes = index['sheets'][247:]
         self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis',
-                                                                         'zandhaas', 'woestijnvos', 'moerasvors', 'waterslang', 'slime_spitter', 'mage', 'prism_moth', 'skeleton', 'skeleton:1', 'skeleton:2', 'skeleton:3')])
-        for row, sheet in enumerate(foes):
+                                                                         'zandhaas', 'woestijnvos', 'moerasvors', 'waterslang', 'slime_spitter', 'mage', 'prism_moth', 'skeleton', 'skeleton:1', 'skeleton:2', 'skeleton:3',
+                                                                         'rf_listener', 'rf_bramble', 'lw_stalker', 'lw_warden', 'lw_singer', 'snow_macaque', 'crystal_beetle', 'hb_moth', 'hb_root', 'cv_slinger', 'cv_ram',
+                                                                         'ad_crab', 'ad_wisp', 'ad_keeper', 'golem', 'golem_void', 'king', 'guardian')])
+        # Every creature of the game is drawn: each sheet named in the original enemy data, plus the cat.
+        self.assertEqual(len({s['id'].split(':')[1] for s in foes}), 35)
+        rows, down = {}, 0
+        for sheet in foes:
+            rows[sheet['id'].split(':')[1]] = rows.get(sheet['id'].split(':')[1], 0) + 1
+        for sheet in foes:
             original = (ROOT / 'assets' / ('pixel_' + sheet['id'].split(':')[1] + '.png')).read_bytes()
-            self.assertEqual((sheet['file'], sheet['x'], sheet['y'], sheet['width'], sheet['height'], sheet['pivotY']), ('foes', 0, row * 64, 64, 64, 0.5))
-            self.assertEqual(sheet['frames'] * 32, int.from_bytes(original[16:20], 'big'))
+            # A new cell is twice the original one (the original height divided by its rows), shown at twice the density.
+            cell = int.from_bytes(original[20:24], 'big') // rows[sheet['id'].split(':')[1]]
+            self.assertEqual((sheet['file'], sheet['x'], sheet['y'], sheet['width'], sheet['height'], sheet['pivotY']), ('foes', 0, down, cell * 2, cell * 2, 0.5))
+            self.assertEqual(sheet['frames'] * cell, int.from_bytes(original[16:20], 'big'))
+            down += cell * 2
         self.assertTrue((ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Resources/BlueMapPixelArt/foes.bytes').read_bytes().startswith(b'\x89PNG'))
         self.assertEqual((index['sheets'][36]['id'], index['sheets'][36]['width'], index['sheets'][36]['height']), ('loose:node-a22370caba090f95bc1a', 136, 148))
         # The villagers: every original resident sheet except the cat, and the two village workers, has six sheets (three directions, standing 4 and walking 8), one row each in one picture.
