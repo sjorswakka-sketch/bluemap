@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.37](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase41-preview-594e0478), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.38](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase42-preview-1767893f), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -190,6 +190,14 @@ De losse voorwerpen van de kustkaarten en de getijdenholte staan in de index `Bl
 Nog niet goed: de twee bewoners van de haven zijn oud. De rustende wachter is de zwakste tekening. Bloemen lijken op elkaar; roze en paars bestaan niet in het palet. Andere toestanden van een voorwerp zijn oud. De controle telt op de kustkaart de nieuwe tekeningen; de andere kaarten zijn niet in de game bekeken.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase41-preview-594e0478), versie 0.37.0-phase41. ZIP `BlueMapUnityPreview-phase-41-594e0478-Windows-x64.zip`: 78,075,333 bytes, SHA256 `d9403936cdab8539acfca83cde396e6e8e2ba0ee74ac2414773a5a596f55a642`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.38: de grot en de mijn in de nieuwe look
+
+De grondlaag kent twee soorten grond meer: de grotvloer (`cave_floor`, ook onder kristallen en stalagmieten) en de rots (`cave_wall`), de hoogste soort. De rots groeit met een rafelige, beschaduwde rand in de vloer; er zijn dus geen muurtegels. De ring van buren telt nu vier bits per buur, zodat er tot vijftien soorten grond kunnen zijn. Grond en tegels staan in `cave.bytes`, vijftien losse tekeningen in `loose-cave.bytes`; de vijf spiegels met lichtstraal zijn de originelen op dubbele grootte, omgezet naar het palet (`to_palette` in `make_cave.py`).
+
+Nog niet goed: de wanden hebben geen hoogte. De mijnwerker en de waterlaag in de mijn zijn oud. Het paarse echokristal is donkerblauw. Op de Stoompiek en in de resonantiekamer staat de nieuwe rots naast oude grond. De controle telt in de grot alle tegels; de mijn is op een getekende kaart bekeken.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase42-preview-1767893f), versie 0.38.0-phase42. ZIP `BlueMapUnityPreview-phase-42-1767893f-Windows-x64.zip`: 78,118,086 bytes, SHA256 `aa6a7a826b1195a6c67f323d8b3b71e1d4eb02fb7e7e77dc8c9e82a7f35176b8`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
