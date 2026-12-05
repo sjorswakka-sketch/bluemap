@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "De hele game krijgt een nieuwe pixel-art look. Het dorp, het bos, de kust, de grot met de mijn, de sneeuw, de woestijn, het moeras, de ruïnes, de tempel, de arena en de dieptes zijn klaar, net als de held, de bewoners en alle wezens; de andere gebieden volgen, een heel gebied per update. Zet de nieuwe look aan in het spel via Instellingen.",
-    "en": "The whole game is getting a new pixel-art look. The village, the forest, the coast, the cave with the mine, the snow, the desert, the marsh, the ruins, the temple, the arena and the depths are done, as are the hero, the villagers and all creatures; the other areas follow, one whole area per update. Turn the new look on in the game under Settings."
+    "nl": "De hele game krijgt een nieuwe pixel-art look. Het dorp, het bos, de kust, de grot met de mijn, de sneeuw, de woestijn, het moeras, de ruïnes, de tempel, de arena, de dieptes en de getijdenholte zijn klaar, net als de held, de bewoners en alle wezens; de andere gebieden volgen, een heel gebied per update. Zet de nieuwe look aan in het spel via Instellingen.",
+    "en": "The whole game is getting a new pixel-art look. The village, the forest, the coast, the cave with the mine, the snow, the desert, the marsh, the ruins, the temple, the arena, the depths and the tidal hollow are done, as are the hero, the villagers and all creatures; the other areas follow, one whole area per update. Turn the new look on in the game under Settings."
   },
   "updates": [
+    {
+      "version": "0.46",
+      "date": "5 dec 2026",
+      "text": {
+        "nl": "De getijdenholte is nu in de nieuwe look: een vloer van natte platen met plassen en mos, een donkere zeemuur met wier, en schuim waar het water tegen de steen staat.",
+        "en": "The tidal hollow is now in the new look: a floor of wet slabs with puddles and moss, a dark sea wall with weed, and foam where the water meets the stone."
+      }
+    },
     {
       "version": "0.45",
       "date": "5 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De rietkluis en de ruïnes zijn nu in de nieuwe look: een vloer van lichte tegels, donkere muren met schaduw, hoge zuilen, en de boekenkast, de gedenksteen en de schietschijf zijn opnieuw getekend.",
         "en": "The reed vault and the ruins are now in the new look: a floor of pale flagstones, dark walls that cast shade, tall pillars, and the bookcase, the memorial stone and the target have been redrawn."
-      }
-    },
-    {
-      "version": "0.41",
-      "date": "5 dec 2026",
-      "text": {
-        "nl": "Het moeras is nu in de nieuwe look: het Kruipmoeras heeft nieuw moeraswater met kroos, natte modder, hoog riet en nieuwe wilgen, en alles wat je er verzamelt is opnieuw getekend.",
-        "en": "The marsh is now in the new look: it has new bog water with duckweed, wet mud, tall reeds and new willows, and everything you gather there has been redrawn."
       }
     }
   ]
