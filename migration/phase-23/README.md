@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.46](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase50-preview-07b752cd), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.47](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase51-preview-ec925c06), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -262,6 +262,14 @@ Weer hele tegels met rechte randen. `tidal` in `PixelTerrain.Build` is waar op e
 Nog niet goed: een kleine stap. De steen is warm grijs geworden en lijkt op die van de ruïnes. Grote vlakken zijn eentonig. Links, rechts en onder het water is de rand een rechte lijn. Niets beweegt.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase50-preview-07b752cd), versie 0.46.0-phase50. ZIP `BlueMapUnityPreview-phase-50-07b752cd-Windows-x64.zip`: 78,664,988 bytes, SHA256 `d8e9bc479e89b52f7d5945e7a62fac5b49490b3e83c7b940f66b0bae77c55611`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.47: de kamers in de nieuwe look
+
+Weer hele tegels met rechte randen. `indoor` in `PixelTerrain.Build` is waar op een kaart met `wood_wall` (herberg, winkel, smederij, bibliotheek, huis, vissershut, werkplaats aan de kust); `study` op een kaart met `meer_bibvloer` (de bibliotheek). `wood_floor`, `meer_bibvloer`, `crate`, `counter`, `bed` en `mat` krijgen een vloertegel uit zestien, in vier standen van schaduw: parket in de bibliotheek, anders de planken van de arenahal; krat, toonbank, bed en mat liggen daar als detail op. `wood_wall` toont bovenkant of voorkant, `shelf` is een boekenkast, `meer_tapijt` het groene kleed (drie kolommen bij drie rijen), `carpet` de loper van de tempel. Alles staat in `indoor.bytes`, 24 losse tekeningen in `loose-indoor.bytes`; alles komt uit `make_indoor.py`.
+
+Nog niet goed: tafels en toonbanken hebben bijna de kleur van de vloer. De kamers met planken lijken op elkaar. De boekenkasten tegen de zijmuur zijn niet gedraaid. De drie gasten aan de avondtafel (`supper_actor.gd`) zijn oud. De controle telt de bibliotheek en de herberg; de andere kamers zijn op getekende kaarten bekeken.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase51-preview-ec925c06), versie 0.47.0-phase51. ZIP `BlueMapUnityPreview-phase-51-ec925c06-Windows-x64.zip`: 78,697,404 bytes, SHA256 `fcc9d023b6ae4ba58815a0cd7ac28cab40f3951ed83f557979f73bbd5d198347`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 

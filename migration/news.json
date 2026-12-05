@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "De hele game krijgt een nieuwe pixel-art look. Het dorp, het bos, de kust, de grot met de mijn, de sneeuw, de woestijn, het moeras, de ruïnes, de tempel, de arena, de dieptes en de getijdenholte zijn klaar, net als de held, de bewoners en alle wezens; de andere gebieden volgen, een heel gebied per update. Zet de nieuwe look aan in het spel via Instellingen.",
-    "en": "The whole game is getting a new pixel-art look. The village, the forest, the coast, the cave with the mine, the snow, the desert, the marsh, the ruins, the temple, the arena, the depths and the tidal hollow are done, as are the hero, the villagers and all creatures; the other areas follow, one whole area per update. Turn the new look on in the game under Settings."
+    "nl": "De hele game krijgt een nieuwe pixel-art look. Het dorp, het bos, de kust, de grot met de mijn, de sneeuw, de woestijn, het moeras, de ruïnes, de tempel, de arena, de dieptes, de getijdenholte en de kamers zijn klaar, net als de held, de bewoners en alle wezens; de andere gebieden volgen, een heel gebied per update. Zet de nieuwe look aan in het spel via Instellingen.",
+    "en": "The whole game is getting a new pixel-art look. The village, the forest, the coast, the cave with the mine, the snow, the desert, the marsh, the ruins, the temple, the arena, the depths, the tidal hollow and the rooms are done, as are the hero, the villagers and all creatures; the other areas follow, one whole area per update. Turn the new look on in the game under Settings."
   },
   "updates": [
+    {
+      "version": "0.47",
+      "date": "5 dec 2026",
+      "text": {
+        "nl": "De kamers zijn nu in de nieuwe look: de herberg, de winkel, de smederij, de bibliotheek, je huis, de vissershut en de werkplaats. Met houten muren, boekenkasten, parket in de bibliotheek en nieuwe meubels.",
+        "en": "The rooms are now in the new look: the inn, the shop, the smithy, the library, your home, the fisher's hut and the workshop. With timber walls, bookcases, parquet in the library and new furniture."
+      }
+    },
     {
       "version": "0.46",
       "date": "5 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De tempel is van binnen nu in de nieuwe look: een dambordvloer, donkere muren, een rode loper met gouden rand en runen die blauw gloeien in de vloer.",
         "en": "Inside, the temple is now in the new look: a chequered floor, dark walls, a red runner with a gold border and runes that glow blue in the floor."
-      }
-    },
-    {
-      "version": "0.42",
-      "date": "5 dec 2026",
-      "text": {
-        "nl": "De rietkluis en de ruïnes zijn nu in de nieuwe look: een vloer van lichte tegels, donkere muren met schaduw, hoge zuilen, en de boekenkast, de gedenksteen en de schietschijf zijn opnieuw getekend.",
-        "en": "The reed vault and the ruins are now in the new look: a floor of pale flagstones, dark walls that cast shade, tall pillars, and the bookcase, the memorial stone and the target have been redrawn."
       }
     }
   ]
