@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "De hele game krijgt een nieuwe pixel-art look. Het dorp, het bos, de kust, de grot met de mijn en de sneeuw zijn klaar, net als de held, de bewoners en alle wezens; de andere gebieden volgen, een heel gebied per update. Zet de nieuwe look aan in het spel via Instellingen.",
-    "en": "The whole game is getting a new pixel-art look. The village, the forest, the coast, the cave with the mine and the snow are done, as are the hero, the villagers and all creatures; the other areas follow, one whole area per update. Turn the new look on in the game under Settings."
+    "nl": "De hele game krijgt een nieuwe pixel-art look. Het dorp, het bos, de kust, de grot met de mijn, de sneeuw en de woestijn zijn klaar, net als de held, de bewoners en alle wezens; de andere gebieden volgen, een heel gebied per update. Zet de nieuwe look aan in het spel via Instellingen.",
+    "en": "The whole game is getting a new pixel-art look. The village, the forest, the coast, the cave with the mine, the snow and the desert are done, as are the hero, the villagers and all creatures; the other areas follow, one whole area per update. Turn the new look on in the game under Settings."
   },
   "updates": [
+    {
+      "version": "0.40",
+      "date": "5 dec 2026",
+      "text": {
+        "nl": "De woestijn is nu in de nieuwe look: de Dorstvallei en de Zonnekloof hebben nieuw zand en zandsteen, hoge cactussen, en de bron en alles wat je er verzamelt zijn opnieuw getekend.",
+        "en": "The desert is now in the new look: the two desert maps have new sand and sandstone, tall cacti, and the spring and everything you gather there have been redrawn."
+      }
+    },
     {
       "version": "0.39",
       "date": "5 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De kust heeft nieuwe grond: zee met branding, ondiep water, strand, duin, klif en steigerplanken, op alle zes kustkaarten.",
         "en": "The coast has new ground: sea with surf, shallows, beach, dune, cliff and boardwalk planks, on all six coast maps."
-      }
-    },
-    {
-      "version": "0.35",
-      "date": "5 dec 2026",
-      "text": {
-        "nl": "Het bos is nu helemaal in de nieuwe look: alle planten, bessenstruiken, paddenstoelen, de kist, de waterval en de ruïne zijn opnieuw getekend.",
-        "en": "The forest is now fully in the new look: all plants, berry bushes, mushrooms, the chest, the waterfall and the ruin have been redrawn."
       }
     }
   ]

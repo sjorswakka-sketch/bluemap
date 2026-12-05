@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.39](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase43-preview-e7ff4044), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.40](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase44-preview-345776e0), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -206,6 +206,14 @@ De grondlaag kent twee soorten grond meer: ijs (`ice`, boven water en onder het 
 Nog niet goed: de daken hebben geen sneeuw. De vier bewoners en de oude water- en berglaag zijn oud. Spinazie, boerenkool en veldsla lijken op elkaar; rode kool is wijnrood en de alpenaster blauw. Het vuur in de vuurkorf beweegt niet. De controle telt in het IJsdal alle tegels, het ijs en de dennen; de Dampkroon is op een getekende kaart bekeken, de Bergpas niet.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase43-preview-e7ff4044), versie 0.39.0-phase43. ZIP `BlueMapUnityPreview-phase-43-e7ff4044-Windows-x64.zip`: 78,175,988 bytes, SHA256 `50b5007e5212ac4dcb44c77f8e77272da35520057beb7c8e814ca82e45580d40`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.40: de woestijn in de nieuwe look
+
+De grondlaag kent twee soorten grond meer: woestijnzand (`dune_sand`, ook onder pollen en cactussen; boven duin en onder gras) en zandsteen (`sandstone`, boven klif en onder de grotvloer); nu veertien soorten. Het zandsteen werpt net als de rots een diepe schaduw op wat eronder ligt. Op een kaart met woestijnzand staan dode bomen op zand in plaats van op gras. De cactus is een staande tekening van anderhalve tegel hoog, gesorteerd op zijn voet zoals de dode boom. `oasis_grass` is het gewone gras. Grond, pollen en cactussen staan in `desert.bytes`, negen losse tekeningen in `loose-desert.bytes`; alles komt uit `make_desert.py`.
+
+Nog niet goed: het zandsteen heeft geen hoogte. Het pad is de donkere aarde van het dorp. De bewoner en de oude waterlaag zijn oud. De amandel- en de pistacheboom lijken op elkaar. De controle telt in de Dorstvallei alle tegels, het zandsteen en de cactussen; de Zonnekloof is niet bekeken.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase44-preview-345776e0), versie 0.40.0-phase44. ZIP `BlueMapUnityPreview-phase-44-345776e0-Windows-x64.zip`: 78,230,531 bytes, SHA256 `6812af444c2cef85dde5f2bd7cf0a7cefd58fdbed1e50844f19f4a3830cd64bf`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
