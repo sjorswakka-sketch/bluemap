@@ -48,7 +48,7 @@ namespace BlueMapMigration.Completion
   sealed class Sheet
   {
    public Texture2D[] Textures=new Texture2D[Noise+1];public Color32[][] Pixels=new Color32[Noise+1][];public Rect[] Area=new Rect[Noise+1];
-   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow,VaultFloor,VaultWall,VaultFace,VaultCrack,VaultPillar,TempleFloor,TempleTop,TempleFace,TempleRune,TempleCarpet,TempleStairs,TempleDoor,ArenaSand,ArenaWood,ArenaTop,ArenaFace,ArenaBench,ArenaGate,ArenaArch,ArenaCounter,DeepFloor,DeepTop,DeepFace,DeepPad,DeepCrystal,TidalFloor,TidalTop,TidalFace,TidalQuay,TidalWash;
+   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow,VaultFloor,VaultWall,VaultFace,VaultCrack,VaultPillar,TempleFloor,TempleTop,TempleFace,TempleRune,TempleCarpet,TempleStairs,TempleDoor,ArenaSand,ArenaWood,ArenaTop,ArenaFace,ArenaBench,ArenaGate,ArenaArch,ArenaCounter,DeepFloor,DeepTop,DeepFace,DeepPad,DeepCrystal,TidalFloor,TidalTop,TidalFace,TidalQuay,TidalWash,IndoorParquet,IndoorTop,IndoorFace,IndoorShelf,IndoorRug,IndoorMat,IndoorBed,IndoorCounter;
    public readonly Dictionary<int,Sprite> Plain=new Dictionary<int,Sprite>();
    // One pixel of a kind of ground or of the edge noise; x and y run from the top left and repeat.
    public Color32 At(int kind,int x,int y)=>Pixels[kind][(Period-1-(y&(Period-1)))*Period+(x&(Period-1))];
@@ -102,6 +102,10 @@ namespace BlueMapMigration.Completion
    // The tidal hollow: wet slabs in the four states of shade, the sea wall, and the strips that lie on the sea under a floor and under a wall.
    var tidalFloor=new List<Sprite>();for(int state=0;state<4;state++)tidalFloor.AddRange(Frames("objects:tidalfloor"+state,16,Tile,Tile));loaded.TidalFloor=tidalFloor;
    loaded.TidalTop=Frames("objects:tidaltop",16,Tile,Tile);loaded.TidalFace=Frames("objects:tidalface",4,Tile,Tile);loaded.TidalQuay=Frames("objects:tidalquay",4,Tile,Tile);loaded.TidalWash=Frames("objects:tidalwash",4,Tile,Tile);
+   // The rooms: parquet in the four states of shade, the timber wall, the bookcase, the green rug (three columns by three rows), and mat, bed and counter that lie on the floor.
+   var parquet=new List<Sprite>();for(int state=0;state<4;state++)parquet.AddRange(Frames("objects:indoorparquet"+state,16,Tile,Tile));loaded.IndoorParquet=parquet;
+   loaded.IndoorTop=Frames("objects:indoortop",16,Tile,Tile);loaded.IndoorFace=Frames("objects:indoorface",4,Tile,Tile);loaded.IndoorShelf=Frames("objects:indoorshelf",4,Tile,Tile);loaded.IndoorRug=Frames("objects:indoorrug",9,Tile,Tile);
+   loaded.IndoorMat=Frames("objects:indoormat",2,Tile,Tile);loaded.IndoorBed=Frames("objects:indoorbed",2,Tile,Tile);loaded.IndoorCounter=Frames("objects:indoorcounter",3,Tile,Tile);
    return sheet=loaded;
   }
   /// <summary>The whole tree of the new look (trunk and crown) for one of the original crown variants; PineVariant and up is the pine in the snow, WillowVariant and up the willow in the marsh.</summary>
@@ -109,6 +113,7 @@ namespace BlueMapMigration.Completion
   public static Sprite Tree(int variant){var trees=variant>=WillowVariant?Load().Willow:variant>=PineVariant?Load().Pine:Load().Tree;return trees[variant&3];}
   static int Rank(string name)=>name=="ce_sea"?Sea:name=="ce_shore"?Shore:name=="water"?Water:name=="bog_water"?Bog:name=="mud"?Mud:name=="ice"?Ice:OnSnow.Contains(name)?Snow:OnDesert.Contains(name)?Desert:name=="sandstone"?Sandstone:name=="ce_sand"?Sand:name=="path"?Path:name=="ce_dune"?Dune
    :name=="grass"||name=="grass_flowers"||name=="grass_tufts"||name=="ce_grass"||name=="oasis_grass"||OnMarsh.Contains(name)||OnGrass.Contains(name)?Grass:name=="ce_cliff"?Cliff:OnCave.Contains(name)?Cave:name=="cave_wall"?Rock:-1;
+  static bool IsIndoorWall(string name)=>name=="wood_wall"||name=="shelf";
   static bool IsDeepWall(string name)=>name=="void_wall"||name=="cave_wall";
   static bool IsVaultFloor(string name)=>name=="ruin_floor"||name=="ruin_cracked"||name=="ruin_pillar";
   static bool IsWall(string name)=>name=="house_wall"||name=="house_window"||name=="door";
@@ -129,9 +134,11 @@ namespace BlueMapMigration.Completion
    bool deep=Array.IndexOf(names,"void_floor")>=0;
    // The tidal hollow: wherever its wet stone lies.
    bool tidal=Array.IndexOf(names,"ad_wetstone")>=0;
+   // A room: wherever the timber wall stands. The library has parquet, the other rooms the planks of the arena hall. A crate stands on the floor here.
+   bool indoor=Array.IndexOf(names,"wood_wall")>=0,study=Array.IndexOf(names,"meer_bibvloer")>=0;
    // Inside the arena and its hall: its wall without any grass. The arena in the village is seen from outside and keeps its old wall. A crate stands on the planks here.
    bool stadium=Array.IndexOf(names,"arena_wall")>=0&&Array.IndexOf(names,"grass")<0;
-   if(stadium)for(int i=0;i<names.Length;i++)if(names[i]=="crate")ranks[i]=-1;
+   if(stadium||indoor)for(int i=0;i<names.Length;i++)if(names[i]=="crate")ranks[i]=-1;
    if(sandy)for(int i=0;i<names.Length;i++)if(OnGrass.Contains(names[i]))ranks[i]=Desert;
    // A cave mouth stands on the ground beside it: on grass in the open, on the cave floor inside a cave.
    for(int i=0;i<names.Length;i++)if(names[i]=="cave_mouth")
@@ -171,7 +178,7 @@ namespace BlueMapMigration.Completion
       whole=art.TempleFloor[((NameAt(cell.X,cell.Y-1)=="temple_wall"?1:0)+(NameAt(cell.X-1,cell.Y)=="temple_wall"?2:0))*16+(cell.Y&3)*4+(cell.X&3)];
       if(name=="temple_rune")front=art.TempleRune[cell.AtlasY&3];
      }
-     else if((hall||stadium)&&name=="carpet")
+     else if((hall||stadium||indoor)&&name=="carpet")
      {
       int column=NameAt(cell.X-1,cell.Y)!="carpet"?0:NameAt(cell.X+1,cell.Y)!="carpet"?2:1,row=NameAt(cell.X,cell.Y-1)!="carpet"?0:NameAt(cell.X,cell.Y+1)!="carpet"?2:1;
       whole=art.TempleCarpet[row*3+column];
@@ -186,6 +193,22 @@ namespace BlueMapMigration.Completion
      else if(deep&&name=="void_wall"){string lower=NameAt(cell.X,cell.Y+1);whole=lower=="void_wall"||lower==""?art.DeepTop[(cell.Y&3)*4+(cell.X&3)]:art.DeepFace[cell.X&3];}
      else if(tidal&&name=="ad_wetstone")whole=art.TidalFloor[((NameAt(cell.X,cell.Y-1)=="ad_seawall"?1:0)+(NameAt(cell.X-1,cell.Y)=="ad_seawall"?2:0))*16+(cell.Y&3)*4+(cell.X&3)];
      else if(tidal&&name=="ad_seawall"){string foot=NameAt(cell.X,cell.Y+1);whole=foot=="ad_seawall"||foot==""?art.TidalTop[(cell.Y&3)*4+(cell.X&3)]:art.TidalFace[cell.X&3];}
+     else if(indoor&&(name=="wood_floor"||name=="meer_bibvloer"||name=="crate"||name=="counter"||name=="bed"||name=="mat"))
+     {
+      int shade=(IsIndoorWall(NameAt(cell.X,cell.Y-1))?1:0)+(IsIndoorWall(NameAt(cell.X-1,cell.Y))?2:0);
+      whole=(study?art.IndoorParquet:art.ArenaWood)[shade*16+(cell.Y&3)*4+(cell.X&3)];
+      if(name=="crate")front=art.Crate[cell.AtlasY%art.Crate.Count];
+      else if(name=="counter"){bool before=NameAt(cell.X-1,cell.Y)=="counter",after=NameAt(cell.X+1,cell.Y)=="counter";front=art.IndoorCounter[!before&&after?0:before&&!after?2:1];}
+      else if(name=="bed")front=art.IndoorBed[cell.AtlasY&1];
+      else if(name=="mat")front=art.IndoorMat[(cell.X+cell.Y)&1];
+     }
+     else if(indoor&&name=="meer_tapijt")
+     {
+      int column=NameAt(cell.X-1,cell.Y)!="meer_tapijt"?0:NameAt(cell.X+1,cell.Y)!="meer_tapijt"?2:1,row=NameAt(cell.X,cell.Y-1)!="meer_tapijt"?0:NameAt(cell.X,cell.Y+1)!="meer_tapijt"?2:1;
+      whole=art.IndoorRug[row*3+column];
+     }
+     else if(indoor&&name=="wood_wall"){string sill=NameAt(cell.X,cell.Y+1);whole=IsIndoorWall(sill)||sill=="mat"||sill==""?art.IndoorTop[(cell.Y&3)*4+(cell.X&3)]:art.IndoorFace[cell.X&3];}
+     else if(indoor&&name=="shelf")whole=art.IndoorShelf[cell.AtlasY&3];
      else if(hall&&name=="temple_door")whole=art.TempleDoor[0];
      else if(name=="ce_boardwalk")whole=art.Boardwalk[(cell.X+cell.Y)&1];
      // The old wall in the forest: seen from above, and from the front where nothing of the wall lies below it.

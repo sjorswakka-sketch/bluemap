@@ -58,6 +58,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[48], '0.44.0-phase48')
         self.assertEqual(package.PREVIEW_VERSIONS[49], '0.45.0-phase49')
         self.assertEqual(package.PREVIEW_VERSIONS[50], '0.46.0-phase50')
+        self.assertEqual(package.PREVIEW_VERSIONS[51], '0.47.0-phase51')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -81,7 +82,7 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (526, 2331))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (561, 2459))
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
         foes = index['sheets'][247:285]
         self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis',
@@ -253,7 +254,7 @@ class CompletionContractTests(unittest.TestCase):
             ('objects:arenawood3', 16), ('objects:arenatop', 16), ('objects:arenaface', 4), ('objects:arenabench', 4), ('objects:arenagate', 1), ('objects:arenaarch', 1), ('objects:arenacounter', 3)])
         self.assertTrue(all((s['file'], s['width'], s['height']) == ('arena', 64, 64) for s in index['sheets'][486:500]))
         self.assertIn('bool stadium=Array.IndexOf(names,"arena_wall")>=0&&Array.IndexOf(names,"grass")<0;', terrain)
-        self.assertIn('else if((hall||stadium)&&name=="carpet")', terrain)
+        self.assertIn('else if((hall||stadium||indoor)&&name=="carpet")', terrain)
         arena_nodes = {node['file'][:-4]: node for node in world if node['mapId'] in ('arena', 'arena_hall') and not node['ground']}
         self.assertEqual({node['script'].split('/')[-1] for name, node in arena_nodes.items() if name not in drawn_loose}, {'arena_crowd.gd', 'arena_board.gd'})
         arena_loose = [s for s in index['sheets'] if s['file'] == 'loose-arena']
@@ -285,6 +286,21 @@ class CompletionContractTests(unittest.TestCase):
         self.assertIn('bool tidal=Array.IndexOf(names,"ad_wetstone")>=0;', terrain)
         self.assertIn('(over=="ad_wetstone"?art.TidalQuay:art.TidalWash)[cell.X&3]', terrain)
         self.assertTrue((art / 'tidal.bytes').read_bytes().startswith(b'\x89PNG'))
+        # The rooms: whole tiles again, wherever the timber wall stands; the plank floor is that of the arena hall.
+        self.assertEqual([(s['id'], s['frames']) for s in index['sheets'][526:537]], [
+            ('objects:indoorparquet0', 16), ('objects:indoorparquet1', 16), ('objects:indoorparquet2', 16), ('objects:indoorparquet3', 16), ('objects:indoortop', 16), ('objects:indoorface', 4),
+            ('objects:indoorshelf', 4), ('objects:indoorrug', 9), ('objects:indoormat', 2), ('objects:indoorbed', 2), ('objects:indoorcounter', 3)])
+        self.assertIn('bool indoor=Array.IndexOf(names,"wood_wall")>=0,study=Array.IndexOf(names,"meer_bibvloer")>=0;', terrain)
+        self.assertIn('whole=(study?art.IndoorParquet:art.ArenaWood)[shade*16+(cell.Y&3)*4+(cell.X&3)];', terrain)
+        indoor_nodes = {node['file'][:-4]: node for node in world if node['mapId'] in ('smithy', 'player_home', 'library', 'inn', 'coast_workshop', 'shop', 'fisher_hut') and not node['ground']}
+        self.assertEqual({node['script'].split('/')[-1] for name, node in indoor_nodes.items() if name not in drawn_loose}, {'supper_actor.gd'})
+        indoor_loose = [s for s in index['sheets'] if s['file'] == 'loose-indoor']
+        self.assertEqual(len(indoor_loose), 24)
+        for sheet in indoor_loose:
+            original = indoor_nodes[sheet['id'].split(':', 1)[1]]
+            self.assertEqual((sheet['width'], sheet['height'], sheet['frames'], sheet['pivotX'], sheet['pivotY']), (original['width'] * 2, original['height'] * 2, 1, 0.0, 1.0))
+        for name in ('indoor', 'loose-indoor'):
+            self.assertTrue((art / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
         self.assertIn('else if(name=="stone")whole=art.RuinWall[', terrain)
         # A cave mouth stands on the ground beside it: grass in the open, the cave floor inside a cave.
         self.assertIn('if(Beside(Grass))ranks[i]=Grass;else if(Beside(Cave))ranks[i]=Cave;', terrain)
