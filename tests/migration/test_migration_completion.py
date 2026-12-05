@@ -48,6 +48,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[38], '0.34.0-phase38')
         self.assertEqual(package.PREVIEW_VERSIONS[39], '0.35.0-phase39')
         self.assertEqual(package.PREVIEW_VERSIONS[40], '0.36.0-phase40')
+        self.assertEqual(package.PREVIEW_VERSIONS[41], '0.37.0-phase41')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -71,7 +72,7 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (321, 1607))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (368, 1654))
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
         foes = index['sheets'][247:285]
         self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis',
@@ -127,6 +128,17 @@ class CompletionContractTests(unittest.TestCase):
         drawn_loose = {s['id'].split(':', 1)[1] for s in index['sheets'] if s['id'].startswith('loose:')}
         self.assertEqual({name for name, node in captures.items() if node['mapId'] in ('forest', 'forest_edge')} - drawn_loose, set())
         self.assertTrue((art / 'loose-forest.bytes').read_bytes().startswith(b'\x89PNG'))
+        # The coast: every loose drawing on the six coast maps and in the tidal hollow, except the two harbour residents, has a new picture of twice the size.
+        world = json.loads((ROOT / 'unity/Assets/BlueMapWorldAccess/Presentation/Resources/BlueMapWorldArt/index.json').read_text(encoding='utf-8'))['nodes']
+        coast_maps = ('coast', 'gull_island', 'harbor', 'headland', 'river_mouth', 'tide_cove', 'tidal_hollow')
+        coast_nodes = {node['file'][:-4]: node for node in world if node['mapId'] in coast_maps and not node['ground']}
+        self.assertEqual({node['script'].split('/')[-1] for name, node in coast_nodes.items() if name not in drawn_loose}, {'coast_resident.gd'})
+        coast_loose = [s for s in index['sheets'] if s['file'] == 'loose-coast']
+        self.assertEqual(len(coast_loose), 47)
+        for sheet in coast_loose:
+            original = coast_nodes[sheet['id'].split(':', 1)[1]]
+            self.assertEqual((sheet['width'], sheet['height'], sheet['frames'], sheet['pivotX'], sheet['pivotY']), (original['width'] * 2, original['height'] * 2, 1, 0.0, 1.0))
+        self.assertTrue((art / 'loose-coast.bytes').read_bytes().startswith(b'\x89PNG'))
         self.assertEqual([(s['id'], s['frames'], s['width'], s['height']) for s in index['sheets'][285:288]], [('objects:ruinwall', 4, 64, 64), ('objects:ruinstairs', 1, 64, 64), ('objects:cavemouth', 1, 64, 64)])
         terrain = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The coast: five more kinds of ground and the boardwalk, shipped as PNG data.
