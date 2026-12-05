@@ -4686,6 +4686,149 @@
    "frames": 1,
    "pivotX": 0.0,
    "pivotY": 1.0
+  },
+  {
+   "id": "terrain:desert",
+   "file": "desert",
+   "x": 0,
+   "y": 0,
+   "width": 256,
+   "height": 256,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "terrain:sandstone",
+   "file": "desert",
+   "x": 256,
+   "y": 0,
+   "width": 256,
+   "height": 256,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "terrain:dunetufts",
+   "file": "desert",
+   "x": 512,
+   "y": 0,
+   "width": 64,
+   "height": 64,
+   "frames": 8,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:cactus",
+   "file": "desert",
+   "x": 0,
+   "y": 256,
+   "width": 64,
+   "height": 96,
+   "frames": 2,
+   "pivotX": 0.5,
+   "pivotY": 0.3333333333333333
+  },
+  {
+   "id": "loose:node-1730d4fb4c833f5ff056",
+   "file": "loose-desert",
+   "x": 0,
+   "y": 0,
+   "width": 96,
+   "height": 100,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-19b7a6819c74ab492f5e",
+   "file": "loose-desert",
+   "x": 96,
+   "y": 0,
+   "width": 96,
+   "height": 100,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-532fe9ae39446f3badc0",
+   "file": "loose-desert",
+   "x": 192,
+   "y": 0,
+   "width": 76,
+   "height": 80,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-487eb0d585f1928dd1af",
+   "file": "loose-desert",
+   "x": 268,
+   "y": 0,
+   "width": 64,
+   "height": 74,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-226467196ec2407fd358",
+   "file": "loose-desert",
+   "x": 332,
+   "y": 0,
+   "width": 60,
+   "height": 74,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-2c92e815d680ebd488c1",
+   "file": "loose-desert",
+   "x": 392,
+   "y": 0,
+   "width": 58,
+   "height": 70,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-04c3868b7c6d95d55b70",
+   "file": "loose-desert",
+   "x": 0,
+   "y": 100,
+   "width": 68,
+   "height": 70,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-7835119ceeedee4f14fc",
+   "file": "loose-desert",
+   "x": 68,
+   "y": 100,
+   "width": 58,
+   "height": 68,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-62faa1a5a69f4f78c1ca",
+   "file": "loose-desert",
+   "x": 126,
+   "y": 100,
+   "width": 62,
+   "height": 68,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
   }
  ]
 }
