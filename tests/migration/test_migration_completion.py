@@ -57,6 +57,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[47], '0.43.0-phase47')
         self.assertEqual(package.PREVIEW_VERSIONS[48], '0.44.0-phase48')
         self.assertEqual(package.PREVIEW_VERSIONS[49], '0.45.0-phase49')
+        self.assertEqual(package.PREVIEW_VERSIONS[50], '0.46.0-phase50')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -80,7 +81,7 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (518, 2239))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (526, 2331))
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
         foes = index['sheets'][247:285]
         self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis',
@@ -277,6 +278,13 @@ class CompletionContractTests(unittest.TestCase):
             self.assertEqual((sheet['width'], sheet['height'], sheet['frames'], sheet['pivotX'], sheet['pivotY']), (original['width'] * 2, original['height'] * 2, 1, 0.0, 1.0))
         for name in ('depths', 'loose-depths'):
             self.assertTrue((art / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
+        # The tidal hollow: whole tiles again, wherever the wet stone lies; two strips lie on the sea under a floor and under a wall.
+        self.assertEqual([(s['id'], s['frames'], s['height']) for s in index['sheets'][518:526]], [
+            ('objects:tidalfloor0', 16, 64), ('objects:tidalfloor1', 16, 64), ('objects:tidalfloor2', 16, 64), ('objects:tidalfloor3', 16, 64),
+            ('objects:tidaltop', 16, 64), ('objects:tidalface', 4, 64), ('objects:tidalquay', 4, 64), ('objects:tidalwash', 4, 64)])
+        self.assertIn('bool tidal=Array.IndexOf(names,"ad_wetstone")>=0;', terrain)
+        self.assertIn('(over=="ad_wetstone"?art.TidalQuay:art.TidalWash)[cell.X&3]', terrain)
+        self.assertTrue((art / 'tidal.bytes').read_bytes().startswith(b'\x89PNG'))
         self.assertIn('else if(name=="stone")whole=art.RuinWall[', terrain)
         # A cave mouth stands on the ground beside it: grass in the open, the cave floor inside a cave.
         self.assertIn('if(Beside(Grass))ranks[i]=Grass;else if(Beside(Cave))ranks[i]=Cave;', terrain)

@@ -48,7 +48,7 @@ namespace BlueMapMigration.Completion
   sealed class Sheet
   {
    public Texture2D[] Textures=new Texture2D[Noise+1];public Color32[][] Pixels=new Color32[Noise+1][];public Rect[] Area=new Rect[Noise+1];
-   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow,VaultFloor,VaultWall,VaultFace,VaultCrack,VaultPillar,TempleFloor,TempleTop,TempleFace,TempleRune,TempleCarpet,TempleStairs,TempleDoor,ArenaSand,ArenaWood,ArenaTop,ArenaFace,ArenaBench,ArenaGate,ArenaArch,ArenaCounter,DeepFloor,DeepTop,DeepFace,DeepPad,DeepCrystal;
+   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow,VaultFloor,VaultWall,VaultFace,VaultCrack,VaultPillar,TempleFloor,TempleTop,TempleFace,TempleRune,TempleCarpet,TempleStairs,TempleDoor,ArenaSand,ArenaWood,ArenaTop,ArenaFace,ArenaBench,ArenaGate,ArenaArch,ArenaCounter,DeepFloor,DeepTop,DeepFace,DeepPad,DeepCrystal,TidalFloor,TidalTop,TidalFace,TidalQuay,TidalWash;
    public readonly Dictionary<int,Sprite> Plain=new Dictionary<int,Sprite>();
    // One pixel of a kind of ground or of the edge noise; x and y run from the top left and repeat.
    public Color32 At(int kind,int x,int y)=>Pixels[kind][(Period-1-(y&(Period-1)))*Period+(x&(Period-1))];
@@ -99,6 +99,9 @@ namespace BlueMapMigration.Completion
    // The depths: dark slabs in the four states of shade, the wall, the rune plate and the crystal that stands taller than a tile.
    var deepFloor=new List<Sprite>();for(int state=0;state<4;state++)deepFloor.AddRange(Frames("objects:deepfloor"+state,16,Tile,Tile));loaded.DeepFloor=deepFloor;
    loaded.DeepTop=Frames("objects:deeptop",16,Tile,Tile);loaded.DeepFace=Frames("objects:deepface",4,Tile,Tile);loaded.DeepPad=Frames("objects:deeppad",4,Tile,Tile);loaded.DeepCrystal=Frames("objects:deepcrystal",2,Tile,96);
+   // The tidal hollow: wet slabs in the four states of shade, the sea wall, and the strips that lie on the sea under a floor and under a wall.
+   var tidalFloor=new List<Sprite>();for(int state=0;state<4;state++)tidalFloor.AddRange(Frames("objects:tidalfloor"+state,16,Tile,Tile));loaded.TidalFloor=tidalFloor;
+   loaded.TidalTop=Frames("objects:tidaltop",16,Tile,Tile);loaded.TidalFace=Frames("objects:tidalface",4,Tile,Tile);loaded.TidalQuay=Frames("objects:tidalquay",4,Tile,Tile);loaded.TidalWash=Frames("objects:tidalwash",4,Tile,Tile);
    return sheet=loaded;
   }
   /// <summary>The whole tree of the new look (trunk and crown) for one of the original crown variants; PineVariant and up is the pine in the snow, WillowVariant and up the willow in the marsh.</summary>
@@ -124,6 +127,8 @@ namespace BlueMapMigration.Completion
    bool hall=Array.IndexOf(names,"temple_floor")>=0;
    // The depths, and the hall of echoes in the cave: wherever their floor lies.
    bool deep=Array.IndexOf(names,"void_floor")>=0;
+   // The tidal hollow: wherever its wet stone lies.
+   bool tidal=Array.IndexOf(names,"ad_wetstone")>=0;
    // Inside the arena and its hall: its wall without any grass. The arena in the village is seen from outside and keeps its old wall. A crate stands on the planks here.
    bool stadium=Array.IndexOf(names,"arena_wall")>=0&&Array.IndexOf(names,"grass")<0;
    if(stadium)for(int i=0;i<names.Length;i++)if(names[i]=="crate")ranks[i]=-1;
@@ -179,6 +184,8 @@ namespace BlueMapMigration.Completion
       else if(name=="void_crystal"){Node(result.Root.transform,art.DeepCrystal[cell.AtlasY&1],at,cell.Y*32+28,material);result.Standing++;}
      }
      else if(deep&&name=="void_wall"){string lower=NameAt(cell.X,cell.Y+1);whole=lower=="void_wall"||lower==""?art.DeepTop[(cell.Y&3)*4+(cell.X&3)]:art.DeepFace[cell.X&3];}
+     else if(tidal&&name=="ad_wetstone")whole=art.TidalFloor[((NameAt(cell.X,cell.Y-1)=="ad_seawall"?1:0)+(NameAt(cell.X-1,cell.Y)=="ad_seawall"?2:0))*16+(cell.Y&3)*4+(cell.X&3)];
+     else if(tidal&&name=="ad_seawall"){string foot=NameAt(cell.X,cell.Y+1);whole=foot=="ad_seawall"||foot==""?art.TidalTop[(cell.Y&3)*4+(cell.X&3)]:art.TidalFace[cell.X&3];}
      else if(hall&&name=="temple_door")whole=art.TempleDoor[0];
      else if(name=="ce_boardwalk")whole=art.Boardwalk[(cell.X+cell.Y)&1];
      // The old wall in the forest: seen from above, and from the front where nothing of the wall lies below it.
@@ -246,6 +253,8 @@ namespace BlueMapMigration.Completion
      result.Joined++;
     }
     Node(result.Root.transform,ground,at,GroundOrder,material);result.Ground++;
+    // In the tidal hollow the sea lies lower than the stone: under a floor the edge of the quay shows, under a wall the water washes against it.
+    if(tidal&&name=="ce_sea"){string over=NameAt(cell.X,cell.Y-1);if(over=="ad_wetstone"||over=="ad_seawall"){Node(result.Root.transform,(over=="ad_wetstone"?art.TidalQuay:art.TidalWash)[cell.X&3],at,DetailOrder,material);result.Details++;}}
     IReadOnlyList<Sprite> flat=name=="grass_flowers"?art.Flowers:name=="grass_tufts"?art.Tufts:name=="snow_tufts"?art.SnowTufts:name=="dune_tufts"?art.DuneTufts:name=="marsh_tufts"?art.MarshTufts:name=="snow_bush"?art.SnowBush:name=="bush"?art.Bush:name=="rock"?(snowy?art.SnowRock:art.Rock):name=="crate"?art.Crate:name=="fence"?art.Fence:name=="well"?art.Well:name=="cave_mouth"?art.CaveMouth:name=="cave_crystal"?art.CaveCrystal:name=="stalagmite"?art.Stalagmite:null;
     if(flat!=null){Node(result.Root.transform,flat[cell.AtlasY%flat.Count],at,DetailOrder,material);result.Details++;}
     // A dead tree is taller than its tile, so it is sorted by its foot like a figure. A living tree is the crown that PlayerWorld already has.
