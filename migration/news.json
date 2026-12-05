@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "De hele game krijgt een nieuwe pixel-art look. Het dorp en het bos zijn klaar, net als de held, de bewoners en alle wezens; de kust heeft nieuwe grond en krijgt nu nieuwe voorwerpen. Daarna volgen de andere gebieden. Zet de nieuwe look aan in het spel via Instellingen.",
-    "en": "The whole game is getting a new pixel-art look. The village and the forest are done, as are the hero, the villagers and all creatures; the coast has new ground and is now getting new objects. The other areas follow. Turn the new look on in the game under Settings."
+    "nl": "De hele game krijgt een nieuwe pixel-art look. Het dorp, het bos en de kust zijn klaar, net als de held, de bewoners en alle wezens; de andere gebieden volgen, een heel gebied per update. Zet de nieuwe look aan in het spel via Instellingen.",
+    "en": "The whole game is getting a new pixel-art look. The village, the forest and the coast are done, as are the hero, the villagers and all creatures; the other areas follow, one whole area per update. Turn the new look on in the game under Settings."
   },
   "updates": [
+    {
+      "version": "0.37",
+      "date": "5 dec 2026",
+      "text": {
+        "nl": "De kust is nu helemaal in de nieuwe look: de vuurtoren, de boten, de havengebouwen, het waterrad en alles wat je er verzamelt zijn opnieuw getekend.",
+        "en": "The coast is now fully in the new look: the lighthouse, the boats, the harbour buildings, the water wheel and everything you gather there have been redrawn."
+      }
+    },
     {
       "version": "0.36",
       "date": "5 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "Acht wezens erbij in de nieuwe look, waaronder de skeletschutter in vier richtingen.",
         "en": "Eight more creatures in the new look, among them the skeleton archer in four directions."
-      }
-    },
-    {
-      "version": "0.32",
-      "date": "4 dec 2026",
-      "text": {
-        "nl": "De eerste wezens in de nieuwe look: slijmen, vleermuis, haas, mot, meeuw, vos en de kat.",
-        "en": "The first creatures in the new look: slimes, bat, hare, moth, gull, fox and the cat."
       }
     }
   ]
