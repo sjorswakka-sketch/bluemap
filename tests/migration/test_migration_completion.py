@@ -47,6 +47,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[37], '0.33.0-phase37')
         self.assertEqual(package.PREVIEW_VERSIONS[38], '0.34.0-phase38')
         self.assertEqual(package.PREVIEW_VERSIONS[39], '0.35.0-phase39')
+        self.assertEqual(package.PREVIEW_VERSIONS[40], '0.36.0-phase40')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -70,7 +71,7 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (315, 1600))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (321, 1607))
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
         foes = index['sheets'][247:285]
         self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis',
@@ -128,6 +129,14 @@ class CompletionContractTests(unittest.TestCase):
         self.assertTrue((art / 'loose-forest.bytes').read_bytes().startswith(b'\x89PNG'))
         self.assertEqual([(s['id'], s['frames'], s['width'], s['height']) for s in index['sheets'][285:288]], [('objects:ruinwall', 4, 64, 64), ('objects:ruinstairs', 1, 64, 64), ('objects:cavemouth', 1, 64, 64)])
         terrain = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
+        # The coast: five more kinds of ground and the boardwalk, shipped as PNG data.
+        self.assertEqual([(s['id'], s['file'], s['frames'], s['width'], s['height']) for s in index['sheets'][315:321]], [
+            ('terrain:sea', 'coast', 1, 256, 256), ('terrain:shore', 'coast', 1, 256, 256), ('terrain:sand', 'coast', 1, 256, 256), ('terrain:dune', 'coast', 1, 256, 256),
+            ('terrain:cliff', 'coast', 1, 256, 256), ('objects:boardwalk', 'coast', 2, 64, 64)])
+        self.assertTrue((art / 'coast.bytes').read_bytes().startswith(b'\x89PNG'))
+        self.assertIn('static readonly string[] Kinds={"sea","shore","water","sand","path","dune","grass","cliff"};', terrain)
+        # Eight neighbours of three bits each: every kind of ground can be named in the ring.
+        self.assertIn('int neighbour=ring>>bit&7;bit+=3;', terrain)
         self.assertIn('else if(name=="stone")whole=art.RuinWall[', terrain)
         # A cave mouth gets grass under it only in the open, never inside a cave.
         self.assertIn('if(names[i]=="cave_mouth"){', terrain)
