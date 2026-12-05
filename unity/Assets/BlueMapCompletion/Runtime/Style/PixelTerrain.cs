@@ -8,7 +8,7 @@ namespace BlueMapMigration.Completion
  /// <summary>
  /// The tiles of the new look. Step 2 is the ground, drawn at 64 pixels per tile: grass, path and water from the
  /// sheet terrain.png and, for the coast, sea, shallows, beach, dune and cliff from the sheet coast. Where two kinds
- /// meet, the higher one (rock over cave floor over sandstone over cliff over snow over grass over desert over dune over path over beach over ice over water
+ /// meet, the higher one (rock over cave floor over sandstone over cliff over snow over grass over desert over dune over path over beach over mud over ice over bog over water
  /// over shallows over sea) grows
  /// a ragged edge into the lower one, so there is no straight seam along the grid. Step 3 is the objects that are part of the map:
  /// trees, bushes, rocks, fence, well, crates, bridge, houses, the temple wall and, in the forest, the ruin wall,
@@ -24,10 +24,13 @@ namespace BlueMapMigration.Completion
   static readonly Color32 GrassShade=new Color32(0x25,0x49,0x2e,255),GrassLit=new Color32(0x6c,0x94,0x40,255),EarthDark=new Color32(0x3a,0x2a,0x32,255),EarthDeep=new Color32(0x58,0x42,0x36,255),
    WaterDeep=new Color32(0x16,0x3c,0x50,255),WaterMid=new Color32(0x22,0x58,0x6a,255),WaterClear=new Color32(0x3c,0x7c,0x80,255),WaterPale=new Color32(0x6e,0xa4,0x94,255),WaterFoam=new Color32(0xa8,0xc8,0xb0,255),
    RockDark=new Color32(0x2c,0x28,0x34,255),RockDeep=new Color32(0x46,0x3f,0x42,255),RockMid=new Color32(0x82,0x78,0x68,255),RockLit=new Color32(0xa4,0x9a,0x82,255),SandShade=new Color32(0x92,0x76,0x52,255),Surf=new Color32(0xe4,0xf0,0xec,255),
-   SnowShade=new Color32(0x92,0xd2,0xea,255),SnowEdge=new Color32(0xc0,0xdc,0xde,255),IceShade=new Color32(0x4f,0x92,0xcc,255),IceDeep=new Color32(0x36,0x62,0xa8,255),SandLit=new Color32(0xae,0x94,0x68,255),EarthMid=new Color32(0x76,0x5a,0x42,255);
+   SnowShade=new Color32(0x92,0xd2,0xea,255),SnowEdge=new Color32(0xc0,0xdc,0xde,255),IceShade=new Color32(0x4f,0x92,0xcc,255),IceDeep=new Color32(0x36,0x62,0xa8,255),SandLit=new Color32(0xae,0x94,0x68,255),EarthMid=new Color32(0x76,0x5a,0x42,255),BogLeaf=new Color32(0x4c,0x7a,0x36,255),BogMoss=new Color32(0x35,0x60,0x2f,255);
   // The kinds of ground from low to high; a kind grows into every lower kind beside it. Noise is the picture that makes the edges ragged.
-  const int Sea=0,Shore=1,Water=2,Ice=3,Sand=4,Path=5,Dune=6,Desert=7,Grass=8,Snow=9,Cliff=10,Sandstone=11,Cave=12,Rock=13,Noise=14;
-  static readonly string[] Kinds={"sea","shore","water","ice","sand","path","dune","desert","grass","snow","cliff","sandstone","cave","rock"};
+  // Sixteen kinds: the ring of neighbours holds four bits for each, so this is the most there can be.
+  const int Sea=0,Shore=1,Water=2,Bog=3,Ice=4,Mud=5,Sand=6,Path=7,Dune=8,Desert=9,Grass=10,Snow=11,Cliff=12,Sandstone=13,Cave=14,Rock=15,Noise=16;
+  static readonly string[] Kinds={"sea","shore","water","bog","ice","mud","sand","path","dune","desert","grass","snow","cliff","sandstone","cave","rock"};
+  // Marsh grass, and what stands in it.
+  static readonly HashSet<string> OnMarsh=new HashSet<string>(StringComparer.Ordinal){"marsh_grass","marsh_tufts","reed","willow"};
   // Desert sand, and what stands in it.
   static readonly HashSet<string> OnDesert=new HashSet<string>(StringComparer.Ordinal){"dune_sand","dune_tufts","cactus"};
   // Snow, and what stands in it.
@@ -45,7 +48,7 @@ namespace BlueMapMigration.Completion
   sealed class Sheet
   {
    public Texture2D[] Textures=new Texture2D[Noise+1];public Color32[][] Pixels=new Color32[Noise+1][];public Rect[] Area=new Rect[Noise+1];
-   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus;
+   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow;
    public readonly Dictionary<int,Sprite> Plain=new Dictionary<int,Sprite>();
    // One pixel of a kind of ground or of the edge noise; x and y run from the top left and repeat.
    public Color32 At(int kind,int x,int y)=>Pixels[kind][(Period-1-(y&(Period-1)))*Period+(x&(Period-1))];
@@ -80,13 +83,14 @@ namespace BlueMapMigration.Completion
    loaded.CaveCrystal=Frames("objects:cavecrystal",2,Tile,Tile);loaded.Stalagmite=Frames("objects:stalagmite",2,Tile,Tile);
    loaded.SnowTufts=Frames("terrain:snowtufts",8,Tile,Tile);loaded.SnowBush=Frames("objects:snowbush",4,Tile,Tile);loaded.SnowRock=Frames("objects:snowrock",4,Tile,Tile);loaded.Pine=Frames("objects:pine",4,96,128);
    loaded.DuneTufts=Frames("terrain:dunetufts",8,Tile,Tile);loaded.Cactus=Frames("objects:cactus",2,Tile,96);
+   loaded.MarshTufts=Frames("terrain:marshtufts",8,Tile,Tile);loaded.Reed=Frames("objects:reed",4,Tile,96);loaded.Willow=Frames("objects:willow",4,96,128);
    return sheet=loaded;
   }
-  /// <summary>The whole tree of the new look (trunk and crown) for one of the original crown variants; PineVariant and up is the pine in the snow.</summary>
-  public const int PineVariant=8;
-  public static Sprite Tree(int variant){var trees=variant>=PineVariant?Load().Pine:Load().Tree;return trees[variant&3];}
-  static int Rank(string name)=>name=="ce_sea"?Sea:name=="ce_shore"?Shore:name=="water"?Water:name=="ice"?Ice:OnSnow.Contains(name)?Snow:OnDesert.Contains(name)?Desert:name=="sandstone"?Sandstone:name=="ce_sand"?Sand:name=="path"?Path:name=="ce_dune"?Dune
-   :name=="grass"||name=="grass_flowers"||name=="grass_tufts"||name=="ce_grass"||name=="oasis_grass"||OnGrass.Contains(name)?Grass:name=="ce_cliff"?Cliff:OnCave.Contains(name)?Cave:name=="cave_wall"?Rock:-1;
+  /// <summary>The whole tree of the new look (trunk and crown) for one of the original crown variants; PineVariant and up is the pine in the snow, WillowVariant and up the willow in the marsh.</summary>
+  public const int PineVariant=8,WillowVariant=16;
+  public static Sprite Tree(int variant){var trees=variant>=WillowVariant?Load().Willow:variant>=PineVariant?Load().Pine:Load().Tree;return trees[variant&3];}
+  static int Rank(string name)=>name=="ce_sea"?Sea:name=="ce_shore"?Shore:name=="water"?Water:name=="bog_water"?Bog:name=="mud"?Mud:name=="ice"?Ice:OnSnow.Contains(name)?Snow:OnDesert.Contains(name)?Desert:name=="sandstone"?Sandstone:name=="ce_sand"?Sand:name=="path"?Path:name=="ce_dune"?Dune
+   :name=="grass"||name=="grass_flowers"||name=="grass_tufts"||name=="ce_grass"||name=="oasis_grass"||OnMarsh.Contains(name)||OnGrass.Contains(name)?Grass:name=="ce_cliff"?Cliff:OnCave.Contains(name)?Cave:name=="cave_wall"?Rock:-1;
   static bool IsWall(string name)=>name=="house_wall"||name=="house_window"||name=="door";
   public static Result Build(Transform parent,FoundationWorldSnapshot snapshot,string[] tileNames,Material material)
   {
@@ -174,11 +178,12 @@ namespace BlueMapMigration.Completion
      result.Joined++;
     }
     Node(result.Root.transform,ground,at,GroundOrder,material);result.Ground++;
-    IReadOnlyList<Sprite> flat=name=="grass_flowers"?art.Flowers:name=="grass_tufts"?art.Tufts:name=="snow_tufts"?art.SnowTufts:name=="dune_tufts"?art.DuneTufts:name=="snow_bush"?art.SnowBush:name=="bush"?art.Bush:name=="rock"?(snowy?art.SnowRock:art.Rock):name=="crate"?art.Crate:name=="fence"?art.Fence:name=="well"?art.Well:name=="cave_mouth"?art.CaveMouth:name=="cave_crystal"?art.CaveCrystal:name=="stalagmite"?art.Stalagmite:null;
+    IReadOnlyList<Sprite> flat=name=="grass_flowers"?art.Flowers:name=="grass_tufts"?art.Tufts:name=="snow_tufts"?art.SnowTufts:name=="dune_tufts"?art.DuneTufts:name=="marsh_tufts"?art.MarshTufts:name=="snow_bush"?art.SnowBush:name=="bush"?art.Bush:name=="rock"?(snowy?art.SnowRock:art.Rock):name=="crate"?art.Crate:name=="fence"?art.Fence:name=="well"?art.Well:name=="cave_mouth"?art.CaveMouth:name=="cave_crystal"?art.CaveCrystal:name=="stalagmite"?art.Stalagmite:null;
     if(flat!=null){Node(result.Root.transform,flat[cell.AtlasY%flat.Count],at,DetailOrder,material);result.Details++;}
     // A dead tree is taller than its tile, so it is sorted by its foot like a figure. A living tree is the crown that PlayerWorld already has.
     else if(name=="dead_tree"){Node(result.Root.transform,art.DeadTree[cell.AtlasY&1],at,cell.Y*32+28,material);result.Standing++;}
     else if(name=="cactus"){Node(result.Root.transform,art.Cactus[cell.AtlasY&1],at,cell.Y*32+28,material);result.Standing++;}
+    else if(name=="reed"){Node(result.Root.transform,art.Reed[cell.AtlasY&3],at,cell.Y*32+28,material);result.Standing++;}
    }
    Flush();result.Pages=pages.Count;
    var owner=result.Root.AddComponent<Owned>();owner.Textures.AddRange(pages);owner.Sprites.AddRange(joined.Values);
@@ -220,6 +225,8 @@ namespace BlueMapMigration.Completion
       else if(best<reach+8+6*n)colour=WaterClear;
       else if(best<reach+14+10*n&&colour.r==WaterDeep.r&&colour.g==WaterDeep.g&&colour.b==WaterDeep.b)colour=WaterMid;
      }
+     // Bog water: a dark bank of earth, then a rim of duckweed.
+     else if(rank==Bog){if(best<reach+2.4f)colour=n>.45f?EarthDark:EarthDeep;else if(best<reach+5)colour=n>.6f?BogLeaf:BogMoss;}
      else if(rank<=Shore)
      {
       // The sea: only a paler seam where deep meets shallow, surf where it meets the land.
@@ -233,7 +240,7 @@ namespace BlueMapMigration.Completion
      // The cave floor lies in the shade of the rock above and left of it.
      else if(rank==Cave){if(best<reach+(lit?6f:1.5f))colour=best<reach+(lit?3f:1.5f)?RockDark:RockDeep;}
      // Beach, dune, grass, ice and snow: the shade of the higher ground beside them.
-     else if(best<reach+(lit?2.4f:1.2f))colour=rank==Grass?GrassShade:rank==Ice?IceShade:rank==Snow?SnowShade:SandShade;
+     else if(best<reach+(lit?2.4f:1.2f))colour=rank==Grass?GrassShade:rank==Mud?EarthDark:rank==Ice?IceShade:rank==Snow?SnowShade:SandShade;
     }
     colour.a=255;page[(bottom+Tile-1-py)*stride+left+px]=colour;
    }

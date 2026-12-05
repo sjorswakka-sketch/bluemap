@@ -178,6 +178,7 @@ namespace BlueMapMigration.Player
                     crowns.Add(Tuple.Create(crown,at));
                     if(name=="tree")treeCrowns.Add(Tuple.Create(crown,crown.sprite,cell.AtlasY));
                     else if(name=="pine")treeCrowns.Add(Tuple.Create(crown,crown.sprite,BlueMapMigration.Completion.PixelTerrain.PineVariant+(cell.AtlasY&3)));
+                    else treeCrowns.Add(Tuple.Create(crown,crown.sprite,BlueMapMigration.Completion.PixelTerrain.WillowVariant+(cell.AtlasY&3)));
                 }
                 int waterRow = name=="water" ? 0 : name=="ce_sea" ? 1 : name=="bog_water" ? 2 : name=="ce_shore" ? 3 : -1;
                 if (waterRow>=0) waters.Add(Tuple.Create(node,cell.X,cell.Y,waterRow));
