@@ -48,7 +48,7 @@ namespace BlueMapMigration.Completion
   sealed class Sheet
   {
    public Texture2D[] Textures=new Texture2D[Noise+1];public Color32[][] Pixels=new Color32[Noise+1][];public Rect[] Area=new Rect[Noise+1];
-   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow;
+   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow,VaultFloor,VaultWall,VaultFace,VaultCrack,VaultPillar;
    public readonly Dictionary<int,Sprite> Plain=new Dictionary<int,Sprite>();
    // One pixel of a kind of ground or of the edge noise; x and y run from the top left and repeat.
    public Color32 At(int kind,int x,int y)=>Pixels[kind][(Period-1-(y&(Period-1)))*Period+(x&(Period-1))];
@@ -84,6 +84,9 @@ namespace BlueMapMigration.Completion
    loaded.SnowTufts=Frames("terrain:snowtufts",8,Tile,Tile);loaded.SnowBush=Frames("objects:snowbush",4,Tile,Tile);loaded.SnowRock=Frames("objects:snowrock",4,Tile,Tile);loaded.Pine=Frames("objects:pine",4,96,128);
    loaded.DuneTufts=Frames("terrain:dunetufts",8,Tile,Tile);loaded.Cactus=Frames("objects:cactus",2,Tile,96);
    loaded.MarshTufts=Frames("terrain:marshtufts",8,Tile,Tile);loaded.Reed=Frames("objects:reed",4,Tile,96);loaded.Willow=Frames("objects:willow",4,96,128);
+   // The vault and the ruins: sixteen flagstone tiles in each of four states of shade (none, wall above, wall to the left, both).
+   var vaultFloor=new List<Sprite>();for(int state=0;state<4;state++)vaultFloor.AddRange(Frames("objects:vaultfloor"+state,16,Tile,Tile));loaded.VaultFloor=vaultFloor;
+   loaded.VaultWall=Frames("objects:vaultwall",16,Tile,Tile);loaded.VaultFace=Frames("objects:vaultface",4,Tile,Tile);loaded.VaultCrack=Frames("objects:vaultcrack",4,Tile,Tile);loaded.VaultPillar=Frames("objects:vaultpillar",2,Tile,96);
    return sheet=loaded;
   }
   /// <summary>The whole tree of the new look (trunk and crown) for one of the original crown variants; PineVariant and up is the pine in the snow, WillowVariant and up the willow in the marsh.</summary>
@@ -91,6 +94,7 @@ namespace BlueMapMigration.Completion
   public static Sprite Tree(int variant){var trees=variant>=WillowVariant?Load().Willow:variant>=PineVariant?Load().Pine:Load().Tree;return trees[variant&3];}
   static int Rank(string name)=>name=="ce_sea"?Sea:name=="ce_shore"?Shore:name=="water"?Water:name=="bog_water"?Bog:name=="mud"?Mud:name=="ice"?Ice:OnSnow.Contains(name)?Snow:OnDesert.Contains(name)?Desert:name=="sandstone"?Sandstone:name=="ce_sand"?Sand:name=="path"?Path:name=="ce_dune"?Dune
    :name=="grass"||name=="grass_flowers"||name=="grass_tufts"||name=="ce_grass"||name=="oasis_grass"||OnMarsh.Contains(name)||OnGrass.Contains(name)?Grass:name=="ce_cliff"?Cliff:OnCave.Contains(name)?Cave:name=="cave_wall"?Rock:-1;
+  static bool IsVaultFloor(string name)=>name=="ruin_floor"||name=="ruin_cracked"||name=="ruin_pillar";
   static bool IsWall(string name)=>name=="house_wall"||name=="house_window"||name=="door";
   public static Result Build(Transform parent,FoundationWorldSnapshot snapshot,string[] tileNames,Material material)
   {
@@ -137,6 +141,16 @@ namespace BlueMapMigration.Completion
      // The old wall in the forest: seen from above, and from the front where nothing of the wall lies below it.
      else if(name=="stone")whole=art.RuinWall[(NameAt(cell.X,cell.Y+1)=="stone"?0:2)+((cell.X+cell.Y)&1)];
      else if(name=="ruin_stairs"&&(NameAt(cell.X-1,cell.Y)=="stone"||NameAt(cell.X+1,cell.Y)=="stone"||NameAt(cell.X,cell.Y-1)=="stone"||NameAt(cell.X,cell.Y+1)=="stone"))whole=art.RuinStairs[0];
+     // The vault and the ruins are built: straight edges. The floor carries the shade of the wall above and left of it;
+     // the wall shows its top, and its face where floor lies below it. A pillar is taller than its tile and sorted by its foot.
+     else if(IsVaultFloor(name))
+     {
+      whole=art.VaultFloor[((NameAt(cell.X,cell.Y-1)=="ruin_wall"?1:0)+(NameAt(cell.X-1,cell.Y)=="ruin_wall"?2:0))*16+(cell.Y&3)*4+(cell.X&3)];
+      if(name=="ruin_cracked")front=art.VaultCrack[cell.AtlasY&3];
+      else if(name=="ruin_pillar"){Node(result.Root.transform,art.VaultPillar[(cell.X*7+cell.Y*3)%4==0?1:0],at,cell.Y*32+28,material);result.Standing++;}
+     }
+     else if(name=="ruin_wall"){string below=NameAt(cell.X,cell.Y+1);whole=below=="ruin_wall"||below==""?art.VaultWall[(cell.Y&3)*4+(cell.X&3)]:art.VaultFace[cell.X&3];}
+     else if(name=="ruin_stairs"&&(IsVaultFloor(NameAt(cell.X-1,cell.Y))||IsVaultFloor(NameAt(cell.X+1,cell.Y))||IsVaultFloor(NameAt(cell.X,cell.Y-1))||IsVaultFloor(NameAt(cell.X,cell.Y+1))))whole=art.RuinStairs[0];
      if(whole==null)continue;
      Node(result.Root.transform,whole,at,GroundOrder,material);result.Ground++;
      if(front!=null){Node(result.Root.transform,front,at,DetailOrder,material);result.Details++;}

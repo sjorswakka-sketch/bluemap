@@ -5016,6 +5016,193 @@
    "frames": 1,
    "pivotX": 0.0,
    "pivotY": 1.0
+  },
+  {
+   "id": "objects:vaultfloor0",
+   "file": "vault",
+   "x": 0,
+   "y": 0,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:vaultfloor1",
+   "file": "vault",
+   "x": 0,
+   "y": 64,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:vaultfloor2",
+   "file": "vault",
+   "x": 0,
+   "y": 128,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:vaultfloor3",
+   "file": "vault",
+   "x": 0,
+   "y": 192,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:vaultwall",
+   "file": "vault",
+   "x": 0,
+   "y": 256,
+   "width": 64,
+   "height": 64,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:vaultface",
+   "file": "vault",
+   "x": 0,
+   "y": 320,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:vaultcrack",
+   "file": "vault",
+   "x": 256,
+   "y": 320,
+   "width": 64,
+   "height": 64,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:vaultpillar",
+   "file": "vault",
+   "x": 0,
+   "y": 384,
+   "width": 64,
+   "height": 96,
+   "frames": 2,
+   "pivotX": 0.5,
+   "pivotY": 0.3333333333333333
+  },
+  {
+   "id": "loose:node-c0b69f11d954c36f5514",
+   "file": "loose-vault",
+   "x": 0,
+   "y": 0,
+   "width": 112,
+   "height": 132,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-9876d2a96bd3feb78d27",
+   "file": "loose-vault",
+   "x": 112,
+   "y": 0,
+   "width": 96,
+   "height": 92,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-4b34b1805605d92fc9fd",
+   "file": "loose-vault",
+   "x": 208,
+   "y": 0,
+   "width": 96,
+   "height": 92,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-5408bb44c925cb6f237e",
+   "file": "loose-vault",
+   "x": 304,
+   "y": 0,
+   "width": 96,
+   "height": 92,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-63d084b7e48e7245e276",
+   "file": "loose-vault",
+   "x": 400,
+   "y": 0,
+   "width": 88,
+   "height": 88,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-abf6436de74b70a5de00",
+   "file": "loose-vault",
+   "x": 0,
+   "y": 132,
+   "width": 104,
+   "height": 86,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-ebef4311be0478f4cdf2",
+   "file": "loose-vault",
+   "x": 104,
+   "y": 132,
+   "width": 64,
+   "height": 72,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-d15e1bd9dc6e50128880",
+   "file": "loose-vault",
+   "x": 168,
+   "y": 132,
+   "width": 72,
+   "height": 68,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-4d34872a25c529989bbf",
+   "file": "loose-vault",
+   "x": 240,
+   "y": 132,
+   "width": 72,
+   "height": 64,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
   }
  ]
 }
