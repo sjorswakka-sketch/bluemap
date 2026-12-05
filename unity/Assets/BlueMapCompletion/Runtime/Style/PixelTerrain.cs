@@ -9,7 +9,8 @@ namespace BlueMapMigration.Completion
  /// The tiles of the new look. Step 2 is the ground: grass, path and water are drawn at 64 pixels per tile from the
  /// sheet terrain.png. Where two kinds meet, the higher one (grass over path over water) grows a ragged edge into
  /// the lower one, so there is no straight seam along the grid. Step 3 is the objects that are part of the map:
- /// trees, bushes, rocks, fence, well, crates, bridge, houses and the temple wall, from the sheet objects.png.
+ /// trees, bushes, rocks, fence, well, crates, bridge, houses, the temple wall and, in the forest, the ruin wall,
+ /// its stairs and the cave mouth, from the sheet objects.png.
  /// Everything is laid over the original tiles, which stay in place underneath together with their collision.
  /// Tiles of other kinds are left exactly as they were.
  /// make_terrain.py holds a mirror of the joining rule and village_new.py one of the whole map; keep them in step.
@@ -32,7 +33,7 @@ namespace BlueMapMigration.Completion
   sealed class Sheet
   {
    public Texture2D Texture;public Color32[] Pixels;public Rect[] Area=new Rect[4];
-   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall;
+   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth;
    public readonly Dictionary<int,Sprite> Plain=new Dictionary<int,Sprite>();
    // One pixel of kind 0 water, 1 path, 2 grass or 3 edge noise; x and y run from the top left and repeat.
    public Color32 At(int kind,int x,int y){var area=Area[kind];return Pixels[((int)area.yMax-1-(y&(Period-1)))*Texture.width+(int)area.x+(x&(Period-1))];}
@@ -58,6 +59,7 @@ namespace BlueMapMigration.Completion
    loaded.Fence=Frames("objects:fence",1,Tile,Tile);loaded.Well=Frames("objects:well",1,Tile,Tile);loaded.Crate=Frames("objects:crate",2,Tile,Tile);loaded.Bridge=Frames("objects:bridge",2,Tile,Tile);
    loaded.Roof=Frames("objects:roof",9,Tile,Tile);loaded.Wall=Frames("objects:wall",9,Tile,Tile);loaded.Window=Frames("objects:window",1,Tile,Tile);loaded.Door=Frames("objects:door",1,Tile,Tile);
    loaded.StoneWall=Frames("objects:stonewall",2,Tile,Tile);
+   loaded.RuinWall=Frames("objects:ruinwall",4,Tile,Tile);loaded.RuinStairs=Frames("objects:ruinstairs",1,Tile,Tile);loaded.CaveMouth=Frames("objects:cavemouth",1,Tile,Tile);
    loaded.Pixels=loaded.Texture.GetPixels32();return sheet=loaded;
   }
   /// <summary>The whole tree of the new look (trunk and crown) for one of the original crown variants.</summary>
@@ -70,6 +72,8 @@ namespace BlueMapMigration.Completion
    int width=snapshot.Width,height=snapshot.Height;var ranks=new int[width*height];var names=new string[width*height];for(int i=0;i<ranks.Length;i++){ranks[i]=-1;names[i]="";}
    foreach(var cell in snapshot.TerrainCells)if(cell.X>=0&&cell.Y>=0&&cell.X<width&&cell.Y<height){names[cell.Y*width+cell.X]=tileNames[cell.AtlasX];ranks[cell.Y*width+cell.X]=Rank(tileNames[cell.AtlasX]);}
    string NameAt(int x,int y)=>x<0||y<0||x>=width||y>=height?"":names[y*width+x];
+   // A cave mouth in the open stands on grass like a rock; inside a cave it is left as it was.
+   for(int i=0;i<names.Length;i++)if(names[i]=="cave_mouth"){int x=i%width,y=i/width;if(Rank(NameAt(x-1,y))==2||Rank(NameAt(x+1,y))==2||Rank(NameAt(x,y-1))==2||Rank(NameAt(x,y+1))==2)ranks[i]=2;}
    var joined=new Dictionary<long,Sprite>();var pages=new List<Texture2D>();Color32[] page=null;int slot=0;
    void Flush(){if(page==null)return;pages[pages.Count-1].SetPixels32(page);pages[pages.Count-1].Apply(false,true);page=null;}
    foreach(var cell in snapshot.TerrainCells)
@@ -93,6 +97,9 @@ namespace BlueMapMigration.Completion
      }
      else if(name=="bridge")whole=art.Bridge[(cell.X+cell.Y)&1];
      else if(name=="temple_wall")whole=art.StoneWall[(cell.X+cell.Y)&1];
+     // The old wall in the forest: seen from above, and from the front where nothing of the wall lies below it.
+     else if(name=="stone")whole=art.RuinWall[(NameAt(cell.X,cell.Y+1)=="stone"?0:2)+((cell.X+cell.Y)&1)];
+     else if(name=="ruin_stairs"&&(NameAt(cell.X-1,cell.Y)=="stone"||NameAt(cell.X+1,cell.Y)=="stone"||NameAt(cell.X,cell.Y-1)=="stone"||NameAt(cell.X,cell.Y+1)=="stone"))whole=art.RuinStairs[0];
      if(whole==null)continue;
      Node(result.Root.transform,whole,at,GroundOrder,material);result.Ground++;
      if(front!=null){Node(result.Root.transform,front,at,DetailOrder,material);result.Details++;}
@@ -134,7 +141,7 @@ namespace BlueMapMigration.Completion
      result.Joined++;
     }
     Node(result.Root.transform,ground,at,GroundOrder,material);result.Ground++;
-    IReadOnlyList<Sprite> flat=name=="grass_flowers"?art.Flowers:name=="grass_tufts"?art.Tufts:name=="bush"?art.Bush:name=="rock"?art.Rock:name=="crate"?art.Crate:name=="fence"?art.Fence:name=="well"?art.Well:null;
+    IReadOnlyList<Sprite> flat=name=="grass_flowers"?art.Flowers:name=="grass_tufts"?art.Tufts:name=="bush"?art.Bush:name=="rock"?art.Rock:name=="crate"?art.Crate:name=="fence"?art.Fence:name=="well"?art.Well:name=="cave_mouth"?art.CaveMouth:null;
     if(flat!=null){Node(result.Root.transform,flat[cell.AtlasY%flat.Count],at,DetailOrder,material);result.Details++;}
     // A dead tree is taller than its tile, so it is sorted by its foot like a figure. A living tree is the crown that PlayerWorld already has.
     else if(name=="dead_tree"){Node(result.Root.transform,art.DeadTree[cell.AtlasY&1],at,cell.Y*32+28,material);result.Standing++;}

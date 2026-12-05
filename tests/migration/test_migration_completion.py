@@ -46,6 +46,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[36], '0.32.0-phase36')
         self.assertEqual(package.PREVIEW_VERSIONS[37], '0.33.0-phase37')
         self.assertEqual(package.PREVIEW_VERSIONS[38], '0.34.0-phase38')
+        self.assertEqual(package.PREVIEW_VERSIONS[39], '0.35.0-phase39')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -69,9 +70,9 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (285, 1567))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (315, 1600))
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
-        foes = index['sheets'][247:]
+        foes = index['sheets'][247:285]
         self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis',
                                                                          'zandhaas', 'woestijnvos', 'moerasvors', 'waterslang', 'slime_spitter', 'mage', 'prism_moth', 'skeleton', 'skeleton:1', 'skeleton:2', 'skeleton:3',
                                                                          'rf_listener', 'rf_bramble', 'lw_stalker', 'lw_warden', 'lw_singer', 'snow_macaque', 'crystal_beetle', 'hb_moth', 'hb_root', 'cv_slinger', 'cv_ram',
@@ -116,6 +117,20 @@ class CompletionContractTests(unittest.TestCase):
             ('objects:stonewall', 2, 64, 64)])
         self.assertEqual([(s['id'], s['frames'], s['width'], s['height']) for s in index['sheets'][:8]], [('hero:down:idle', 6, 64, 96), ('hero:down:walk', 8, 64, 96), ('terrain:grass', 1, 256, 256), ('terrain:path', 1, 256, 256), ('terrain:water', 1, 256, 256), ('terrain:edge', 1, 256, 256),
                                                                                                         ('terrain:flowers', 8, 64, 64), ('terrain:tufts', 8, 64, 64)])
+        # The forest: every loose drawing of the forest and its edge has a new picture of twice the size, shipped as PNG data.
+        forest = [s for s in index['sheets'] if s['file'] == 'loose-forest']
+        self.assertEqual(len(forest), 27)
+        for sheet in forest:
+            original = captures[sheet['id'].split(':', 1)[1]]
+            self.assertEqual((sheet['width'], sheet['height'], sheet['frames'], sheet['pivotX'], sheet['pivotY']), (original['width'] * 2, original['height'] * 2, 1, 0.0, 1.0))
+        drawn_loose = {s['id'].split(':', 1)[1] for s in index['sheets'] if s['id'].startswith('loose:')}
+        self.assertEqual({name for name, node in captures.items() if node['mapId'] in ('forest', 'forest_edge')} - drawn_loose, set())
+        self.assertTrue((art / 'loose-forest.bytes').read_bytes().startswith(b'\x89PNG'))
+        self.assertEqual([(s['id'], s['frames'], s['width'], s['height']) for s in index['sheets'][285:288]], [('objects:ruinwall', 4, 64, 64), ('objects:ruinstairs', 1, 64, 64), ('objects:cavemouth', 1, 64, 64)])
+        terrain = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
+        self.assertIn('else if(name=="stone")whole=art.RuinWall[', terrain)
+        # A cave mouth gets grass under it only in the open, never inside a cave.
+        self.assertIn('if(names[i]=="cave_mouth"){', terrain)
         style = (ROOT / 'unity/Assets/BlueMapRoute/Runtime/Session/StyleRouteController.cs').read_text(encoding='utf-8')
         # Earlier proofs compare plain pictures: the look is off in automated runs unless a proof asks for it.
         self.assertIn('public bool StyleEnabled{get=>styleEnabled??!Automated;', style)
