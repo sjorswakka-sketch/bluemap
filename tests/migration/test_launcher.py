@@ -58,6 +58,38 @@ class LauncherTests(unittest.TestCase):
         tool = (ROOT / 'tools/build_launcher.py').read_text(encoding='utf-8')
         self.assertIn("'--choose', str(other)", tool)
 
+    def test_the_news_is_text_only_and_never_decides_what_is_fetched(self) -> None:
+        self.assertIn('NewsUrl = "https://raw.githubusercontent.com/sjorswakka-sketch/bluemap/claude/affectionate-mendel-vc1idx/migration/news.json"', SOURCE)
+        parse = SOURCE.split('public static News ParseNews(')[1].split('public static News FetchNews(')[0]
+        for word in ('PackageUrl', 'Process.Start', 'Install(', 'Download('):
+            self.assertNotIn(word, parse)
+        # The one link in the window is fixed in the program; the news cannot point it elsewhere.
+        self.assertIn('HomePage = "https://github.com/sjorswakka-sketch/bluemap#readme"', SOURCE)
+        self.assertIn('Process.Start(Core.HomePage)', SOURCE)
+        # Unreadable or unreachable news never stops the game from being fetched or started.
+        self.assertNotIn('FetchNews', SOURCE.split('void Fetch()')[1].split('public static class Program')[0])
+        tool = (ROOT / 'tools/build_launcher.py').read_text(encoding='utf-8')
+        self.assertIn("'--news-file'", tool)
+        self.assertIn("',banner.png'", tool)
+        self.assertEqual((ROOT / 'launcher/banner.png').read_bytes()[:8], b'\x89PNG\r\n\x1a\n')
+
+    def test_the_published_news_is_news_the_launcher_shows(self) -> None:
+        news = json.loads((ROOT / 'migration/news.json').read_text(encoding='utf-8'))
+        self.assertEqual(news['schemaVersion'], 1)
+        # A launcher older than this one tells its player to download the launcher again.
+        self.assertIn('LauncherVersion = "' + news['launcherVersion'] + '"', SOURCE)
+        texts = [news['working']] + [update['text'] for update in news['updates']]
+        self.assertTrue(1 <= len(news['updates']) <= 8)
+        for text in texts:
+            for language in ('nl', 'en'):
+                self.assertTrue(0 < len(text[language]) <= 400, text)
+        for update in news['updates']:
+            self.assertRegex(update['version'], r'^[0-9]+\.[0-9]+$')
+            self.assertTrue(0 < len(update['date']) <= 20)
+        # The news is brought up to date with every release.
+        preview = json.loads((ROOT / 'migration/preview.json').read_text(encoding='utf-8'))['previewVersion']
+        self.assertTrue(preview.startswith(news['updates'][0]['version'] + '.'), preview)
+
     def test_it_builds_with_the_compiler_windows_ships(self) -> None:
         # C# 5 only: no string interpolation, null-conditional access or expression-bodied members.
         self.assertIsNone(re.search(r'\$"|\?\.|\)\s*=>\s*[A-Za-z(]', SOURCE))

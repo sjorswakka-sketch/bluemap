@@ -1,6 +1,8 @@
 # BlueMap Quest launcher
 
-Eén klein programma dat de nieuwste versie van de game ophaalt en start. Spelers hoeven daarna niets meer zelf te downloaden: bij elke start kijkt de launcher of er een nieuwere versie is.
+Eén klein programma dat de nieuwste versie van de game ophaalt en start. Spelers hoeven daarna niets meer zelf te downloaden: bij elke start kijkt de launcher of er een nieuwere versie is. In het venster staan ook de laatste updates en waar nu aan gewerkt wordt.
+
+**Heb je de launcher van vóór 5 december 2026 (1.0 of 1.1)? Download hem dan één keer opnieuw** en zet hem over de oude heen. Je game en je opslag blijven staan.
 
 **[Download BlueMapLauncher.exe](https://github.com/sjorswakka-sketch/bluemap/releases/latest/download/BlueMapLauncher.exe)**
 
@@ -22,7 +24,8 @@ Zonder internet kun je gewoon verder spelen met de versie die er al staat. Je op
 - Hij controleert de grootte en de SHA256-controlesom van de download voordat hij iets uitpakt. Klopt die niet, dan wordt de download weggegooid en blijft de oude versie staan.
 - De versie die je speelt wordt pas gewisseld als de nieuwe compleet is. De vorige versie blijft bewaard; oudere worden opgeruimd.
 - Elke update is de hele download opnieuw; alleen de wijzigingen ophalen kan hij niet.
-- De launcher werkt zichzelf niet bij. Komt er een nieuwe launcher, dan download je die opnieuw via de link hierboven.
+- Hij toont het nieuws uit `migration/news.json` op de hoofdbranch, alleen als tekst: het nieuws bepaalt nooit wat er wordt gedownload of gestart. Zonder internet zie je het nieuws van de vorige keer.
+- De launcher werkt zichzelf niet bij. Komt er een nieuwe launcher, dan zegt hij dat vanaf versie 1.2 zelf in het venster en download je die opnieuw via de link hierboven.
 - Alleen Windows. Hij gebruikt .NET Framework 4, dat bij Windows 10 en 11 hoort; er hoeft niets geïnstalleerd te worden.
 
 ## Bouwen en testen

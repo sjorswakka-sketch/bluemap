@@ -1,6 +1,8 @@
 // BlueMap Quest launcher: looks up the newest published version, downloads it when needed, checks it and starts the game.
+// It also shows the latest updates and what is being worked on, read from the game's own repository.
 // Written for the C# 5 compiler that ships with Windows (.NET Framework 4), so it runs without installing anything.
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -22,6 +24,12 @@ namespace BlueMapLauncher
         public long Bytes;
     }
 
+    public sealed class News
+    {
+        public string Working = "", Launcher = "";
+        public readonly List<string> Updates = new List<string>();
+    }
+
     public sealed class LauncherException : Exception
     {
         public LauncherException(string message) : base(message) { }
@@ -29,9 +37,13 @@ namespace BlueMapLauncher
 
     public static class Core
     {
-        public const string LauncherVersion = "1.1.0";
+        public const string LauncherVersion = "1.2.0";
         // The list of what is newest lives in the game's own repository; the launcher trusts nothing else.
         public const string ManifestUrl = "https://raw.githubusercontent.com/sjorswakka-sketch/bluemap/claude/affectionate-mendel-vc1idx/migration/preview.json";
+        // News is plain text for the window only: it never decides what is downloaded or started.
+        public const string NewsUrl = "https://raw.githubusercontent.com/sjorswakka-sketch/bluemap/claude/affectionate-mendel-vc1idx/migration/news.json";
+        public const string HomePage = "https://github.com/sjorswakka-sketch/bluemap#readme";
+        public const int MaximumUpdates = 8, MaximumNewsText = 400;
         public const string DownloadPrefix = "https://github.com/sjorswakka-sketch/bluemap/releases/download/";
         public const long MaximumPackageBytes = 600L * 1024 * 1024, MaximumUnpackedBytes = 4L * 1024 * 1024 * 1024;
         public const int MaximumEntries = 40000;
@@ -45,6 +57,7 @@ namespace BlueMapLauncher
         public static string T(string dutch, string english) { return English ? english : dutch; }
         static string Versions { get { return Path.Combine(Root, "versions"); } }
         static string CurrentFile { get { return Path.Combine(Root, "current.txt"); } }
+        static string NewsCache { get { return Path.Combine(Home, "news.json"); } }
         static string LocationFile { get { return Path.Combine(Home, "location.txt"); } }
         /// <summary>False on a first start: the player is then asked where the game should go.</summary>
         public static bool LocationChosen { get { return File.Exists(LocationFile) || InstalledVersion() != null; } }
@@ -150,16 +163,93 @@ namespace BlueMapLauncher
             return request;
         }
 
-        public static Manifest FetchManifest()
+        static string FetchText(string url, int limit, string tooLarge)
         {
-            using (var response = (HttpWebResponse)Request(ManifestUrl).GetResponse())
+            using (var response = (HttpWebResponse)Request(url).GetResponse())
             using (var stream = response.GetResponseStream())
             using (var reader = new StreamReader(stream, Encoding.UTF8))
             {
                 var text = new StringBuilder(); var buffer = new char[4096]; int read;
-                while ((read = reader.Read(buffer, 0, buffer.Length)) > 0) { text.Append(buffer, 0, read); if (text.Length > 200000) throw new LauncherException(T("De versielijst is te groot.", "The version list is too large.")); }
-                return ParseManifest(text.ToString());
+                while ((read = reader.Read(buffer, 0, buffer.Length)) > 0) { text.Append(buffer, 0, read); if (text.Length > limit) throw new LauncherException(tooLarge); }
+                return text.ToString();
             }
+        }
+
+        public static Manifest FetchManifest() { return ParseManifest(FetchText(ManifestUrl, 200000, T("De versielijst is te groot.", "The version list is too large."))); }
+
+        static string Plain(object value, int limit)
+        {
+            string text = value as string; if (text == null) return "";
+            var clean = new StringBuilder();
+            foreach (char c in text) { if (clean.Length >= limit) break; clean.Append(char.IsControl(c) ? ' ' : c); }
+            return clean.ToString().Trim();
+        }
+
+        static string Pick(object value)
+        {
+            var both = value as Dictionary<string, object>; if (both == null) return "";
+            object dutch, english; both.TryGetValue("nl", out dutch); both.TryGetValue("en", out english);
+            string nl = Plain(dutch, MaximumNewsText), en = Plain(english, MaximumNewsText);
+            return English && en.Length > 0 ? en : nl;
+        }
+
+        /// <summary>News is shown as plain text only; anything that does not fit is left out instead of trusted.</summary>
+        public static News ParseNews(string json)
+        {
+            Dictionary<string, object> data;
+            try { data = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json); }
+            catch (Exception error) { if (error is ArgumentException || error is InvalidOperationException) throw new LauncherException(T("Het nieuws is onleesbaar.", "The news is unreadable.")); throw; }
+            object schema, value;
+            if (data == null || !data.TryGetValue("schemaVersion", out schema) || !(schema is int) || (int)schema != 1) throw new LauncherException(T("Deze launcher kent het nieuws niet.", "This launcher does not know the news."));
+            var news = new News();
+            if (data.TryGetValue("working", out value)) news.Working = Pick(value);
+            if (data.TryGetValue("launcherVersion", out value)) { string wanted = Plain(value, 20); if (SafeName(wanted, 20)) news.Launcher = wanted; }
+            if (data.TryGetValue("updates", out value) && value is IEnumerable && !(value is string))
+                foreach (object item in (IEnumerable)value)
+                {
+                    var entry = item as Dictionary<string, object>; if (entry == null || news.Updates.Count >= MaximumUpdates) continue;
+                    object version, date, words; entry.TryGetValue("version", out version); entry.TryGetValue("date", out date); entry.TryGetValue("text", out words);
+                    string head = Plain(version, 20), day = Plain(date, 20), text = Pick(words);
+                    if (head.Length == 0 || text.Length == 0) continue;
+                    news.Updates.Add(head + (day.Length > 0 ? "  -  " + day : "") + Environment.NewLine + text);
+                }
+            return news;
+        }
+
+        /// <summary>The launcher does not replace itself; it only tells the player when a newer one exists.</summary>
+        public static bool LauncherOutdated(News news)
+        {
+            Version mine, theirs;
+            return news != null && Version.TryParse(LauncherVersion, out mine) && Version.TryParse(news.Launcher, out theirs) && theirs > mine;
+        }
+
+        public static string Describe(News news)
+        {
+            var text = new StringBuilder();
+            if (news == null) return "";
+            if (news.Working.Length > 0) text.Append(T("NU BEZIG", "WORKING ON NOW")).AppendLine().Append(news.Working).AppendLine().AppendLine();
+            if (news.Updates.Count > 0) text.Append(T("LAATSTE UPDATES", "LATEST UPDATES")).AppendLine();
+            foreach (string update in news.Updates) text.Append(update).AppendLine().AppendLine();
+            return text.ToString().TrimEnd();
+        }
+
+        /// <summary>The news of the last successful start, so the window is not empty without internet.</summary>
+        public static News CachedNews()
+        {
+            try { return File.Exists(NewsCache) ? ParseNews(File.ReadAllText(NewsCache, Encoding.UTF8)) : null; }
+            catch (LauncherException) { return null; }
+            catch (IOException) { return null; }
+            catch (UnauthorizedAccessException) { return null; }
+        }
+
+        public static News FetchNews()
+        {
+            string text = FetchText(NewsUrl, 100000, T("Het nieuws is te groot.", "The news is too large."));
+            var news = ParseNews(text);
+            try { Directory.CreateDirectory(Home); File.WriteAllText(NewsCache, text, new UTF8Encoding(false)); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            return news;
         }
 
         public static string InstalledVersion()
@@ -310,20 +400,43 @@ namespace BlueMapLauncher
         readonly Label status = new Label(), detail = new Label(), where = new Label();
         readonly ProgressBar bar = new ProgressBar();
         readonly Button play = new Button(), close = new Button(), change = new Button();
+        readonly TextBox news = new TextBox();
+        readonly LinkLabel newer = new LinkLabel();
         volatile bool stopping;
         bool choosing; string picked;
 
         public LauncherForm()
         {
-            Text = "BlueMap Quest"; ClientSize = new Size(520, 262); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
+            Text = "BlueMap Quest"; ClientSize = new Size(520, 540); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.FromArgb(15, 24, 46); ForeColor = Color.White; Font = new Font("Segoe UI", 10f);
-            var title = new Label { Text = "BlueMap Quest", Font = new Font("Segoe UI", 20f, FontStyle.Bold), ForeColor = Color.FromArgb(178, 235, 255), AutoSize = false, Bounds = new Rectangle(24, 16, 472, 44) };
-            status.Bounds = new Rectangle(24, 70, 472, 26); detail.Bounds = new Rectangle(24, 98, 472, 22); detail.ForeColor = Color.FromArgb(173, 199, 219);
-            bar.Bounds = new Rectangle(24, 128, 472, 18); bar.Maximum = 1000;
-            play.Text = Core.T("Spelen", "Play"); play.Bounds = new Rectangle(24, 200, 230, 40); play.Enabled = false; play.FlatStyle = FlatStyle.Flat; play.BackColor = Color.FromArgb(34, 70, 110);
-            close.Text = Core.T("Afsluiten", "Quit"); close.Bounds = new Rectangle(266, 200, 230, 40); close.FlatStyle = FlatStyle.Flat; close.BackColor = Color.FromArgb(28, 40, 66);
-            where.Bounds = new Rectangle(24, 158, 352, 22); where.ForeColor = Color.FromArgb(173, 199, 219); where.AutoEllipsis = true; where.Font = new Font("Segoe UI", 8.5f);
-            change.Text = Core.T("Andere map…", "Other folder…"); change.Bounds = new Rectangle(386, 154, 110, 28); change.FlatStyle = FlatStyle.Flat; change.BackColor = Color.FromArgb(28, 40, 66); change.Font = new Font("Segoe UI", 8.5f);
+            // Drawings from the game itself, built into the program, with the name on top.
+            var title = new PictureBox { Bounds = new Rectangle(0, 0, 520, 140), BackColor = Color.FromArgb(28, 60, 44) };
+            var art = typeof(Core).Assembly.GetManifestResourceStream("banner.png");
+            if (art != null) title.Image = Image.FromStream(art);
+            var titleFont = new Font("Segoe UI", 20f, FontStyle.Bold); var smallFont = new Font("Segoe UI", 8f);
+            title.Paint += delegate(object sender, PaintEventArgs e)
+            {
+                e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
+                using (var shade = new SolidBrush(Color.FromArgb(190, 8, 16, 30)))
+                using (var light = new SolidBrush(Color.White))
+                {
+                    for (int dx = -2; dx <= 2; dx++) for (int dy = -1; dy <= 3; dy++) e.Graphics.DrawString("BlueMap Quest", titleFont, shade, 16 + dx, 4 + dy);
+                    e.Graphics.DrawString("BlueMap Quest", titleFont, light, 16, 4);
+                    string version = "launcher " + Core.LauncherVersion; var size = e.Graphics.MeasureString(version, smallFont);
+                    e.Graphics.DrawString(version, smallFont, shade, 513 - size.Width, 7); e.Graphics.DrawString(version, smallFont, light, 512 - size.Width, 6);
+                }
+            };
+            status.Bounds = new Rectangle(24, 150, 472, 26); detail.Bounds = new Rectangle(24, 178, 472, 22); detail.ForeColor = Color.FromArgb(173, 199, 219);
+            bar.Bounds = new Rectangle(24, 208, 472, 18); bar.Maximum = 1000;
+            news.Multiline = true; news.ReadOnly = true; news.BorderStyle = BorderStyle.None; news.ScrollBars = ScrollBars.Vertical; news.TabStop = false;
+            news.BackColor = Color.FromArgb(22, 34, 62); news.ForeColor = Color.FromArgb(222, 233, 244); news.Font = new Font("Segoe UI", 9f); news.Bounds = new Rectangle(24, 274, 472, 170);
+            newer.Bounds = new Rectangle(24, 450, 472, 22); newer.Visible = false; newer.LinkColor = newer.ActiveLinkColor = newer.VisitedLinkColor = Color.FromArgb(255, 214, 102); newer.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
+            // The link always opens the game's own page; nothing from the news decides where it goes.
+            newer.LinkClicked += delegate { try { Process.Start(Core.HomePage); } catch (Exception error) { Core.Log("page: " + error.Message); } };
+            play.Text = Core.T("Spelen", "Play"); play.Bounds = new Rectangle(24, 482, 230, 40); play.Enabled = false; play.FlatStyle = FlatStyle.Flat; play.BackColor = Color.FromArgb(34, 70, 110);
+            close.Text = Core.T("Afsluiten", "Quit"); close.Bounds = new Rectangle(266, 482, 230, 40); close.FlatStyle = FlatStyle.Flat; close.BackColor = Color.FromArgb(28, 40, 66);
+            where.Bounds = new Rectangle(24, 240, 352, 22); where.ForeColor = Color.FromArgb(173, 199, 219); where.AutoEllipsis = true; where.Font = new Font("Segoe UI", 8.5f);
+            change.Text = Core.T("Andere map…", "Other folder…"); change.Bounds = new Rectangle(386, 236, 110, 28); change.FlatStyle = FlatStyle.Flat; change.BackColor = Color.FromArgb(28, 40, 66); change.Font = new Font("Segoe UI", 8.5f);
             change.Click += delegate { Browse(); };
             play.Click += delegate
             {
@@ -335,9 +448,10 @@ namespace BlueMapLauncher
                 catch (Exception error) { status.Text = Core.Explain(error); }
             };
             close.Click += delegate { Close(); };
-            Controls.AddRange(new Control[] { title, status, detail, bar, where, change, play, close });
+            Controls.AddRange(new Control[] { title, status, detail, bar, where, change, news, newer, play, close });
             Shown += delegate
             {
+                ShowNews(Core.CachedNews()); var reader = new Thread(ReadNews) { IsBackground = true }; reader.Start();
                 if (Core.LocationChosen) { ShowWhere(); Begin(); return; }
                 // First start: ask where the game should go before anything is downloaded.
                 choosing = true; picked = Core.Home; ShowWhere();
@@ -346,6 +460,25 @@ namespace BlueMapLauncher
                 play.Text = Core.T("Hier installeren", "Install here"); play.Enabled = true;
             };
             FormClosing += delegate { stopping = true; };
+        }
+
+        void ShowNews(News latest)
+        {
+            if (latest == null) { if (news.Text.Length == 0) news.Text = Core.T("Het nieuws wordt opgehaald…", "Fetching the news…"); return; }
+            news.Text = Core.Describe(latest); news.Select(0, 0);
+            newer.Visible = Core.LauncherOutdated(latest);
+            newer.Text = Core.T("Er is een nieuwere launcher (" + latest.Launcher + "). Klik hier en download hem opnieuw.", "There is a newer launcher (" + latest.Launcher + "). Click here and download it again.");
+        }
+
+        // News never stands in the way of playing: when it cannot be read, the last known news stays.
+        void ReadNews()
+        {
+            try { var latest = Core.FetchNews(); Ui(delegate { ShowNews(latest); }); }
+            catch (Exception error)
+            {
+                Core.Log("news: " + error.GetType().Name + " " + error.Message);
+                Ui(delegate { if (news.Text == Core.T("Het nieuws wordt opgehaald…", "Fetching the news…")) news.Text = Core.T("Het nieuws is nu niet bereikbaar.", "The news cannot be reached right now."); });
+            }
         }
 
         void Begin() { change.Enabled = false; var worker = new Thread(Work) { IsBackground = true }; worker.Start(); }
@@ -411,12 +544,13 @@ namespace BlueMapLauncher
         [STAThread]
         public static int Main(string[] args)
         {
-            string manifestFile = null, choose = null; bool headless = false, start = true, custom = false;
+            string manifestFile = null, newsFile = null, choose = null; bool headless = false, start = true, custom = false;
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "--root" && i + 1 < args.Length) { Core.Home = Core.Root = Path.GetFullPath(args[++i]); custom = true; }
                 else if (args[i] == "--choose" && i + 1 < args.Length) choose = args[++i];
                 else if (args[i] == "--manifest-file" && i + 1 < args.Length) manifestFile = args[++i];
+                else if (args[i] == "--news-file" && i + 1 < args.Length) newsFile = args[++i];
                 else if (args[i] == "--headless") headless = true;
                 else if (args[i] == "--no-start") start = false;
                 else if (args[i] == "--dutch") Core.English = false;
@@ -424,6 +558,7 @@ namespace BlueMapLauncher
             }
             // A manifest from disk is a test feature and may never touch a real installation.
             if (manifestFile != null && !custom) { Console.Error.WriteLine("--manifest-file needs --root"); return 2; }
+            if (newsFile != null && !(custom && headless)) { Console.Error.WriteLine("--news-file needs --root and --headless"); return 2; }
             Core.AllowLocalPackage = manifestFile != null;
             Core.LoadLocation();
             if (!headless) { Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); Application.Run(new LauncherForm()); return 0; }
@@ -431,6 +566,12 @@ namespace BlueMapLauncher
             {
                 if (choose != null) Core.ChooseLocation(choose);
                 Console.WriteLine("folder=" + Core.Root);
+                if (newsFile != null)
+                {
+                    // Unreadable news is reported and then ignored: the game is still fetched and started.
+                    try { var latest = Core.ParseNews(File.ReadAllText(newsFile, Encoding.UTF8)); Console.WriteLine("news=" + latest.Updates.Count + " outdated=" + Core.LauncherOutdated(latest)); Console.WriteLine(Core.Describe(latest)); }
+                    catch (LauncherException error) { Console.WriteLine("news=none " + error.Message); }
+                }
                 var manifest = manifestFile != null ? Core.ParseManifest(File.ReadAllText(manifestFile, Encoding.UTF8)) : Core.FetchManifest();
                 string installed = Core.InstalledVersion();
                 Console.WriteLine("newest=" + manifest.Version + " installed=" + (installed ?? "none"));

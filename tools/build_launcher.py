@@ -17,6 +17,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'launcher/BlueMapLauncher.cs'
+BANNER = ROOT / 'launcher/banner.png'
 FRAMEWORK = Path('C:/Windows/Microsoft.NET/Framework64/v4.0.30319')
 REFERENCES = ('System.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll', 'System.IO.Compression.dll',
               'System.IO.Compression.FileSystem.dll', 'System.Web.Extensions.dll')
@@ -37,7 +38,8 @@ def build(output: Path) -> Path:
     require(compiler.is_file(), 'The Windows C# compiler is missing')
     output.mkdir(parents=True, exist_ok=True)
     exe = output / 'BlueMapLauncher.exe'
-    command = [str(compiler), '/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', '/warnaserror+', '/out:' + str(exe)]
+    command = [str(compiler), '/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', '/warnaserror+', '/out:' + str(exe),
+               '/resource:' + str(BANNER) + ',banner.png']
     command += ['/reference:' + str(FRAMEWORK / name) for name in REFERENCES] + [str(SOURCE)]
     run = subprocess.run(command, capture_output=True, text=True, encoding='utf-8', errors='replace')
     require(run.returncode == 0 and exe.is_file(), 'Launcher does not compile: ' + (run.stdout + run.stderr)[-3000:])
@@ -135,6 +137,29 @@ def selftest(exe: Path) -> int:
         choose(manifest(work, '3.0.0-test', v3), 1, ('--choose', str(taken)), 'other files', 'installed=2.0.0-test')
         require((taken / 'BlueMapQuest/versions/my-own-files').is_dir() and (home / 'location.txt').read_text(encoding='utf-8').strip() == str(place), 'A refused folder was touched')
         choose(manifest(work, '3.0.0-test', v3), 1, ('--choose', 'not-a-full-path'), 'not a valid folder')
+        # News is text for the window only: it is cut to size, and bad news never stops the game from being installed.
+        fresh = work / 'news-root'
+
+        def tell(data, *needles, absent=()):
+            nonlocal checks
+            path = work / ('news-' + str(checks) + '.json')
+            path.write_text(data if isinstance(data, str) else json.dumps(data), encoding='utf-8')
+            code, text = launch(exe, '--root', str(fresh), '--manifest-file', str(manifest(work, '1.0.0-test', v1)), '--news-file', str(path))
+            require(code == 0 and 'game=' in text and all(needle in text for needle in needles) and not any(word in text for word in absent),
+                    'Launcher news test failed: ' + str(needles) + '\n' + text)
+            checks += 1
+
+        update = {'version': '0.1', 'date': '1 jan', 'text': {'nl': 'Nederlandse tekst', 'en': 'English text'}}
+        tell({'schemaVersion': 1, 'launcherVersion': '1.0.0', 'working': {'nl': 'Bezig', 'en': 'Busy with the forest'}, 'updates': [update]},
+             'news=1 outdated=False', 'WORKING ON NOW', 'Busy with the forest', 'LATEST UPDATES', '0.1  -  1 jan', 'English text', absent=('Nederlandse',))
+        tell({'schemaVersion': 1, 'launcherVersion': '99.0.0', 'updates': [update] * 30}, 'news=8 outdated=True')
+        tell({'schemaVersion': 1, 'launcherVersion': '../9', 'updates': [{'version': '0.2', 'text': {'nl': 'x' * 900 + 'TAIL'}}, 'junk', {'version': 5}]},
+             'news=1 outdated=False', absent=('TAIL',))
+        tell({'schemaVersion': 2, 'updates': [update]}, 'news=none')
+        tell('{not json', 'news=none')
+        code, text = launch(exe, '--news-file', str(work / 'news-0.json'))
+        require(code == 2, 'A test news file was accepted without its own root')
+        checks += 1
     print('LAUNCHER OK: built and', checks, 'update rules proven on fake packages; nothing downloaded, game never started')
     return checks
 

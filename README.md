@@ -1,5 +1,7 @@
 # Bluemap Quest
 
+> **Speel je al via de launcher? Download hem één keer opnieuw: [BlueMapLauncher.exe](https://github.com/sjorswakka-sketch/bluemap/releases/latest/download/BlueMapLauncher.exe) (versie 1.2).** Zet hem over de oude heen; je game en opslag blijven staan. Daarna zie je in de launcher zelf de laatste updates en waar we mee bezig zijn, en meldt hij het voortaan zelf als er weer een nieuwe launcher is.
+
 ## Unity-versie: de hoofdversie
 
 **[Download de launcher](https://github.com/sjorswakka-sketch/bluemap/releases/latest/download/BlueMapLauncher.exe)** — één klein programma dat de nieuwste versie ophaalt, controleert en start, en daarna vanzelf bijwerkt. Je kiest zelf op welke schijf of in welke map de game komt. [Uitleg](launcher/LEESMIJ.md). Liever zonder launcher? Gebruik dan de losse download hieronder.
