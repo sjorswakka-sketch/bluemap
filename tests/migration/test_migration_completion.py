@@ -49,6 +49,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[39], '0.35.0-phase39')
         self.assertEqual(package.PREVIEW_VERSIONS[40], '0.36.0-phase40')
         self.assertEqual(package.PREVIEW_VERSIONS[41], '0.37.0-phase41')
+        self.assertEqual(package.PREVIEW_VERSIONS[42], '0.38.0-phase42')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -72,7 +73,7 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (368, 1654))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (387, 1675))
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
         foes = index['sheets'][247:285]
         self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis',
@@ -146,12 +147,24 @@ class CompletionContractTests(unittest.TestCase):
             ('terrain:sea', 'coast', 1, 256, 256), ('terrain:shore', 'coast', 1, 256, 256), ('terrain:sand', 'coast', 1, 256, 256), ('terrain:dune', 'coast', 1, 256, 256),
             ('terrain:cliff', 'coast', 1, 256, 256), ('objects:boardwalk', 'coast', 2, 64, 64)])
         self.assertTrue((art / 'coast.bytes').read_bytes().startswith(b'\x89PNG'))
-        self.assertIn('static readonly string[] Kinds={"sea","shore","water","sand","path","dune","grass","cliff"};', terrain)
-        # Eight neighbours of three bits each: every kind of ground can be named in the ring.
-        self.assertIn('int neighbour=ring>>bit&7;bit+=3;', terrain)
+        self.assertIn('static readonly string[] Kinds={"sea","shore","water","sand","path","dune","grass","cliff","cave","rock"};', terrain)
+        # Eight neighbours of four bits each: every kind of ground can be named in the ring.
+        self.assertIn('int neighbour=(int)(ring>>bit&15);bit+=4;', terrain)
+        # The cave and the mine: floor and rock as ground, crystals and stalagmites on the floor, and their loose drawings.
+        self.assertEqual([(s['id'], s['file'], s['frames'], s['width'], s['height']) for s in index['sheets'][368:372]], [
+            ('terrain:cave', 'cave', 1, 256, 256), ('terrain:rock', 'cave', 1, 256, 256), ('objects:cavecrystal', 'cave', 2, 64, 64), ('objects:stalagmite', 'cave', 2, 64, 64)])
+        cave_nodes = {node['file'][:-4]: node for node in world if node['mapId'] in ('cave', 'prismamine') and not node['ground']}
+        self.assertEqual({node['script'].split('/')[-1] for name, node in cave_nodes.items() if name not in drawn_loose}, {'memory_actor.gd'})
+        cave_loose = [s for s in index['sheets'] if s['file'] == 'loose-cave']
+        self.assertEqual(len(cave_loose), 15)
+        for sheet in cave_loose:
+            original = cave_nodes[sheet['id'].split(':', 1)[1]]
+            self.assertEqual((sheet['width'], sheet['height'], sheet['frames'], sheet['pivotX'], sheet['pivotY']), (original['width'] * 2, original['height'] * 2, 1, 0.0, 1.0))
+        for name in ('cave', 'loose-cave'):
+            self.assertTrue((art / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
         self.assertIn('else if(name=="stone")whole=art.RuinWall[', terrain)
-        # A cave mouth gets grass under it only in the open, never inside a cave.
-        self.assertIn('if(names[i]=="cave_mouth"){', terrain)
+        # A cave mouth stands on the ground beside it: grass in the open, the cave floor inside a cave.
+        self.assertIn('if(Beside(Grass))ranks[i]=Grass;else if(Beside(Cave))ranks[i]=Cave;', terrain)
         style = (ROOT / 'unity/Assets/BlueMapRoute/Runtime/Session/StyleRouteController.cs').read_text(encoding='utf-8')
         # Earlier proofs compare plain pictures: the look is off in automated runs unless a proof asks for it.
         self.assertIn('public bool StyleEnabled{get=>styleEnabled??!Automated;', style)

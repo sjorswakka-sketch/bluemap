@@ -4048,6 +4048,215 @@
    "frames": 1,
    "pivotX": 0.0,
    "pivotY": 1.0
+  },
+  {
+   "id": "terrain:cave",
+   "file": "cave",
+   "x": 0,
+   "y": 0,
+   "width": 256,
+   "height": 256,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "terrain:rock",
+   "file": "cave",
+   "x": 256,
+   "y": 0,
+   "width": 256,
+   "height": 256,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:cavecrystal",
+   "file": "cave",
+   "x": 0,
+   "y": 256,
+   "width": 64,
+   "height": 64,
+   "frames": 2,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:stalagmite",
+   "file": "cave",
+   "x": 128,
+   "y": 256,
+   "width": 64,
+   "height": 64,
+   "frames": 2,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "loose:node-7c9d2314b9129ebe223b",
+   "file": "loose-cave",
+   "x": 0,
+   "y": 0,
+   "width": 358,
+   "height": 372,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-c8f4259667c0710ad0ec",
+   "file": "loose-cave",
+   "x": 358,
+   "y": 0,
+   "width": 68,
+   "height": 372,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-f4122bb90453734f02be",
+   "file": "loose-cave",
+   "x": 426,
+   "y": 0,
+   "width": 108,
+   "height": 112,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-fe681b6073bf4403a7d6",
+   "file": "loose-cave",
+   "x": 534,
+   "y": 0,
+   "width": 110,
+   "height": 112,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-4d3bb5345ca954e9dac7",
+   "file": "loose-cave",
+   "x": 644,
+   "y": 0,
+   "width": 80,
+   "height": 96,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-d2c02a72835a3cdeb3a3",
+   "file": "loose-cave",
+   "x": 724,
+   "y": 0,
+   "width": 80,
+   "height": 96,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-87b868425e29af784b41",
+   "file": "loose-cave",
+   "x": 804,
+   "y": 0,
+   "width": 64,
+   "height": 72,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-4d27040e5cf50c016f1e",
+   "file": "loose-cave",
+   "x": 868,
+   "y": 0,
+   "width": 68,
+   "height": 72,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-56fae3e10211918dce50",
+   "file": "loose-cave",
+   "x": 936,
+   "y": 0,
+   "width": 44,
+   "height": 72,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-ebb4d1765a82f64d993a",
+   "file": "loose-cave",
+   "x": 0,
+   "y": 372,
+   "width": 68,
+   "height": 70,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-2ee7647eb4d9b8d3c02e",
+   "file": "loose-cave",
+   "x": 68,
+   "y": 372,
+   "width": 64,
+   "height": 60,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-3f3b1e57db51b1694f29",
+   "file": "loose-cave",
+   "x": 132,
+   "y": 372,
+   "width": 64,
+   "height": 60,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-0555c55c384ea3d92046",
+   "file": "loose-cave",
+   "x": 196,
+   "y": 372,
+   "width": 506,
+   "height": 60,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-874d175c91f6fba2028e",
+   "file": "loose-cave",
+   "x": 0,
+   "y": 442,
+   "width": 570,
+   "height": 60,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
+  },
+  {
+   "id": "loose:node-bf36de22027c9ed5d3a3",
+   "file": "loose-cave",
+   "x": 0,
+   "y": 502,
+   "width": 924,
+   "height": 60,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
   }
  ]
 }

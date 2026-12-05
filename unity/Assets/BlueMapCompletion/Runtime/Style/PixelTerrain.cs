@@ -22,10 +22,12 @@ namespace BlueMapMigration.Completion
   const float Round=26f;const int PageTiles=16;
   static readonly Color32 GrassShade=new Color32(0x25,0x49,0x2e,255),GrassLit=new Color32(0x6c,0x94,0x40,255),EarthDark=new Color32(0x3a,0x2a,0x32,255),EarthDeep=new Color32(0x58,0x42,0x36,255),
    WaterDeep=new Color32(0x16,0x3c,0x50,255),WaterMid=new Color32(0x22,0x58,0x6a,255),WaterClear=new Color32(0x3c,0x7c,0x80,255),WaterPale=new Color32(0x6e,0xa4,0x94,255),WaterFoam=new Color32(0xa8,0xc8,0xb0,255),
-   RockDark=new Color32(0x2c,0x28,0x34,255),RockLit=new Color32(0xa4,0x9a,0x82,255),SandShade=new Color32(0x92,0x76,0x52,255),Surf=new Color32(0xe4,0xf0,0xec,255);
+   RockDark=new Color32(0x2c,0x28,0x34,255),RockDeep=new Color32(0x46,0x3f,0x42,255),RockMid=new Color32(0x82,0x78,0x68,255),RockLit=new Color32(0xa4,0x9a,0x82,255),SandShade=new Color32(0x92,0x76,0x52,255),Surf=new Color32(0xe4,0xf0,0xec,255);
   // The kinds of ground from low to high; a kind grows into every lower kind beside it. Noise is the picture that makes the edges ragged.
-  const int Sea=0,Shore=1,Water=2,Sand=3,Path=4,Dune=5,Grass=6,Cliff=7,Noise=8;
-  static readonly string[] Kinds={"sea","shore","water","sand","path","dune","grass","cliff"};
+  const int Sea=0,Shore=1,Water=2,Sand=3,Path=4,Dune=5,Grass=6,Cliff=7,Cave=8,Rock=9,Noise=10;
+  static readonly string[] Kinds={"sea","shore","water","sand","path","dune","grass","cliff","cave","rock"};
+  // Things that stand on the cave floor.
+  static readonly HashSet<string> OnCave=new HashSet<string>(StringComparer.Ordinal){"cave_floor","cave_crystal","stalagmite"};
   // Objects that stand on grass: the new grass lies under them and the object is drawn anew on top.
   static readonly HashSet<string> OnGrass=new HashSet<string>(StringComparer.Ordinal){"tree","bush","rock","dead_tree","well","fence","crate"};
   /// <summary>What was laid down for one map.</summary>
@@ -36,8 +38,8 @@ namespace BlueMapMigration.Completion
   }
   sealed class Sheet
   {
-   public Texture2D[] Textures=new Texture2D[9];public Color32[][] Pixels=new Color32[9][];public Rect[] Area=new Rect[9];
-   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk;
+   public Texture2D[] Textures=new Texture2D[Noise+1];public Color32[][] Pixels=new Color32[Noise+1][];public Rect[] Area=new Rect[Noise+1];
+   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite;
    public readonly Dictionary<int,Sprite> Plain=new Dictionary<int,Sprite>();
    // One pixel of a kind of ground or of the edge noise; x and y run from the top left and repeat.
    public Color32 At(int kind,int x,int y)=>Pixels[kind][(Period-1-(y&(Period-1)))*Period+(x&(Period-1))];
@@ -69,12 +71,13 @@ namespace BlueMapMigration.Completion
    loaded.StoneWall=Frames("objects:stonewall",2,Tile,Tile);
    loaded.RuinWall=Frames("objects:ruinwall",4,Tile,Tile);loaded.RuinStairs=Frames("objects:ruinstairs",1,Tile,Tile);loaded.CaveMouth=Frames("objects:cavemouth",1,Tile,Tile);
    loaded.Boardwalk=Frames("objects:boardwalk",2,Tile,Tile);
+   loaded.CaveCrystal=Frames("objects:cavecrystal",2,Tile,Tile);loaded.Stalagmite=Frames("objects:stalagmite",2,Tile,Tile);
    return sheet=loaded;
   }
   /// <summary>The whole tree of the new look (trunk and crown) for one of the original crown variants.</summary>
   public static Sprite Tree(int variant){var trees=Load().Tree;return trees[variant&3];}
   static int Rank(string name)=>name=="ce_sea"?Sea:name=="ce_shore"?Shore:name=="water"?Water:name=="ce_sand"?Sand:name=="path"?Path:name=="ce_dune"?Dune
-   :name=="grass"||name=="grass_flowers"||name=="grass_tufts"||name=="ce_grass"||OnGrass.Contains(name)?Grass:name=="ce_cliff"?Cliff:-1;
+   :name=="grass"||name=="grass_flowers"||name=="grass_tufts"||name=="ce_grass"||OnGrass.Contains(name)?Grass:name=="ce_cliff"?Cliff:OnCave.Contains(name)?Cave:name=="cave_wall"?Rock:-1;
   static bool IsWall(string name)=>name=="house_wall"||name=="house_window"||name=="door";
   public static Result Build(Transform parent,FoundationWorldSnapshot snapshot,string[] tileNames,Material material)
   {
@@ -82,8 +85,12 @@ namespace BlueMapMigration.Completion
    int width=snapshot.Width,height=snapshot.Height;var ranks=new int[width*height];var names=new string[width*height];for(int i=0;i<ranks.Length;i++){ranks[i]=-1;names[i]="";}
    foreach(var cell in snapshot.TerrainCells)if(cell.X>=0&&cell.Y>=0&&cell.X<width&&cell.Y<height){names[cell.Y*width+cell.X]=tileNames[cell.AtlasX];ranks[cell.Y*width+cell.X]=Rank(tileNames[cell.AtlasX]);}
    string NameAt(int x,int y)=>x<0||y<0||x>=width||y>=height?"":names[y*width+x];
-   // A cave mouth in the open stands on grass like a rock; inside a cave it is left as it was.
-   for(int i=0;i<names.Length;i++)if(names[i]=="cave_mouth"){int x=i%width,y=i/width;if(Rank(NameAt(x-1,y))==Grass||Rank(NameAt(x+1,y))==Grass||Rank(NameAt(x,y-1))==Grass||Rank(NameAt(x,y+1))==Grass)ranks[i]=Grass;}
+   // A cave mouth stands on the ground beside it: on grass in the open, on the cave floor inside a cave.
+   for(int i=0;i<names.Length;i++)if(names[i]=="cave_mouth")
+   {
+    int x=i%width,y=i/width;bool Beside(int kind)=>Rank(NameAt(x-1,y))==kind||Rank(NameAt(x+1,y))==kind||Rank(NameAt(x,y-1))==kind||Rank(NameAt(x,y+1))==kind;
+    if(Beside(Grass))ranks[i]=Grass;else if(Beside(Cave))ranks[i]=Cave;
+   }
    var joined=new Dictionary<long,Sprite>();var pages=new List<Texture2D>();Color32[] page=null;int slot=0;
    void Flush(){if(page==null)return;pages[pages.Count-1].SetPixels32(page);pages[pages.Count-1].Apply(false,true);page=null;}
    foreach(var cell in snapshot.TerrainCells)
@@ -116,12 +123,12 @@ namespace BlueMapMigration.Completion
      if(front!=null){Node(result.Root.transform,front,at,DetailOrder,material);result.Details++;}
      continue;
     }
-    // The eight neighbours that stand higher: three bits each, 0 for none, otherwise the neighbour's rank.
-    int ring=0,bit=0;
-    if(rank<Cliff)for(int oy=-1;oy<=1;oy++)for(int ox=-1;ox<=1;ox++)
+    // The eight neighbours that stand higher: four bits each, 0 for none, otherwise the neighbour's rank.
+    long ring=0;int bit=0;
+    if(rank<Rock)for(int oy=-1;oy<=1;oy++)for(int ox=-1;ox<=1;ox++)
     {
      if(ox==0&&oy==0)continue;int x=cell.X+ox,y=cell.Y+oy;
-     int other=x<0||y<0||x>=width||y>=height?-1:ranks[y*width+x];if(other>rank)ring|=other<<bit;bit+=3;
+     int other=x<0||y<0||x>=width||y>=height?-1:ranks[y*width+x];if(other>rank)ring|=(long)other<<bit;bit+=4;
     }
     Sprite ground;
     if(ring==0)
@@ -136,7 +143,7 @@ namespace BlueMapMigration.Completion
     }
     else
     {
-     long key=(long)ring<<8|(long)(uint)(rank<<4|(cell.Y&3)<<2|(cell.X&3));
+     long key=ring<<8|(long)(uint)(rank<<4|(cell.Y&3)<<2|(cell.X&3));
      if(!joined.TryGetValue(key,out ground))
      {
       if(page==null||slot==PageTiles*PageTiles)
@@ -152,7 +159,7 @@ namespace BlueMapMigration.Completion
      result.Joined++;
     }
     Node(result.Root.transform,ground,at,GroundOrder,material);result.Ground++;
-    IReadOnlyList<Sprite> flat=name=="grass_flowers"?art.Flowers:name=="grass_tufts"?art.Tufts:name=="bush"?art.Bush:name=="rock"?art.Rock:name=="crate"?art.Crate:name=="fence"?art.Fence:name=="well"?art.Well:name=="cave_mouth"?art.CaveMouth:null;
+    IReadOnlyList<Sprite> flat=name=="grass_flowers"?art.Flowers:name=="grass_tufts"?art.Tufts:name=="bush"?art.Bush:name=="rock"?art.Rock:name=="crate"?art.Crate:name=="fence"?art.Fence:name=="well"?art.Well:name=="cave_mouth"?art.CaveMouth:name=="cave_crystal"?art.CaveCrystal:name=="stalagmite"?art.Stalagmite:null;
     if(flat!=null){Node(result.Root.transform,flat[cell.AtlasY%flat.Count],at,DetailOrder,material);result.Details++;}
     // A dead tree is taller than its tile, so it is sorted by its foot like a figure. A living tree is the crown that PlayerWorld already has.
     else if(name=="dead_tree"){Node(result.Root.transform,art.DeadTree[cell.AtlasY&1],at,cell.Y*32+28,material);result.Standing++;}
@@ -167,7 +174,7 @@ namespace BlueMapMigration.Completion
    var renderer=node.AddComponent<SpriteRenderer>();renderer.sprite=sprite;renderer.sharedMaterial=material;renderer.sortingOrder=order;
   }
   /// <summary>Draws one tile where a higher kind of ground grows into this one. Rows in the page run upward.</summary>
-  static void Compose(Sheet art,int rank,int ring,int cellX,int cellY,Color32[] page,int left,int bottom)
+  static void Compose(Sheet art,int rank,long ring,int cellX,int cellY,Color32[] page,int left,int bottom)
   {
    int stride=PageTiles*Tile;
    for(int py=0;py<Tile;py++)for(int px=0;px<Tile;px++)
@@ -176,7 +183,7 @@ namespace BlueMapMigration.Completion
     float best=1e9f,side=1e9f,level=1e9f;int other=-1;bool lit=false;int bit=0;
     for(int oy=-1;oy<=1;oy++)for(int ox=-1;ox<=1;ox++)
     {
-     if(ox==0&&oy==0)continue;int neighbour=ring>>bit&7;bit+=3;if(neighbour==0)continue;
+     if(ox==0&&oy==0)continue;int neighbour=(int)(ring>>bit&15);bit+=4;if(neighbour==0)continue;
      float dx=ox<0?px+1:ox>0?Tile-px:0,dy=oy<0?py+1:oy>0?Tile-py:0,d=Mathf.Sqrt(dx*dx+dy*dy);
      if(oy==0)side=Mathf.Min(side,d);if(ox==0)level=Mathf.Min(level,d);
      if(d<best||(d==best&&neighbour>other)){best=d;other=neighbour;lit=ox<0||oy<0;}
@@ -187,7 +194,7 @@ namespace BlueMapMigration.Completion
     if(other>=0)
     {
      float reach=rank==Path?4+10*n:3+7*n;
-     if(best<reach){colour=art.At(other,gx,gy);if(best>=reach-1.2f){if(other==Grass)colour=lit?GrassShade:GrassLit;else if(other==Cliff)colour=lit?RockDark:RockLit;}}
+     if(best<reach){colour=art.At(other,gx,gy);if(best>=reach-1.2f){if(other==Grass)colour=lit?GrassShade:GrassLit;else if(other==Cliff)colour=lit?RockDark:RockLit;else if(other==Rock)colour=lit?RockDark:RockMid;}}
      else if(rank==Path){if(best<reach+(lit?3f:1.2f))colour=best<reach+1.2f?EarthDark:EarthDeep;}
      else if(rank==Water)
      {
@@ -205,6 +212,8 @@ namespace BlueMapMigration.Completion
       else if(best<reach+5)colour=n>.6f?WaterFoam:WaterPale;
       else if(rank==Sea&&best<reach+10+6*n)colour=WaterMid;
      }
+     // The cave floor lies in the shade of the rock above and left of it.
+     else if(rank==Cave){if(best<reach+(lit?6f:1.5f))colour=best<reach+(lit?3f:1.5f)?RockDark:RockDeep;}
      // Beach, dune and grass: the shade of the higher ground beside them.
      else if(best<reach+(lit?2.4f:1.2f))colour=rank==Grass?GrassShade:SandShade;
     }
