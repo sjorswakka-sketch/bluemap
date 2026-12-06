@@ -60,6 +60,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[50], '0.46.0-phase50')
         self.assertEqual(package.PREVIEW_VERSIONS[51], '0.47.0-phase51')
         self.assertEqual(package.PREVIEW_VERSIONS[52], '0.48.0-phase52')
+        self.assertEqual(package.PREVIEW_VERSIONS[53], '0.49.0-phase53')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -83,7 +84,7 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (586, 2488))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (627, 2529))
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
         foes = index['sheets'][247:285]
         self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis',
@@ -143,7 +144,7 @@ class CompletionContractTests(unittest.TestCase):
         world = json.loads((ROOT / 'unity/Assets/BlueMapWorldAccess/Presentation/Resources/BlueMapWorldArt/index.json').read_text(encoding='utf-8'))['nodes']
         coast_maps = ('coast', 'gull_island', 'harbor', 'headland', 'river_mouth', 'tide_cove', 'tidal_hollow')
         coast_nodes = {node['file'][:-4]: node for node in world if node['mapId'] in coast_maps and not node['ground']}
-        self.assertEqual({node['script'].split('/')[-1] for name, node in coast_nodes.items() if name not in drawn_loose}, {'coast_resident.gd'})
+        self.assertEqual({node['script'].split('/')[-1] for name, node in coast_nodes.items() if name not in drawn_loose}, set())
         coast_loose = [s for s in index['sheets'] if s['file'] == 'loose-coast']
         self.assertEqual(len(coast_loose), 47)
         for sheet in coast_loose:
@@ -164,7 +165,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual([(s['id'], s['file'], s['frames'], s['width'], s['height']) for s in index['sheets'][368:372]], [
             ('terrain:cave', 'cave', 1, 256, 256), ('terrain:rock', 'cave', 1, 256, 256), ('objects:cavecrystal', 'cave', 2, 64, 64), ('objects:stalagmite', 'cave', 2, 64, 64)])
         cave_nodes = {node['file'][:-4]: node for node in world if node['mapId'] in ('cave', 'prismamine') and not node['ground']}
-        self.assertEqual({node['script'].split('/')[-1] for name, node in cave_nodes.items() if name not in drawn_loose}, {'memory_actor.gd'})
+        self.assertEqual({node['script'].split('/')[-1] for name, node in cave_nodes.items() if name not in drawn_loose}, set())
         cave_loose = [s for s in index['sheets'] if s['file'] == 'loose-cave']
         self.assertEqual(len(cave_loose), 15)
         for sheet in cave_loose:
@@ -181,7 +182,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertIn('else if(name=="pine")treeCrowns.Add(Tuple.Create(crown,crown.sprite,BlueMapMigration.Completion.PixelTerrain.PineVariant+(cell.AtlasY&3)));',
                       (ROOT / 'unity/Assets/BlueMapPlayer/Runtime/World/PlayerWorld.cs').read_text(encoding='utf-8'))
         snow_nodes = {node['file'][:-4]: node for node in world if node['mapId'] in ('ijsdal', 'ridgepass', 'steampeak') and not node['ground']}
-        self.assertEqual({node['script'].split('/')[-1] for name, node in snow_nodes.items() if name not in drawn_loose}, {'memory_actor.gd'})
+        self.assertEqual({node['script'].split('/')[-1] for name, node in snow_nodes.items() if name not in drawn_loose}, set())
         snow_loose = [s for s in index['sheets'] if s['file'] == 'loose-snow']
         self.assertEqual(len(snow_loose), 33)
         for sheet in snow_loose:
@@ -195,7 +196,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertIn('bool sandy=Array.IndexOf(names,"dune_sand")>=0;', terrain)
         self.assertIn('else if(name=="cactus"){Node(result.Root.transform,art.Cactus[cell.AtlasY&1],at,cell.Y*32+28,material);result.Standing++;}', terrain)
         desert_nodes = {node['file'][:-4]: node for node in world if node['mapId'] in ('dorstvallei', 'sunwell') and not node['ground']}
-        self.assertEqual({node['script'].split('/')[-1] for name, node in desert_nodes.items() if name not in drawn_loose}, {'memory_actor.gd'})
+        self.assertEqual({node['script'].split('/')[-1] for name, node in desert_nodes.items() if name not in drawn_loose}, set())
         desert_loose = [s for s in index['sheets'] if s['file'] == 'loose-desert']
         self.assertEqual(len(desert_loose), 9)
         for sheet in desert_loose:
@@ -210,7 +211,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertIn('else if(name=="reed"){Node(result.Root.transform,art.Reed[cell.AtlasY&3],at,cell.Y*32+28,material);result.Standing++;}', terrain)
         self.assertIn('variant>=WillowVariant?Load().Willow:variant>=PineVariant?Load().Pine:Load().Tree', terrain)
         marsh_nodes = {node['file'][:-4]: node for node in world if node['mapId'] == 'kruipmoeras' and not node['ground']}
-        self.assertEqual({node['script'].split('/')[-1] for name, node in marsh_nodes.items() if name not in drawn_loose}, {'memory_actor.gd'})
+        self.assertEqual({node['script'].split('/')[-1] for name, node in marsh_nodes.items() if name not in drawn_loose}, set())
         marsh_loose = [s for s in index['sheets'] if s['file'] == 'loose-marsh']
         self.assertEqual(len(marsh_loose), 12)
         for sheet in marsh_loose:
@@ -225,7 +226,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertIn('static bool IsVaultFloor(string name)=>name=="ruin_floor"||name=="ruin_cracked"||name=="ruin_pillar";', terrain)
         self.assertIn('whole=below=="ruin_wall"||below==""?art.VaultWall[(cell.Y&3)*4+(cell.X&3)]:art.VaultFace[cell.X&3];', terrain)
         vault_nodes = {node['file'][:-4]: node for node in world if node['mapId'] in ('reedvault', 'ruins') and not node['ground']}
-        self.assertEqual({node['script'].split('/')[-1] for name, node in vault_nodes.items() if name not in drawn_loose}, {'memory_actor.gd'})
+        self.assertEqual({node['script'].split('/')[-1] for name, node in vault_nodes.items() if name not in drawn_loose}, set())
         vault_loose = [s for s in index['sheets'] if s['file'] == 'loose-vault']
         self.assertEqual(len(vault_loose), 9)
         for sheet in vault_loose:
@@ -294,7 +295,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertIn('bool indoor=Array.IndexOf(names,"wood_wall")>=0,study=Array.IndexOf(names,"meer_bibvloer")>=0;', terrain)
         self.assertIn('whole=(study?art.IndoorParquet:art.ArenaWood)[shade*16+(cell.Y&3)*4+(cell.X&3)];', terrain)
         indoor_nodes = {node['file'][:-4]: node for node in world if node['mapId'] in ('smithy', 'player_home', 'library', 'inn', 'coast_workshop', 'shop', 'fisher_hut') and not node['ground']}
-        self.assertEqual({node['script'].split('/')[-1] for name, node in indoor_nodes.items() if name not in drawn_loose}, {'supper_actor.gd'})
+        self.assertEqual({node['script'].split('/')[-1] for name, node in indoor_nodes.items() if name not in drawn_loose}, set())
         indoor_loose = [s for s in index['sheets'] if s['file'] == 'loose-indoor']
         self.assertEqual(len(indoor_loose), 24)
         for sheet in indoor_loose:
@@ -307,7 +308,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertIn('name=="ce_sand"||name=="meer_sand"?Sand:', terrain)
         self.assertIn('name=="water"||name=="meer_reeds"||name=="meer_paal"||name=="meer_lelie"?Water:', terrain)
         dew_nodes = {node['file'][:-4]: node for node in world if node['mapId'] in ('dauwbos', 'mistgarden', 'watchyard', 'lake') and not node['ground']}
-        self.assertEqual({node['script'].split('/')[-1] for name, node in dew_nodes.items() if name not in drawn_loose}, {'supper_actor.gd', 'memory_actor.gd'})
+        self.assertEqual({node['script'].split('/')[-1] for name, node in dew_nodes.items() if name not in drawn_loose}, set())
         dew_loose = [s for s in index['sheets'] if s['file'] == 'loose-dew']
         self.assertEqual(len(dew_loose), 23)
         for sheet in dew_loose:
@@ -315,6 +316,28 @@ class CompletionContractTests(unittest.TestCase):
             self.assertEqual((sheet['width'], sheet['height'], sheet['frames'], sheet['pivotX'], sheet['pivotY']), (original['width'] * 2, original['height'] * 2, 1, 0.0, 1.0))
         for name in ('lake', 'loose-dew'):
             self.assertTrue((art / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
+        # The leftovers: 41 loose drawings. A figure is taller than twice its original; its pivot marks where the corner of the original lies.
+        rest_loose = [s for s in index['sheets'] if s['file'] == 'loose-rest']
+        self.assertEqual((len(rest_loose), index['sheets'].index(rest_loose[0])), (41, 586))
+        rest_nodes = {node['file'][:-4]: node for node in world}
+        figures = 0
+        for sheet in rest_loose:
+            original = rest_nodes[sheet['id'].split(':', 1)[1]]
+            if sheet['pivotX'] == 0:
+                self.assertEqual((sheet['width'], sheet['height'], sheet['frames'], sheet['pivotY']), (original['width'] * 2, original['height'] * 2, 1, 1.0))
+                continue
+            figures += 1
+            self.assertIn(original['script'].split('/')[-1], ('memory_actor.gd', 'supper_actor.gd', 'coast_resident.gd'))
+            self.assertEqual((sheet['height'], sheet['frames']), (original['height'] * 2 + 28, 1))
+            self.assertGreaterEqual(sheet['width'], original['width'] * 2 + 8)
+            self.assertAlmostEqual(sheet['pivotX'] * sheet['width'], 8)
+            self.assertAlmostEqual((1 - sheet['pivotY']) * sheet['height'], 28)
+        self.assertEqual(figures, 16)
+        # What is still old among the standing things: only the crowd and the board of the arena (the two village workers walk as new figures).
+        self.assertEqual({node['script'].split('/')[-1] for name, node in rest_nodes.items() if not node['ground'] and name not in drawn_loose}, {'arena_crowd.gd', 'arena_board.gd', 'village_actor.gd'})
+        presentation = (ROOT / 'unity/Assets/BlueMapRoute/Runtime/Presentation/RouteSourcePresentation.cs').read_text(encoding='utf-8')
+        self.assertIn('frames[0].rect.width<art.Sprite.rect.width*2||frames[0].rect.height<art.Sprite.rect.height*2', presentation)
+        self.assertTrue((art / 'loose-rest.bytes').read_bytes().startswith(b'\x89PNG'))
         self.assertIn('else if(name=="stone")whole=art.RuinWall[', terrain)
         # A cave mouth stands on the ground beside it: grass in the open, the cave floor inside a cave.
         self.assertIn('if(Beside(Grass))ranks[i]=Grass;else if(Beside(Cave))ranks[i]=Cave;', terrain)

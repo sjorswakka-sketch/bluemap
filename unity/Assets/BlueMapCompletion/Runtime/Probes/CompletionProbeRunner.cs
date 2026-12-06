@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.48.0-phase52");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.49.0-phase53");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -573,10 +573,18 @@ namespace BlueMapMigration.Completion
             int lakeGround = route.PixelGround == null ? 0 : route.PixelGround.Ground, lakeTiles = lakeNodes.Count(node => node.sortingOrder == PixelTerrain.GroundOrder), lakeLoose = route.PixelLoose;
             int lakeSand = lakeShown("terrain:sand:") + lakeShown("terrain:joined:sand"), lakeReeds = lakeShown("objects:reed:"), lakePosts = lakeShown("objects:lakepost:"), lakeLilies = lakeShown("objects:lakelily:");
             bool lakeArt = lakeGround == 44 * 32 && lakeTiles == lakeGround && lakeSand == 152 && lakeReeds == 25 && lakePosts == 16 && lakeLilies == 28 && lakeLoose > 0;
+            // The leftovers: the home stations of the village are new drawings, and a figure that is taller than twice its original keeps its place through its pivot. The picture of the look is taken here.
+            Travel("village"); world.Teleport(new Vector2(336, 944)); route.Tick(.1); world.FocusCameraOnPlayer(); route.Tick(.05); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
+            var restNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.sprite != null).ToArray();
+            Func<string[], int> restShown = keys => restNodes.Count(node => keys.Any(key => node.sprite.name.StartsWith("loose:node-" + key, StringComparison.Ordinal)));
+            int restHives = restShown(new[] { "2deb49", "97dd19", "1c7725", "d3ae83" }), restBarrels = restShown(new[] { "1986da", "adb72b", "4a44da", "08b1c7" }), restCompost = restShown(new[] { "831ac0", "c3e74a", "f37910" }), restLoose = route.PixelLoose;
+            IReadOnlyList<Sprite> restFigure = null;
+            bool restArt = restLoose > 0 && PixelArtLibrary.Shared.TryFrames("loose:node-50257ebf3f7c85eef2aa", out restFigure) && restFigure[0].rect.width == 64 && restFigure[0].rect.height == 102 && restFigure[0].pivot.x == 8 && restFigure[0].pivot.y == 74;
+            Debug.Log("Completion detail rest: hives=" + restHives + " barrels=" + restBarrels + " compost=" + restCompost + " loose=" + restLoose);
             Capture("pixel");
             Travel(lookMap); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             var pixelArt = PixelArtLibrary.Shared; IReadOnlyList<Sprite> heroIdle = null, heroWalk = null;
-            bool sheets = forestArt && coastArt && caveArt && snowArt && desertArt && marshArt && vaultArt && templeArt && arenaArt && deepArt && tidalArt && indoorArt && lakeArt && pixelArt.Crisp && pixelArt.Sheets == 586 && pixelArt.Sprites == 2488 && pixelArt.Packed == 28 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
+            bool sheets = forestArt && coastArt && caveArt && snowArt && desertArt && marshArt && vaultArt && templeArt && arenaArt && deepArt && tidalArt && indoorArt && lakeArt && restArt && pixelArt.Crisp && pixelArt.Sheets == 627 && pixelArt.Sprites == 2529 && pixelArt.Packed == 29 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
                 && heroIdle.Concat(heroWalk).All(frame => frame.rect.width == 64 && frame.rect.height == 96 && frame.pixelsPerUnit == 64 && frame.texture.filterMode == FilterMode.Point) && !pixelArt.TryFrames("missing", out _);
             GameSettings.Toggle("pixel_art"); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             bool pixelOff = !route.PixelPictureActive && route.PixelScale == 0 && route.Camera.orthographicSize == 5.0625f;
