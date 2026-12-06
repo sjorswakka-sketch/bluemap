@@ -7,6 +7,14 @@
   },
   "updates": [
     {
+      "version": "0.50",
+      "date": "6 dec 2026",
+      "text": {
+        "nl": "Het publiek van de arena is opnieuw getekend: 141 dorpelingen in de nieuwe stijl. Het scorebord, de gebouwen bij het meer en nog een paar oude tekeningen hebben de nieuwe kleuren gekregen.",
+        "en": "The arena crowd has been redrawn: 141 villagers in the new style. The scoreboard, the buildings at the lake and a few more old drawings have been given the new colours."
+      }
+    },
+    {
       "version": "0.49",
       "date": "6 dec 2026",
       "text": {
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De getijdenholte is nu in de nieuwe look: een vloer van natte platen met plassen en mos, een donkere zeemuur met wier, en schuim waar het water tegen de steen staat.",
         "en": "The tidal hollow is now in the new look: a floor of wet slabs with puddles and moss, a dark sea wall with weed, and foam where the water meets the stone."
-      }
-    },
-    {
-      "version": "0.45",
-      "date": "5 dec 2026",
-      "text": {
-        "nl": "De dieptes zijn nu in de nieuwe look: een vloer van donkere platen, bijna zwarte muren, runenplaten die blauw gloeien en hoge kristallen. Ook de wachter is opnieuw getekend.",
-        "en": "The depths are now in the new look: a floor of dark slabs, walls that are almost black, rune plates that glow blue and tall crystals. The guardian has been redrawn too."
       }
     }
   ]

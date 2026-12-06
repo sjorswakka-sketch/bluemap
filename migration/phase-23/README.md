@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.49](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase53-preview-c54201fc), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.50](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase54-preview-345296eb), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -286,6 +286,14 @@ Nog niet goed: het zand is geler dan het oude meerzand. Veel struiken lijken op 
 Nog niet goed: de figuren staan stil en kijken naar voren; wat ze vasthouden zweeft naast de hand. Nog oud: het publiek en het scorebord van de arena, het gebouw bij het meer en grote tekeningen op de grond (zonnebron, stoompiek, tenten, iglo, waterwerken, hekken aan de kust). De controle telt de werkplekken in het dorp; de figuren zijn niet op hun plek in de build bekeken.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase53-preview-c54201fc), versie 0.49.0-phase53. ZIP `BlueMapUnityPreview-phase-53-c54201fc-Windows-x64.zip`: 78,790,572 bytes, SHA256 `fb8257234af7b8e1cb44173283058048ab8900df4280cfc89e21f02689bf164c`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.50: de laatste oude resten in de nieuwe look
+
+16 losse tekeningen in `loose-last.bytes` (4096 x 2640), uit `make_last.py`. Het publiek van de arena (`arena_crowd.gd`) is een tekening van 141 dorpelingen uit `make_people.py`, elk op de plek van een oude toeschouwer, de onderste rijen van achteren. Vijftien andere zijn niet opnieuw getekend: `restyle` verdubbelt het origineel met de Scale2x-regel en kiest voor elke kleur de dichtstbijzijnde van het palet; paars wordt het blauw van dezelfde lichtheid.
+
+Nog niet goed: het publiek staat stil en heeft twaalf soorten figuren. De omgekleurde tekeningen hebben de oude vorm; de iglo is grijs. Nog oud zijn alleen grondtekeningen: de muren van de zonnekloof, de terrassen van de dampkroon en dunne lijnen op water en kust. De controle telt het publiek in de arena; de rest is op het tekenblad bekeken.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase54-preview-345296eb), versie 0.50.0-phase54. ZIP `BlueMapUnityPreview-phase-54-345296eb-Windows-x64.zip`: 78,994,870 bytes, SHA256 `48c6658e5e046615f625166d1b4dcc08ebdfc6b9253e40d669793046287e9127`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
