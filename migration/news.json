@@ -7,6 +7,14 @@
   },
   "updates": [
     {
+      "version": "0.55",
+      "date": "6 dec 2026",
+      "text": {
+        "nl": "De arm van de held wijst nu waar je mikt, met zwaard en met boog. Ook de boog houdt hij nu vast.",
+        "en": "The hero's arm now points where you aim, with sword and with bow. He now holds the bow as well."
+      }
+    },
+    {
       "version": "0.54",
       "date": "6 dec 2026",
       "text": {
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De Dampkroon en de Zonnekloof zijn af in de nieuwe look: de terrassen hebben een rotswand met sneeuw en trappen, en de muren van de kloof zijn nieuwe zandsteen.",
         "en": "The Dampkroon and the Zonnekloof are finished in the new look: the terraces have a rock face with snow and stairs, and the walls of the cleft are new sandstone."
-      }
-    },
-    {
-      "version": "0.50",
-      "date": "6 dec 2026",
-      "text": {
-        "nl": "Het publiek van de arena is opnieuw getekend: 141 dorpelingen in de nieuwe stijl. Het scorebord, de gebouwen bij het meer en nog een paar oude tekeningen hebben de nieuwe kleuren gekregen.",
-        "en": "The arena crowd has been redrawn: 141 villagers in the new style. The scoreboard, the buildings at the lake and a few more old drawings have been given the new colours."
       }
     }
   ]
