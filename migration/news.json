@@ -7,6 +7,14 @@
   },
   "updates": [
     {
+      "version": "0.52",
+      "date": "6 dec 2026",
+      "text": {
+        "nl": "De held draagt in de nieuwe look wat jij hebt aangetrokken: je hoed, jurk, mantel, rugzak of sjaal, in de kleur die je koos, en je eigen haarkleur.",
+        "en": "In the new look the hero wears what you put on: your hat, dress, cloak, pack or scarf, in the colour you chose, and your own hair colour."
+      }
+    },
+    {
       "version": "0.51",
       "date": "6 dec 2026",
       "text": {
@@ -36,14 +44,6 @@
       "text": {
         "nl": "Het dauwbos, de misttuin, de wachthof en het meer zijn af in de nieuwe look: het meer heeft een strand, riet, meerpalen en waterlelies, en de planten om te plukken en de runenstenen zijn opnieuw getekend.",
         "en": "The dew wood, the mist garden, the watch yard and the lake are finished in the new look: the lake has a beach, reeds, mooring posts and water lilies, and the plants to gather and the rune stones have been redrawn."
-      }
-    },
-    {
-      "version": "0.47",
-      "date": "5 dec 2026",
-      "text": {
-        "nl": "De kamers zijn nu in de nieuwe look: de herberg, de winkel, de smederij, de bibliotheek, je huis, de vissershut en de werkplaats. Met houten muren, boekenkasten, parket in de bibliotheek en nieuwe meubels.",
-        "en": "The rooms are now in the new look: the inn, the shop, the smithy, the library, your home, the fisher's hut and the workshop. With timber walls, bookcases, parquet in the library and new furniture."
       }
     }
   ]

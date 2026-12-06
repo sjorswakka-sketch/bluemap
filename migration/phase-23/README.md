@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.51](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase55-preview-23c08e76), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.52](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase56-preview-81d28750), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -302,6 +302,14 @@ Over de nieuwe grond van `steampeak` en `sunwell` lag een groot oud plaatje (`mo
 Nog niet goed: de wand lijkt op een gemetselde muur en is grijsbruin in plaats van blauwgrijs. Aan de zijkanten van een terras staat geen wand. De controle telt wand en trappen op de Dampkroon; de Zonnekloof is op een getekende kaart bekeken.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase55-preview-23c08e76), versie 0.51.0-phase55. ZIP `BlueMapUnityPreview-phase-55-23c08e76-Windows-x64.zip`: 79,004,788 bytes, SHA256 `09960d0f7c29b0e75d117b19972d8bf3cbbd836b276bc3a2c8b425e84bf887cd`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.52: de held draagt wat de speler aantrekt
+
+In de nieuwe look liep altijd dezelfde held rond. `make_wardrobe.py` tekent hem nu in 82 vormen (hoed: geen, breed, muts, punt, band; haar: kort of lang; tuniek of jurk; rug: niets, mantel, rugzak of sjaal; en twee keer het eigen reispak). Een vel in `Resources/BlueMapHeroLooks` heeft geen kleuren: rood zegt welk materiaal een pixel is, groen hoe licht. `RouteAvatarAppearance.Wears` leest kleding, kapsel en uitrusting zoals `Compose` dat doet; `HeroWardrobe` kiest het vel en schildert het, met voor tuniek, broek, haar, mantel, sjaal en hoed per lichtheid de dichtstbijzijnde kleur van het palet. Het schilderen gebeurt alleen als de kleding verandert. `PlayerWorld.ShowPixelHero` gebruikt de garderobe in het spel en de vaste vellen daarbuiten.
+
+Nog niet goed: maar twee kapsels; rok, korte broek, schoenen, handschoenen en ogen zijn niet te zien; paars en roze worden grijsblauw en beige; het voorbeeld in het menu toont de oude tekening. De controle kleedt de held één keer om; de andere combinaties zijn als tekening bekeken.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase56-preview-81d28750), versie 0.52.0-phase56. ZIP `BlueMapUnityPreview-phase-56-81d28750-Windows-x64.zip`: 82,771,054 bytes, SHA256 `4d8777e84203d90f50ef0597802e53f71fdad34e98f0ff75af80cd8db948929a`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
