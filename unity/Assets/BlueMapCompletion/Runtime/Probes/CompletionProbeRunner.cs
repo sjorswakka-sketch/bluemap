@@ -607,7 +607,7 @@ namespace BlueMapMigration.Completion
             bool wornShown = wornNodes.Length == 1 && wornNodes[0].sprite.name.StartsWith("hero:down:", StringComparison.Ordinal) && wornNodes[0].sprite.texture.name == "hero-wardrobe" && wornNodes[0].sprite.rect.width == 64 && wornNodes[0].sprite.rect.height == 96
                 && wornNodes[0].sprite.pixelsPerUnit == 64 && wornNodes[0].sprite.texture.filterMode == FilterMode.Point && wornNodes[0].sprite.texture.width == 1792 && wornNodes[0].sprite.texture.height == 288;
             // What the hero holds: the bow and the sword of the new look, in the picture of the direction aimed at, never turned. The picture of the look shows the swing.
-            var fighter = world.Combat.Player; Vector2 attackBefore = fighter.AttackDirection, bowBefore = fighter.BowDirection; bool comboBefore = fighter.ComboSweep; string weaponNow = state.Get("weapon").AsString();
+            bool handCombat = route.CombatSimulationEnabled; route.CombatSimulationEnabled = true; var fighter = world.Combat.Player; Vector2 attackBefore = fighter.AttackDirection, bowBefore = fighter.BowDirection; bool comboBefore = fighter.ComboSweep; string weaponNow = state.Get("weapon").AsString();
             Func<string, SpriteRenderer[]> held = prefix => UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.enabled && node.gameObject.activeInHierarchy && node.sprite != null && node.sprite.name.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
             fighter.BowAnim = .25; fighter.BowDirection = Vector2.left; world.UpdateAppearance(); string bowShown = world.PixelBow; var bowNodes = held("hand:bow:");
             bool bowArt = bowShown == "hand:bow:rest:12" && bowNodes.Length == 1 && bowNodes[0].sprite.rect.width == 112 && bowNodes[0].transform.localRotation == Quaternion.identity && bowNodes[0].sprite.texture.filterMode == FilterMode.Point;
@@ -617,8 +617,8 @@ namespace BlueMapMigration.Completion
                 && swordNodes[0].sprite.pixelsPerUnit == 64 && swordNodes[0].sprite.texture.filterMode == FilterMode.Point && held("hand:bow:").Length == 0;
             fighter.AttackTimer = .09; world.UpdateAppearance(); yield return new WaitForEndOfFrame(); fighter.AttackTimer = .09; world.UpdateAppearance(); yield return new WaitForEndOfFrame();
             Capture("pixel");
-            fighter.AttackTimer = 0; fighter.AttackDirection = attackBefore; fighter.BowDirection = bowBefore; fighter.ComboSweep = comboBefore; world.UpdateAppearance();
-            bool handArt = bowArt && swordArt && world.PixelSword == "" && world.PixelBow == "" && held("hand:").Length == 0;
+            fighter.AttackTimer = 0; fighter.AttackDirection = attackBefore; fighter.BowDirection = bowBefore; fighter.ComboSweep = comboBefore; world.UpdateAppearance(); string swordAfter = world.PixelSword, bowAfter = world.PixelBow; route.CombatSimulationEnabled = handCombat;
+            bool handArt = bowArt && swordArt && swordAfter == "" && bowAfter == "" && held("hand:").Length == 0;
             Debug.Log("Completion detail hand: bow=" + bowShown + " bowNodes=" + bowNodes.Length + " combo=" + comboShown + " sword=" + swordShown + " swordNodes=" + swordNodes.Length + " weapon=" + weaponNow + " after=" + held("hand:").Length);
             state.Set("clothing", clothingBefore); state.Set("appearance", appearanceBefore); world.UpdateAppearance(); string wornAfter = world.PixelHeroLook;
             bool wardrobeArt = wornBefore.StartsWith("hero-", StringComparison.Ordinal) && wornDressed.StartsWith("hero-1113|", StringComparison.Ordinal) && wornDressed != wornBefore && paintedDressed == paintedBefore + 1 && wornShown && wornBlue > 500 && wornAfter == wornBefore;
