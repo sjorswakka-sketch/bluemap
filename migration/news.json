@@ -7,6 +7,14 @@
   },
   "updates": [
     {
+      "version": "0.57",
+      "date": "6 dec 2026",
+      "text": {
+        "nl": "Pijlen, stenen, slijmballen en bollen zijn nieuw getekend. Ze worden niet meer gedraaid, dus hun pixels blijven recht.",
+        "en": "Arrows, rocks, slime balls and orbs are newly drawn. They are no longer turned, so their pixels stay straight."
+      }
+    },
+    {
       "version": "0.56",
       "date": "6 dec 2026",
       "text": {
@@ -36,14 +44,6 @@
       "text": {
         "nl": "Het zwaard en de boog van de held zijn nieuw getekend in de nieuwe look: vier zwaarden met hun zwaai, de combo en de boog met zijn pees.",
         "en": "The hero's sword and bow are newly drawn in the new look: four swords with their swing, the combo, and the bow with its string."
-      }
-    },
-    {
-      "version": "0.52",
-      "date": "6 dec 2026",
-      "text": {
-        "nl": "De held draagt in de nieuwe look wat jij hebt aangetrokken: je hoed, jurk, mantel, rugzak of sjaal, in de kleur die je koos, en je eigen haarkleur.",
-        "en": "In the new look the hero wears what you put on: your hat, dress, cloak, pack or scarf, in the colour you chose, and your own hair colour."
       }
     }
   ]

@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.56](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase60-preview-891994fc), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.57](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase61-preview-47919b0d), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -342,6 +342,14 @@ Waarschuwingen van vijanden, ringen, banen, de lijnen van de technieken en de sp
 Nog niet goed: de lijnen zijn niet opnieuw ontworpen; lijnen boven de grond liggen over alles heen; de projectielen zelf zijn nog oud. De controle telt alleen de lijnen van een techniek van de held.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase60-preview-891994fc), versie 0.56.0-phase60. ZIP `BlueMapUnityPreview-phase-60-891994fc-Windows-x64.zip`: 82,852,667 bytes, SHA256 `4ff3428909dcc9efdba7e3a85d225a428e2f334bd80c77928b1fe42bbe1c0412`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.57: de projectielen in de nieuwe look
+
+Pijlen, stenen, slijmballen, bollen, scherven en doorns waren de kleine tekeningen van het origineel, gedraaid naar hun vlucht. `make_shots.py` tekent ze nieuw in `shots.bytes` (vakjes van 64 pixels): de pijl van de held, de pijl van een vijand, de scherf en de doorn in 24 richtingen, de steen in 8 standen, de slijmbal en de bol in 4 beelden. `EncounterPresentation.PixelShot` kiest het beeld bij de richting of de leeftijd; `Shot` legt het op hele pixels, zonder draaien. Een projectiel dat vervaagt dooft.
+
+Nog niet goed: bol en scherf zijn blauw in plaats van paars (het palet heeft geen paars); de slijmbal valt op gras weinig op; de controle toont van elke soort één stilstaand projectiel.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase61-preview-47919b0d), versie 0.57.0-phase61. ZIP `BlueMapUnityPreview-phase-61-47919b0d-Windows-x64.zip`: 82,891,487 bytes, SHA256 `a61f0ff67d542191a2c7d804880fd6cc28513b6032cc16162c20f7b9aa486786`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
