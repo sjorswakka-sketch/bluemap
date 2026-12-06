@@ -61,6 +61,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[51], '0.47.0-phase51')
         self.assertEqual(package.PREVIEW_VERSIONS[52], '0.48.0-phase52')
         self.assertEqual(package.PREVIEW_VERSIONS[53], '0.49.0-phase53')
+        self.assertEqual(package.PREVIEW_VERSIONS[54], '0.50.0-phase54')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -84,7 +85,7 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (627, 2529))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (643, 2545))
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
         foes = index['sheets'][247:285]
         self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis',
@@ -258,7 +259,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertIn('bool stadium=Array.IndexOf(names,"arena_wall")>=0&&Array.IndexOf(names,"grass")<0;', terrain)
         self.assertIn('else if((hall||stadium||indoor)&&name=="carpet")', terrain)
         arena_nodes = {node['file'][:-4]: node for node in world if node['mapId'] in ('arena', 'arena_hall') and not node['ground']}
-        self.assertEqual({node['script'].split('/')[-1] for name, node in arena_nodes.items() if name not in drawn_loose}, {'arena_crowd.gd', 'arena_board.gd'})
+        self.assertEqual({node['script'].split('/')[-1] for name, node in arena_nodes.items() if name not in drawn_loose}, set())
         arena_loose = [s for s in index['sheets'] if s['file'] == 'loose-arena']
         self.assertEqual(len(arena_loose), 5)
         for sheet in arena_loose:
@@ -334,7 +335,20 @@ class CompletionContractTests(unittest.TestCase):
             self.assertAlmostEqual((1 - sheet['pivotY']) * sheet['height'], 28)
         self.assertEqual(figures, 16)
         # What is still old among the standing things: only the crowd and the board of the arena (the two village workers walk as new figures).
-        self.assertEqual({node['script'].split('/')[-1] for name, node in rest_nodes.items() if not node['ground'] and name not in drawn_loose}, {'arena_crowd.gd', 'arena_board.gd', 'village_actor.gd'})
+        self.assertEqual({node['script'].split('/')[-1] for name, node in rest_nodes.items() if not node['ground'] and name not in drawn_loose}, {'village_actor.gd'})
+        # The last leftovers: the crowd of the arena is one tall picture of new figures; fifteen others are the original doubled and brought to the palette.
+        last_loose = [s for s in index['sheets'] if s['file'] == 'loose-last']
+        self.assertEqual((len(last_loose), index['sheets'].index(last_loose[0])), (16, 627))
+        crowds = [s for s in last_loose if s['pivotX'] != 0]
+        self.assertEqual([rest_nodes[s['id'].split(':', 1)[1]]['script'].split('/')[-1] for s in crowds], ['arena_crowd.gd'])
+        for sheet in last_loose:
+            original = rest_nodes[sheet['id'].split(':', 1)[1]]
+            extra = (16, 28) if sheet in crowds else (0, 0)
+            self.assertEqual((sheet['width'], sheet['height'], sheet['frames']), (original['width'] * 2 + extra[0], original['height'] * 2 + extra[1], 1))
+        # Still old: ground pictures only (thin marks on water and coast, the walls of two large maps), none of them a standing thing.
+        self.assertEqual({node['script'].split('/')[-1] for name, node in rest_nodes.items() if node['ground'] and name not in drawn_loose},
+                         {'coast_scenery.gd', 'coastal_region_scenery.gd', 'mountain_scenery.gd', 'regional_adventures.gd', 'tide_cove.gd', 'water_scenery.gd', 'yard_scenery.gd'})
+        self.assertTrue((art / 'loose-last.bytes').read_bytes().startswith(b'\x89PNG'))
         presentation = (ROOT / 'unity/Assets/BlueMapRoute/Runtime/Presentation/RouteSourcePresentation.cs').read_text(encoding='utf-8')
         self.assertIn('frames[0].rect.width<art.Sprite.rect.width*2||frames[0].rect.height<art.Sprite.rect.height*2', presentation)
         self.assertTrue((art / 'loose-rest.bytes').read_bytes().startswith(b'\x89PNG'))
