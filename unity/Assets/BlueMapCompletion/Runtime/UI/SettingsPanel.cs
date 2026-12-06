@@ -37,7 +37,7 @@ namespace BlueMapMigration.Completion
    Switch("camera_lead","Camera kijkt vooruit","Camera looks ahead");Switch("sparks","Vonken en schokgolven","Sparks and shock rings");
    Switch("living_world","Vuurvliegjes, vlinders, bladeren en voetsporen","Fireflies, butterflies, leaves and footprints");Switch("moving_water","Bewegend water","Moving water");
    Switch("warm_style","Warm licht met zachte gloed","Warm light with a soft glow");Switch("outlines","Lijn om figuren en vijanden","Line around figures and enemies");
-   Switch("pixel_art","Nieuwe look (in opbouw): 13 gebieden en alle figuren","New look (in progress): 13 areas and all characters");
+   Switch("pixel_art","Nieuwe look (in opbouw): 17 gebieden en alle figuren","New look (in progress): 17 areas and all characters");
    Add("close",()=>bilingual("Terug","Back"),d=>CloseRequested?.Invoke());
   }
   public void Open(){IsOpen=true;Selected=0;wasAccept=true;wasBack=true;nextUse=Time.unscaledTime+.25f;nextMove=nextUse;}

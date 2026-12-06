@@ -59,6 +59,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[49], '0.45.0-phase49')
         self.assertEqual(package.PREVIEW_VERSIONS[50], '0.46.0-phase50')
         self.assertEqual(package.PREVIEW_VERSIONS[51], '0.47.0-phase51')
+        self.assertEqual(package.PREVIEW_VERSIONS[52], '0.48.0-phase52')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -82,7 +83,7 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (561, 2459))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (586, 2488))
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
         foes = index['sheets'][247:285]
         self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis',
@@ -300,6 +301,19 @@ class CompletionContractTests(unittest.TestCase):
             original = indoor_nodes[sheet['id'].split(':', 1)[1]]
             self.assertEqual((sheet['width'], sheet['height'], sheet['frames'], sheet['pivotX'], sheet['pivotY']), (original['width'] * 2, original['height'] * 2, 1, 0.0, 1.0))
         for name in ('indoor', 'loose-indoor'):
+            self.assertTrue((art / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
+        # The dew wood, the mist garden, the watch yard and the lake: the lake's beach is the sand of the coast; reeds, posts and lilies stand in its water.
+        self.assertEqual([(s['id'], s['frames'], s['height']) for s in index['sheets'][561:563]], [('objects:lakepost', 2, 96), ('objects:lakelily', 4, 64)])
+        self.assertIn('name=="ce_sand"||name=="meer_sand"?Sand:', terrain)
+        self.assertIn('name=="water"||name=="meer_reeds"||name=="meer_paal"||name=="meer_lelie"?Water:', terrain)
+        dew_nodes = {node['file'][:-4]: node for node in world if node['mapId'] in ('dauwbos', 'mistgarden', 'watchyard', 'lake') and not node['ground']}
+        self.assertEqual({node['script'].split('/')[-1] for name, node in dew_nodes.items() if name not in drawn_loose}, {'supper_actor.gd', 'memory_actor.gd'})
+        dew_loose = [s for s in index['sheets'] if s['file'] == 'loose-dew']
+        self.assertEqual(len(dew_loose), 23)
+        for sheet in dew_loose:
+            original = dew_nodes[sheet['id'].split(':', 1)[1]]
+            self.assertEqual((sheet['width'], sheet['height'], sheet['frames'], sheet['pivotX'], sheet['pivotY']), (original['width'] * 2, original['height'] * 2, 1, 0.0, 1.0))
+        for name in ('lake', 'loose-dew'):
             self.assertTrue((art / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
         self.assertIn('else if(name=="stone")whole=art.RuinWall[', terrain)
         # A cave mouth stands on the ground beside it: grass in the open, the cave floor inside a cave.

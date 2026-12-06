@@ -48,7 +48,7 @@ namespace BlueMapMigration.Completion
   sealed class Sheet
   {
    public Texture2D[] Textures=new Texture2D[Noise+1];public Color32[][] Pixels=new Color32[Noise+1][];public Rect[] Area=new Rect[Noise+1];
-   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow,VaultFloor,VaultWall,VaultFace,VaultCrack,VaultPillar,TempleFloor,TempleTop,TempleFace,TempleRune,TempleCarpet,TempleStairs,TempleDoor,ArenaSand,ArenaWood,ArenaTop,ArenaFace,ArenaBench,ArenaGate,ArenaArch,ArenaCounter,DeepFloor,DeepTop,DeepFace,DeepPad,DeepCrystal,TidalFloor,TidalTop,TidalFace,TidalQuay,TidalWash,IndoorParquet,IndoorTop,IndoorFace,IndoorShelf,IndoorRug,IndoorMat,IndoorBed,IndoorCounter;
+   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow,VaultFloor,VaultWall,VaultFace,VaultCrack,VaultPillar,TempleFloor,TempleTop,TempleFace,TempleRune,TempleCarpet,TempleStairs,TempleDoor,ArenaSand,ArenaWood,ArenaTop,ArenaFace,ArenaBench,ArenaGate,ArenaArch,ArenaCounter,DeepFloor,DeepTop,DeepFace,DeepPad,DeepCrystal,TidalFloor,TidalTop,TidalFace,TidalQuay,TidalWash,IndoorParquet,IndoorTop,IndoorFace,IndoorShelf,IndoorRug,IndoorMat,IndoorBed,IndoorCounter,LakePost,LakeLily;
    public readonly Dictionary<int,Sprite> Plain=new Dictionary<int,Sprite>();
    // One pixel of a kind of ground or of the edge noise; x and y run from the top left and repeat.
    public Color32 At(int kind,int x,int y)=>Pixels[kind][(Period-1-(y&(Period-1)))*Period+(x&(Period-1))];
@@ -106,12 +106,14 @@ namespace BlueMapMigration.Completion
    var parquet=new List<Sprite>();for(int state=0;state<4;state++)parquet.AddRange(Frames("objects:indoorparquet"+state,16,Tile,Tile));loaded.IndoorParquet=parquet;
    loaded.IndoorTop=Frames("objects:indoortop",16,Tile,Tile);loaded.IndoorFace=Frames("objects:indoorface",4,Tile,Tile);loaded.IndoorShelf=Frames("objects:indoorshelf",4,Tile,Tile);loaded.IndoorRug=Frames("objects:indoorrug",9,Tile,Tile);
    loaded.IndoorMat=Frames("objects:indoormat",2,Tile,Tile);loaded.IndoorBed=Frames("objects:indoorbed",2,Tile,Tile);loaded.IndoorCounter=Frames("objects:indoorcounter",3,Tile,Tile);
+   // The lake: the mooring post that stands in the water, taller than a tile, and the water lily.
+   loaded.LakePost=Frames("objects:lakepost",2,Tile,96);loaded.LakeLily=Frames("objects:lakelily",4,Tile,Tile);
    return sheet=loaded;
   }
   /// <summary>The whole tree of the new look (trunk and crown) for one of the original crown variants; PineVariant and up is the pine in the snow, WillowVariant and up the willow in the marsh.</summary>
   public const int PineVariant=8,WillowVariant=16;
   public static Sprite Tree(int variant){var trees=variant>=WillowVariant?Load().Willow:variant>=PineVariant?Load().Pine:Load().Tree;return trees[variant&3];}
-  static int Rank(string name)=>name=="ce_sea"?Sea:name=="ce_shore"?Shore:name=="water"?Water:name=="bog_water"?Bog:name=="mud"?Mud:name=="ice"?Ice:OnSnow.Contains(name)?Snow:OnDesert.Contains(name)?Desert:name=="sandstone"?Sandstone:name=="ce_sand"?Sand:name=="path"?Path:name=="ce_dune"?Dune
+  static int Rank(string name)=>name=="ce_sea"?Sea:name=="ce_shore"?Shore:name=="water"||name=="meer_reeds"||name=="meer_paal"||name=="meer_lelie"?Water:name=="bog_water"?Bog:name=="mud"?Mud:name=="ice"?Ice:OnSnow.Contains(name)?Snow:OnDesert.Contains(name)?Desert:name=="sandstone"?Sandstone:name=="ce_sand"||name=="meer_sand"?Sand:name=="path"?Path:name=="ce_dune"?Dune
    :name=="grass"||name=="grass_flowers"||name=="grass_tufts"||name=="ce_grass"||name=="oasis_grass"||OnMarsh.Contains(name)||OnGrass.Contains(name)?Grass:name=="ce_cliff"?Cliff:OnCave.Contains(name)?Cave:name=="cave_wall"?Rock:-1;
   static bool IsIndoorWall(string name)=>name=="wood_wall"||name=="shelf";
   static bool IsDeepWall(string name)=>name=="void_wall"||name=="cave_wall";
@@ -278,12 +280,15 @@ namespace BlueMapMigration.Completion
     Node(result.Root.transform,ground,at,GroundOrder,material);result.Ground++;
     // In the tidal hollow the sea lies lower than the stone: under a floor the edge of the quay shows, under a wall the water washes against it.
     if(tidal&&name=="ce_sea"){string over=NameAt(cell.X,cell.Y-1);if(over=="ad_wetstone"||over=="ad_seawall"){Node(result.Root.transform,(over=="ad_wetstone"?art.TidalQuay:art.TidalWash)[cell.X&3],at,DetailOrder,material);result.Details++;}}
-    IReadOnlyList<Sprite> flat=name=="grass_flowers"?art.Flowers:name=="grass_tufts"?art.Tufts:name=="snow_tufts"?art.SnowTufts:name=="dune_tufts"?art.DuneTufts:name=="marsh_tufts"?art.MarshTufts:name=="snow_bush"?art.SnowBush:name=="bush"?art.Bush:name=="rock"?(snowy?art.SnowRock:art.Rock):name=="crate"?art.Crate:name=="fence"?art.Fence:name=="well"?art.Well:name=="cave_mouth"?art.CaveMouth:name=="cave_crystal"?art.CaveCrystal:name=="stalagmite"?art.Stalagmite:null;
+    IReadOnlyList<Sprite> flat=name=="grass_flowers"?art.Flowers:name=="grass_tufts"?art.Tufts:name=="snow_tufts"?art.SnowTufts:name=="dune_tufts"?art.DuneTufts:name=="marsh_tufts"?art.MarshTufts:name=="snow_bush"?art.SnowBush:name=="bush"?art.Bush:name=="rock"?(snowy?art.SnowRock:art.Rock):name=="crate"?art.Crate:name=="fence"?art.Fence:name=="well"?art.Well:name=="cave_mouth"?art.CaveMouth:name=="cave_crystal"?art.CaveCrystal:name=="stalagmite"?art.Stalagmite:name=="meer_lelie"?art.LakeLily:null;
     if(flat!=null){Node(result.Root.transform,flat[cell.AtlasY%flat.Count],at,DetailOrder,material);result.Details++;}
     // A dead tree is taller than its tile, so it is sorted by its foot like a figure. A living tree is the crown that PlayerWorld already has.
     else if(name=="dead_tree"){Node(result.Root.transform,art.DeadTree[cell.AtlasY&1],at,cell.Y*32+28,material);result.Standing++;}
     else if(name=="cactus"){Node(result.Root.transform,art.Cactus[cell.AtlasY&1],at,cell.Y*32+28,material);result.Standing++;}
     else if(name=="reed"){Node(result.Root.transform,art.Reed[cell.AtlasY&3],at,cell.Y*32+28,material);result.Standing++;}
+    // In the lake the reeds and the mooring posts stand in the water.
+    else if(name=="meer_reeds"){Node(result.Root.transform,art.Reed[cell.AtlasY&3],at,cell.Y*32+28,material);result.Standing++;}
+    else if(name=="meer_paal"){Node(result.Root.transform,art.LakePost[cell.AtlasY&1],at,cell.Y*32+28,material);result.Standing++;}
    }
    Flush();result.Pages=pages.Count;
    var owner=result.Root.AddComponent<Owned>();owner.Textures.AddRange(pages);owner.Sprites.AddRange(joined.Values);
