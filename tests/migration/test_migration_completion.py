@@ -69,6 +69,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[59], '0.55.0-phase59')
         self.assertEqual(package.PREVIEW_VERSIONS[60], '0.56.0-phase60')
         self.assertEqual(package.PREVIEW_VERSIONS[61], '0.57.0-phase61')
+        self.assertEqual(package.PREVIEW_VERSIONS[62], '0.58.0-phase62')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -392,15 +393,22 @@ class CompletionContractTests(unittest.TestCase):
         self.assertIn('pixelLines.Add(grid,color,width/32,order<0);if(warning)WarningCount++;return;', encounter_art)
         self.assertIn('pixelLines.Add(grid,color,width/32,false);return;', combat_art)
         self.assertIn('if(PixelPictureActive){if(colour.a<.2f)return;colour=PixelLines.Snap(colour);', (ROOT / 'unity/Assets/BlueMapRoute/Runtime/Session/FeelRouteController.cs').read_text(encoding='utf-8'))
-        # The hero's wardrobe: sheets without colour, one per shape, painted in the game with what the player wears.
+        # The hero's wardrobe: sheets without colour, laid together in the game (body, hair, hat) and painted with what the player wears.
         looks = art.parent / 'BlueMapHeroLooks'
         wardrobe = json.loads((looks / 'index.json').read_text(encoding='utf-8'))
-        self.assertEqual((len(wardrobe['sheets']), wardrobe['slots'], len(wardrobe['palette']), wardrobe['tones']), (82, ['tuniek', 'broek', 'haar', 'mantel', 'sjaal', 'hoed'], 64, 30))
+        self.assertEqual((len(wardrobe['sheets']), wardrobe['slots'], len(wardrobe['palette']), wardrobe['tones']), (33, ['tuniek', 'broek', 'haar', 'mantel', 'sjaal', 'hoed'], 64, 30))
+        self.assertEqual((len(wardrobe['shapes']), set(wardrobe['styles'].values()) == set(wardrobe['shapes']), wardrobe['styles']['zijvlecht'], wardrobe['styles']['afro'], wardrobe['covers']), (13, True, 'vlecht', 'krullen', 120))
+        hair_ids = set()
+        for catalog in ('hair_m', 'hair_v'):
+            hair_ids |= {i[2:] for i in __import__('re').findall(r'"value": "id"\s*\},\s*\{\s*"kind": "string",\s*"value": "([^"]+)"', (ROOT / 'migration/portable/catalogs' / (catalog + '.json')).read_text(encoding='utf-8'))}
+        self.assertEqual(hair_ids, set(wardrobe['styles']))
         self.assertEqual(sorted(p.name[:-6] for p in looks.glob('*.bytes')), sorted(wardrobe['sheets']))
-        for name in ('hero-own0', 'hero-1113'):
+        for name in ('body-own', 'body-23', 'hair-vlecht', 'hat-4'):
             self.assertTrue((looks / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
         wardrobe_code = (ROOT / 'unity/Assets/BlueMapRoute/Runtime/Presentation/HeroWardrobe.cs').read_text(encoding='utf-8')
         self.assertIn('pixel.g*ramp.Length/tones', wardrobe_code)
+        self.assertIn('if(cover!=null&&cover[i].a!=0)pixels[i]=cover[i];else if(locks!=null&&locks[i].a!=0)pixels[i]=locks[i];', wardrobe_code)
+        self.assertIn('if(count<=covers)continue;', wardrobe_code)
         self.assertIn('heroWardrobe.Show(routeAppearance.Wears(Session.State))', (ROOT / 'unity/Assets/BlueMapPlayer/Runtime/World/PlayerWorld.cs').read_text(encoding='utf-8'))
         self.assertTrue((art / 'loose-last.bytes').read_bytes().startswith(b'\x89PNG'))
         presentation = (ROOT / 'unity/Assets/BlueMapRoute/Runtime/Presentation/RouteSourcePresentation.cs').read_text(encoding='utf-8')

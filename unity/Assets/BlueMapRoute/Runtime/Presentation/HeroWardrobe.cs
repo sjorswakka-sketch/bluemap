@@ -6,7 +6,8 @@ namespace BlueMapMigration.Route
 {
     /// <summary>
     /// The hero of the new look in what the player wears. A sheet in Resources/BlueMapHeroLooks holds no colours but,
-    /// per pixel, which material it is (red) and how light (green). The shape (hat, hair, dress, back) picks the sheet;
+    /// per pixel, which material it is (red) and how light (green). The hero is laid together from three sheets: a body
+    /// without hair (what is worn below and on the back), the hair in one of thirteen shapes, and the hat;
     /// tunic, trousers, hair, cloak, scarf and hat are painted in the five colours of the palette nearest to the dye
     /// or hair colour the player chose. A player who wears nothing keeps the hero's own suit.
     /// </summary>
@@ -15,7 +16,8 @@ namespace BlueMapMigration.Route
         private const string Folder="BlueMapHeroLooks/";
         private static readonly string[] Views={"down","up","left"},Parts={"idle","walk","run","act"};
         private static readonly int[] Starts={0,6,14,22},Counts={6,8,8,6};
-        private static readonly string[] LongHair={"lang","staart","vlecht","waterval","laagjes","halfop"};
+        // Per hair style of the original (without the m_ or v_ in front) the shape that shows it; a hat that covers more pixels than `covers` hides the hair above its rim.
+        private readonly Dictionary<string,string> styles=new Dictionary<string,string>(StringComparer.Ordinal);private readonly int covers;
         private readonly Color32[][] materials,own;private readonly Color32[] palette;private readonly float[] levels;private readonly int tones,frameWidth,frameHeight;
         private readonly Sprite[][] frames=new Sprite[12][];private Texture2D texture;
         /// <summary>The sheet and the colours shown now, such as hero-1013|c04040|...; a slot without a choice shows a dash.</summary>
@@ -33,6 +35,7 @@ namespace BlueMapMigration.Route
             for(int i=0;i<slots.Count;i++)own[i]=Colours(ramps.Require(index.Require("defaults").Require(slots[i].AsString()).AsString()).Items);
             palette=Colours(index.Require("palette").Items);var steps=index.Require("levels").Items;levels=new float[steps.Count];
             for(int i=0;i<levels.Length;i++)levels[i]=(float)steps[i].AsDouble();
+            foreach(var row in index.Require("styles").Entries)styles[row.Key.AsString()]=row.Value.AsString();covers=(int)index.Require("covers").AsInt64();
             if(slots.Count!=6||tones<2||tones>254||frameWidth!=64||frameHeight!=96)throw new FormatException("Hero looks index does not fit");
         }
         private static Color32[] Colours(IReadOnlyList<FoundationValue> codes)
@@ -55,12 +58,26 @@ namespace BlueMapMigration.Route
         }
         private static int Hat(string hat,string helmet)=>hat=="cloth_straw_hat"||hat=="cloth_felt_hat"?1:hat=="cloth_nightcap"?3:hat=="cloth_headband"?4:hat!=""||helmet!=""?2:0;
         private static int Back(string back)=>back=="cloth_cape"||back=="cloth_cloak"?1:back=="cloth_backpack"?2:back=="cloth_scarf"?3:0;
+        /// <summary>The shape that shows a hair style of the original: kort when the style is not known.</summary>
+        public string Shape(string hair)
+        {string name=hair.Length>2&&hair[1]=='_'?hair.Substring(2):hair;return styles.TryGetValue(name,out var shape)?shape:"kort";}
+        private Color32[] Layer(string sheet)
+        {
+            var data=Resources.Load<TextAsset>(Folder+sheet);if(data==null)throw new FormatException("Hero look is missing: "+sheet);
+            var source=new Texture2D(2,2,TextureFormat.RGBA32,false);
+            try
+            {
+                if(!ImageConversion.LoadImage(source,data.bytes,false)||source.width!=frameWidth*28||source.height!=frameHeight*3)throw new FormatException("Hero look is not a sheet: "+sheet);
+                return source.GetPixels32();
+            }
+            finally{UnityEngine.Object.Destroy(source);}
+        }
         /// <summary>Shows what is worn; paints only when it changed.</summary>
         public void Show(RouteAvatarAppearance.Outfit worn)
         {
-            bool longHair=false;foreach(string part in LongHair)longHair|=worn.Hair.Contains(part);
-            bool bare=worn.Hat==""&&worn.Top==""&&worn.Bottom==""&&worn.Feet==""&&worn.Back==""&&worn.Head=="";int back=Back(worn.Back);
-            string sheet=bare?"hero-own"+(longHair?1:0):"hero-"+Hat(worn.Hat,worn.Head)+(longHair?1:0)+(worn.Top=="cloth_dress"?1:0)+back;
+            bool bare=worn.Hat==""&&worn.Top==""&&worn.Bottom==""&&worn.Feet==""&&worn.Back==""&&worn.Head=="";int back=Back(worn.Back),hat=Hat(worn.Hat,worn.Head);
+            int low=worn.Top=="cloth_dress"?1:worn.Bottom=="cloth_skirt"?2:worn.Bottom=="cloth_shorts"?3:0;string shape=Shape(worn.Hair),body=bare?"body-own":"body-"+low+back;
+            string sheet=body+"+hair-"+shape+"+hat-"+hat;
             // Tunic, trousers, hair, cloak, scarf, hat: the order of the slots in the index.
             var chosen=new Color?[]
             {
@@ -69,39 +86,41 @@ namespace BlueMapMigration.Route
             };
             string look=sheet;foreach(var colour in chosen)look+="|"+(colour.HasValue?ColorUtility.ToHtmlStringRGB(colour.Value).ToLowerInvariant():"-");
             if(look==Look&&texture!=null)return;
-            var data=Resources.Load<TextAsset>(Folder+sheet);if(data==null)throw new FormatException("Hero look is missing: "+sheet);
-            var source=new Texture2D(2,2,TextureFormat.RGBA32,false);
-            try
+            int width=frameWidth*28,height=frameHeight*3;var pixels=Layer(body);var locks=shape=="kaal"?null:Layer("hair-"+shape);var cover=hat==0?null:Layer("hat-"+hat);
+            // A hat that covers the head hides the hair above its rim: per frame the lowest row of the hat (rows count from the bottom).
+            if(cover!=null&&locks!=null)for(int cell=0;cell<3*28;cell++)
             {
-                if(!ImageConversion.LoadImage(source,data.bytes,false)||source.width!=frameWidth*28||source.height!=frameHeight*3)throw new FormatException("Hero look is not a sheet: "+sheet);
-                for(int slot=0;slot<own.Length;slot++)materials[materials.Length-own.Length+slot]=chosen[slot].HasValue?Ramp(chosen[slot].Value):own[slot];
-                var pixels=source.GetPixels32();
-                for(int i=0;i<pixels.Length;i++)
+                int first=(cell/28)*frameHeight*width+(cell%28)*frameWidth,count=0,rim=-1;
+                for(int y=0;y<frameHeight;y++)for(int x=0;x<frameWidth;x++)if(cover[first+y*width+x].a!=0){count++;if(rim<0)rim=y;}
+                if(count<=covers)continue;
+                for(int y=rim+1;y<frameHeight;y++)for(int x=0;x<frameWidth;x++)locks[first+y*width+x].a=0;
+            }
+            for(int i=0;i<pixels.Length;i++){if(cover!=null&&cover[i].a!=0)pixels[i]=cover[i];else if(locks!=null&&locks[i].a!=0)pixels[i]=locks[i];}
+            for(int slot=0;slot<own.Length;slot++)materials[materials.Length-own.Length+slot]=chosen[slot].HasValue?Ramp(chosen[slot].Value):own[slot];
+            for(int i=0;i<pixels.Length;i++)
+            {
+                var pixel=pixels[i];if(pixel.a==0){pixels[i]=new Color32(0,0,0,0);continue;}
+                if(pixel.r>=materials.Length||pixel.g>tones+1)throw new FormatException("Hero look holds an unknown material: "+sheet);
+                var ramp=materials[pixel.r];
+                // Tone `tones` is the dark outline, one more the lit one; below that the lightness picks the colour of the ramp.
+                if(pixel.g==tones)pixels[i]=new Color32((byte)(ramp[0].r*.8f),(byte)(ramp[0].g*.8f),(byte)(ramp[0].b*.8f),255);
+                else if(pixel.g==tones+1)pixels[i]=new Color32((byte)(ramp[1].r*.92f),(byte)(ramp[1].g*.92f),(byte)(ramp[1].b*.92f),255);
+                else {var colour=ramp[pixel.g*ramp.Length/tones];colour.a=255;pixels[i]=colour;}
+            }
+            if(texture==null)
+            {
+                texture=new Texture2D(width,height,TextureFormat.RGBA32,false){name="hero-wardrobe",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+                for(int view=0;view<3;view++)for(int part=0;part<4;part++)
                 {
-                    var pixel=pixels[i];if(pixel.a==0){pixels[i]=new Color32(0,0,0,0);continue;}
-                    if(pixel.r>=materials.Length||pixel.g>tones+1)throw new FormatException("Hero look holds an unknown material: "+sheet);
-                    var ramp=materials[pixel.r];
-                    // Tone `tones` is the dark outline, one more the lit one; below that the lightness picks the colour of the ramp.
-                    if(pixel.g==tones)pixels[i]=new Color32((byte)(ramp[0].r*.8f),(byte)(ramp[0].g*.8f),(byte)(ramp[0].b*.8f),255);
-                    else if(pixel.g==tones+1)pixels[i]=new Color32((byte)(ramp[1].r*.92f),(byte)(ramp[1].g*.92f),(byte)(ramp[1].b*.92f),255);
-                    else {var colour=ramp[pixel.g*ramp.Length/tones];colour.a=255;pixels[i]=colour;}
-                }
-                if(texture==null)
-                {
-                    texture=new Texture2D(source.width,source.height,TextureFormat.RGBA32,false){name="hero-wardrobe",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
-                    for(int view=0;view<3;view++)for(int part=0;part<4;part++)
+                    var list=frames[view*4+part]=new Sprite[Counts[part]];
+                    for(int i=0;i<list.Length;i++)
                     {
-                        var list=frames[view*4+part]=new Sprite[Counts[part]];
-                        for(int i=0;i<list.Length;i++)
-                        {
-                            list[i]=Sprite.Create(texture,new Rect((Starts[part]+i)*frameWidth,texture.height-(view+1)*frameHeight,frameWidth,frameHeight),new Vector2(.5f,.0625f),64,0,SpriteMeshType.FullRect);
-                            list[i].name="hero:"+Views[view]+":"+Parts[part]+":"+i;
-                        }
+                        list[i]=Sprite.Create(texture,new Rect((Starts[part]+i)*frameWidth,texture.height-(view+1)*frameHeight,frameWidth,frameHeight),new Vector2(.5f,.0625f),64,0,SpriteMeshType.FullRect);
+                        list[i].name="hero:"+Views[view]+":"+Parts[part]+":"+i;
                     }
                 }
-                texture.SetPixels32(pixels);texture.Apply(false,false);Look=look;Painted++;
             }
-            finally{UnityEngine.Object.Destroy(source);}
+            texture.SetPixels32(pixels);texture.Apply(false,false);Look=look;Painted++;
         }
         /// <summary>The pictures of one direction (down, up, left) and movement (idle, walk, run, act): direction times four plus movement.</summary>
         public IReadOnlyList<Sprite> Frames(int key)=>frames[key];

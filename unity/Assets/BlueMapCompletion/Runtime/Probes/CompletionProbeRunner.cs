@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.57.0-phase61");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.58.0-phase62");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -601,6 +601,10 @@ namespace BlueMapMigration.Completion
             state.Set("clothing", FoundationValue.Object(new Dictionary<string, FoundationValue> { { "top", piece("cloth_dress", 5) }, { "hat", piece("cloth_straw_hat", 0) }, { "back", piece("cloth_scarf", 3) } }));
             state.Set("appearance", FoundationValue.Object(new Dictionary<string, FoundationValue> { { "hair", FoundationValue.StringValue("v_lang") }, { "hair_color", FoundationValue.Integer(6) } }));
             world.UpdateAppearance(); string wornDressed = world.PixelHeroLook; int paintedDressed = world.PixelHeroPainted;
+            // More hair and clothing: a skirt under a tunic, a headband and a braid lay other layers together; the picture of the look is taken so.
+            state.Set("clothing", FoundationValue.Object(new Dictionary<string, FoundationValue> { { "top", piece("cloth_tunic", 5) }, { "bottom", piece("cloth_skirt", 2) }, { "hat", piece("cloth_headband", 1) }, { "back", piece("cloth_scarf", 3) } }));
+            state.Set("appearance", FoundationValue.Object(new Dictionary<string, FoundationValue> { { "hair", FoundationValue.StringValue("m_vlecht") }, { "hair_color", FoundationValue.Integer(6) } }));
+            world.UpdateAppearance(); string wornSecond = world.PixelHeroLook; int paintedSecond = world.PixelHeroPainted;
             yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             var wornNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.sprite != null && node.sprite.name.StartsWith("hero:", StringComparison.Ordinal)).ToArray();
             int wornBlue = wornNodes.Length == 1 && wornNodes[0].sprite.texture.isReadable ? wornNodes[0].sprite.texture.GetPixels32().Count(pixel => pixel.a == 255 && pixel.r == 0x36 && pixel.g == 0x62 && pixel.b == 0xa8) : -1;
@@ -648,8 +652,8 @@ namespace BlueMapMigration.Completion
             bool handArt = shotArt && fxArt && bowArt && swordArt && swordAfter == "" && bowAfter == "" && held("hand:").Length == 0;
             Debug.Log("Completion detail hand: bow=" + bowShown + " bowNodes=" + bowNodes.Length + " combo=" + comboShown + " sword=" + swordShown + " swordNodes=" + swordNodes.Length + " weapon=" + weaponNow + " left=" + armLeft + " bowAt=" + bowAt.x.ToString("0.000") + "," + bowAt.y.ToString("0.000") + " at=" + swordAt.x.ToString("0.000") + "," + swordAt.y.ToString("0.000") + " after=" + held("hand:").Length);
             state.Set("clothing", clothingBefore); state.Set("appearance", appearanceBefore); world.UpdateAppearance(); string wornAfter = world.PixelHeroLook;
-            bool wardrobeArt = wornBefore.StartsWith("hero-", StringComparison.Ordinal) && wornDressed.StartsWith("hero-1113|", StringComparison.Ordinal) && wornDressed != wornBefore && paintedDressed == paintedBefore + 1 && wornShown && wornBlue > 500 && wornAfter == wornBefore;
-            Debug.Log("Completion detail wardrobe: before=" + wornBefore + " dressed=" + wornDressed + " after=" + wornAfter + " painted=" + paintedBefore + ">" + paintedDressed + " blue=" + wornBlue + " shown=" + wornShown + " nodes=" + wornNodes.Length);
+            bool wardrobeArt = wornBefore.StartsWith("body-", StringComparison.Ordinal) && wornDressed.StartsWith("body-13+hair-lang+hat-1|", StringComparison.Ordinal) && wornSecond.StartsWith("body-23+hair-vlecht+hat-4|", StringComparison.Ordinal) && wornDressed != wornBefore && paintedDressed == paintedBefore + 1 && paintedSecond == paintedDressed + 1 && wornShown && wornBlue > 500 && wornAfter == wornBefore;
+            Debug.Log("Completion detail wardrobe: before=" + wornBefore + " dressed=" + wornDressed + " second=" + wornSecond + " after=" + wornAfter + " painted=" + paintedBefore + ">" + paintedDressed + " blue=" + wornBlue + " shown=" + wornShown + " nodes=" + wornNodes.Length);
             Travel(lookMap); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             var pixelArt = PixelArtLibrary.Shared; IReadOnlyList<Sprite> heroIdle = null, heroWalk = null;
             bool sheets = forestArt && coastArt && caveArt && snowArt && desertArt && marshArt && vaultArt && templeArt && arenaArt && deepArt && tidalArt && indoorArt && lakeArt && restArt && lastArt && peakArt && wardrobeArt && handArt && pixelArt.Crisp && pixelArt.Sheets == 667 && pixelArt.Sprites == 2958 && pixelArt.Packed == 38 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
