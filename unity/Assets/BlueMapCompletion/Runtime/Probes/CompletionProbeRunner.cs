@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.56.0-phase60");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.57.0-phase61");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -624,20 +624,35 @@ namespace BlueMapMigration.Completion
             fighter.Phase = "prepare"; fighter.Profile = FoundationValue.Object(new Dictionary<string, FoundationValue> { { "mode", FoundationValue.StringValue("probe") }, { "windup", FoundationValue.Number(1) } }); fighter.Elapsed = .6; fighter.Ranged = true; fighter.TechniqueDirection = new Vector2(1, .4f).normalized;
             fighter.AttackTimer = .09; world.UpdateAppearance(); int fxStrokes = world.PixelStrokes, fxPixels = world.PixelLinePixels; bool fxPalette = world.PixelLinesInPalette;
             bool fxLines = !UnityEngine.Object.FindObjectsByType<LineRenderer>(FindObjectsSortMode.None).Any(line => line.gameObject.activeInHierarchy && line.name == "Original player technique draw");
+            // What flies: one of every kind laid around the hero and drawn without letting time pass. Each shows its new picture in the frame of its direction, never turned, on whole pixels.
+            var shotField = route.Encounter; var shotList = new List<BlueMapMigration.Combat.EncounterProjectile>(); string shotNames = ""; bool shotStraight = false;
+            if (shotField != null)
+            {
+                Vector2 heroAt = world.Position; string[] shotKinds = { "arrow", "rock", "slimeball", "arcane_orb", "guardian_shard", "cv_thorn" };
+                for (int i = 0; i < shotKinds.Length; i++) shotList.Add(shotField.SpawnProjectile(shotKinds[i], heroAt + new Vector2(-100 + i * 40, -44), new Vector2(1, .4f), .001f, 0, "probe"));
+                shotField.SpawnArrow(new BlueMapMigration.Combat.CombatArrow { Position = heroAt + new Vector2(-60, 40), Direction = Vector2.left, Speed = 0, Damage = 0, MaxRange = 100, LaunchDistance = 0 }); shotList.Add(shotField.Projectiles[shotField.Projectiles.Count - 1]);
+                shotField.Redraw(); shotNames = string.Join(",", shotField.PixelShots); var shotNodes = held("shot:");
+                shotStraight = shotNodes.Length == 7 && shotNodes.All(node => node.transform.localRotation == Quaternion.identity && node.transform.localScale == Vector3.one && node.sprite.rect.width == 64 && node.sprite.pixelsPerUnit == 64 && node.sprite.texture.filterMode == FilterMode.Point
+                    && Mathf.Abs(node.transform.localPosition.x * 64 - Mathf.Round(node.transform.localPosition.x * 64)) < .01f && Mathf.Abs(node.transform.localPosition.y * 64 - Mathf.Round(node.transform.localPosition.y * 64)) < .01f);
+            }
             yield return new WaitForEndOfFrame(); fighter.AttackTimer = .09; world.UpdateAppearance(); yield return new WaitForEndOfFrame();
             Capture("pixel");
+            foreach (var shot in shotList) shot.Dead = true; shotField?.Redraw(); int shotsAfter = held("shot:").Length;
+            bool shotArt = shotNames == "shot:bolt:1,shot:rock:0,shot:slime:0,shot:orb:0,shot:shard:1,shot:thorn:1,shot:arrow:12" && shotStraight && shotsAfter == 0
+                && BlueMapMigration.Combat.EncounterPresentation.PixelShot("rock", false, Mathf.PI, 0).name == "shot:rock:4" && BlueMapMigration.Combat.EncounterPresentation.PixelShot("guardian_shard", false, -Mathf.PI / 2, .1).name == "shot:shard:lit:18" && BlueMapMigration.Combat.EncounterPresentation.PixelShot("prism_spark", false, 3, .25).name == "shot:orb:3";
+            Debug.Log("Completion detail shots: names=" + shotNames + " straight=" + shotStraight + " after=" + shotsAfter + " field=" + (shotField != null));
             fighter.Phase = phaseBefore; fighter.Profile = profileBefore; fighter.Elapsed = elapsedBefore; fighter.Ranged = rangedBefore; fighter.TechniqueDirection = techniqueBefore;
             fighter.AttackTimer = 0; fighter.AttackDirection = attackBefore; fighter.BowDirection = bowBefore; fighter.ComboSweep = comboBefore; world.UpdateAppearance(); string swordAfter = world.PixelSword, bowAfter = world.PixelBow; route.CombatSimulationEnabled = handCombat;
             bool fxArt = fxStrokes == 4 && fxPixels > 300 && fxPalette && fxLines && world.PixelStrokes == 0;
             Debug.Log("Completion detail effects: strokes=" + fxStrokes + " pixels=" + fxPixels + " palette=" + fxPalette + " smooth=" + !fxLines + " after=" + world.PixelStrokes);
-            bool handArt = fxArt && bowArt && swordArt && swordAfter == "" && bowAfter == "" && held("hand:").Length == 0;
+            bool handArt = shotArt && fxArt && bowArt && swordArt && swordAfter == "" && bowAfter == "" && held("hand:").Length == 0;
             Debug.Log("Completion detail hand: bow=" + bowShown + " bowNodes=" + bowNodes.Length + " combo=" + comboShown + " sword=" + swordShown + " swordNodes=" + swordNodes.Length + " weapon=" + weaponNow + " left=" + armLeft + " bowAt=" + bowAt.x.ToString("0.000") + "," + bowAt.y.ToString("0.000") + " at=" + swordAt.x.ToString("0.000") + "," + swordAt.y.ToString("0.000") + " after=" + held("hand:").Length);
             state.Set("clothing", clothingBefore); state.Set("appearance", appearanceBefore); world.UpdateAppearance(); string wornAfter = world.PixelHeroLook;
             bool wardrobeArt = wornBefore.StartsWith("hero-", StringComparison.Ordinal) && wornDressed.StartsWith("hero-1113|", StringComparison.Ordinal) && wornDressed != wornBefore && paintedDressed == paintedBefore + 1 && wornShown && wornBlue > 500 && wornAfter == wornBefore;
             Debug.Log("Completion detail wardrobe: before=" + wornBefore + " dressed=" + wornDressed + " after=" + wornAfter + " painted=" + paintedBefore + ">" + paintedDressed + " blue=" + wornBlue + " shown=" + wornShown + " nodes=" + wornNodes.Length);
             Travel(lookMap); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             var pixelArt = PixelArtLibrary.Shared; IReadOnlyList<Sprite> heroIdle = null, heroWalk = null;
-            bool sheets = forestArt && coastArt && caveArt && snowArt && desertArt && marshArt && vaultArt && templeArt && arenaArt && deepArt && tidalArt && indoorArt && lakeArt && restArt && lastArt && peakArt && wardrobeArt && handArt && pixelArt.Crisp && pixelArt.Sheets == 659 && pixelArt.Sprites == 2822 && pixelArt.Packed == 37 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
+            bool sheets = forestArt && coastArt && caveArt && snowArt && desertArt && marshArt && vaultArt && templeArt && arenaArt && deepArt && tidalArt && indoorArt && lakeArt && restArt && lastArt && peakArt && wardrobeArt && handArt && pixelArt.Crisp && pixelArt.Sheets == 667 && pixelArt.Sprites == 2958 && pixelArt.Packed == 38 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
                 && heroIdle.Concat(heroWalk).All(frame => frame.rect.width == 64 && frame.rect.height == 96 && frame.pixelsPerUnit == 64 && frame.texture.filterMode == FilterMode.Point) && !pixelArt.TryFrames("missing", out _);
             GameSettings.Toggle("pixel_art"); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             bool pixelOff = !route.PixelPictureActive && route.PixelScale == 0 && route.Camera.orthographicSize == 5.0625f;

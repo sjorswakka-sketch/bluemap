@@ -96,7 +96,7 @@ namespace BlueMapMigration.Combat
         {Vector2 side=Side(direction)*(float)half,end=at+direction*(float)length;Line(new[]{at-side,end-side,end+side,at+side,at-side},color,1.5f,order);Line(new[]{at,end},new Color(color.r,color.g,color.b,.45f),(float)Math.Max(2,half*1.5),order-1);}
         public void Draw(IReadOnlyList<EncounterActor> actors,IReadOnlyList<EncounterProjectile> projectiles,IReadOnlyList<EncounterPillar> pillars,bool enabled,Func<EncounterActor,bool> visible,EncounterPlayer player)
         {
-            live.Clear();lineIndex=0;VisibleActors=WarningCount=PixelFoes=0;pixelLines?.Begin();
+            live.Clear();lineIndex=0;VisibleActors=WarningCount=PixelFoes=0;PixelShots.Clear();pixelLines?.Begin();
             if(enabled)
             {
                 foreach(var actor in actors)if(visible(actor)){Actor(actor,player);VisibleActors++;}
@@ -152,13 +152,34 @@ namespace BlueMapMigration.Combat
             if(e.State=="phase_shift")Ring(at+new Vector2(0,14),60,new Color(.7f,.45f,1,.8f),-9000);
             if(e.State=="stunned"||e.GuardBroken>0)Ring(at+new Vector2(0,-e.Size*.4f),8,new Color(1,.9f,.5f),order+1,e.Time*4,Mathf.PI);
         }
+        /// <summary>The new pictures of what flew through the air in the last frame, such as shot:arrow:12; empty while the new look is off.</summary>
+        public readonly List<string> PixelShots=new List<string>();
+        /// <summary>
+        /// The picture of the new look for something that flies. What has a direction (arrows, the shard, the thorn) is drawn in 24 directions
+        /// and the rock in 8 stages of its tumble; the slime and the orb only change shape. Null when there is no new picture.
+        /// </summary>
+        public static Sprite PixelShot(string kind,bool playerOwned,double angle,double age)
+        {
+            string id=playerOwned?"shot:arrow":kind=="guardian_shard"?((int)(age*10)%2==0?"shot:shard":"shot:shard:lit"):kind=="cv_thorn"?"shot:thorn":kind=="rock"?"shot:rock":kind=="slimeball"?"shot:slime":kind=="arcane_orb"||kind=="prism_spark"?"shot:orb":"shot:bolt";
+            if(!BlueMapMigration.Completion.PixelArtLibrary.Shared.TryFrames(id,out var frames))return null;
+            int frame=id=="shot:slime"?(int)(age*8):id=="shot:orb"?(int)(age*12):Mathf.RoundToInt((float)(angle/(2*Math.PI)*frames.Count));
+            frame%=frames.Count;if(frame<0)frame+=frames.Count;return frames[frame];
+        }
+        // Lays the new picture on whole pixels, never turned and never see-through: one that fades goes out instead.
+        bool Shot(EncounterProjectile p,double angle,float alpha)
+        {
+            var sprite=PixelLook?PixelShot(p.Kind,p.PlayerOwned,angle,p.Age):null;if(sprite==null)return false;if(alpha<.34f)return true;
+            Image(p.Id,sprite,p.Position,Vector2.one,Mathf.RoundToInt(p.Position.y)+1,Color.white,0,true);
+            var node=renderers[p.Id].transform;var at=node.localPosition;node.localPosition=new Vector3(Mathf.Round(at.x*64)/64,Mathf.Round(at.y*64)/64,at.z);node.localRotation=Quaternion.identity;
+            PixelShots.Add(sprite.name);return true;
+        }
         void Projectile(EncounterProjectile p)
         {
-            if(p.Kind=="cv_thorn"){float heading=Mathf.Atan2(p.Velocity.y,p.Velocity.x);Image(p.Id,Thorn(),p.Position,Vector2.one,Mathf.RoundToInt(p.Position.y)+1,Color.white,heading);Line(new[]{p.Position-p.Velocity.normalized*12,p.Position},new Color(.7f,.9f,.4f,.5f),2,Mathf.RoundToInt(p.Position.y),false);return;}
+            if(p.Kind=="cv_thorn"){float heading=Mathf.Atan2(p.Velocity.y,p.Velocity.x);if(!Shot(p,heading,1))Image(p.Id,Thorn(),p.Position,Vector2.one,Mathf.RoundToInt(p.Position.y)+1,Color.white,heading);Line(new[]{p.Position-p.Velocity.normalized*12,p.Position},new Color(.7f,.9f,.4f,.5f),2,Mathf.RoundToInt(p.Position.y),false);return;}
             double angle=p.PlayerOwned?Mathf.Atan2(p.Direction.y,p.Direction.x)+p.Spin:p.Kind=="arrow"||p.Kind=="guardian_shard"?Mathf.Atan2(p.Velocity.y,p.Velocity.x):p.Age*8;
             string sheet=p.PlayerOwned?"items_boog":p.Kind=="arcane_orb"||p.Kind=="prism_spark"?"arcane_orb":p.Kind=="guardian_shard"?"depths_objects":"projectiles";
             int frame=p.PlayerOwned?2:sheet=="arcane_orb"?(int)(p.Age*12)%4:p.Kind=="guardian_shard"?3+(int)(p.Age*10)%2:p.Kind=="rock"?1:p.Kind=="slimeball"?2:0;float alpha=p.State=="fading"?Clamp01(p.Timer/.25f):p.State=="bounce"?Clamp01(p.Timer/.4f*1.5f):1;
-            Image(p.Id,Sheet(sheet,frame,0),p.Position,Vector2.one*2,Mathf.RoundToInt(p.Position.y)+1,new Color(1,1,1,alpha),angle);
+            if(!Shot(p,angle,alpha))Image(p.Id,Sheet(sheet,frame,0),p.Position,Vector2.one*2,Mathf.RoundToInt(p.Position.y)+1,new Color(1,1,1,alpha),angle);
             if(p.PlayerOwned&&p.State=="flying")Line(new[]{p.Position-p.Direction*(p.Precise?24:16),p.Position},p.Precise?new Color(.4f,.85f,1,.8f):new Color(1,1,1,.3f),p.Precise?3:2,Mathf.RoundToInt(p.Position.y),false);
             if(p.Trail.Count>1)Line(p.Trail.ToArray(),new Color(.75f,.5f,1,.3f),3,Mathf.RoundToInt(p.Position.y),false);
         }

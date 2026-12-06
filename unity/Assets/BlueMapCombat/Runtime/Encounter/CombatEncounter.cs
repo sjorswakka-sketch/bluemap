@@ -25,6 +25,10 @@ namespace BlueMapMigration.Combat
         public bool Enabled {get;set;}
         public IReadOnlyList<EncounterActor> Actors=>actors;
         public IReadOnlyList<EncounterProjectile> Projectiles=>projectiles;
+        /// <summary>The new pictures of what flew through the air in the last frame drawn; empty while the new look is off.</summary>
+        public IReadOnlyList<string> PixelShots=>presentation==null?(IReadOnlyList<string>)new string[0]:presentation.PixelShots;
+        /// <summary>Draws the fight as it stands now, without letting time pass.</summary>
+        public void Redraw()=>Render();
         public IReadOnlyList<EncounterPillar> Pillars=>pillars;
         public int VisibleActors=>presentation?.VisibleActors??0;
         public int WarningRenderCount=>presentation?.WarningCount??0;

@@ -68,6 +68,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[58], '0.54.0-phase58')
         self.assertEqual(package.PREVIEW_VERSIONS[59], '0.55.0-phase59')
         self.assertEqual(package.PREVIEW_VERSIONS[60], '0.56.0-phase60')
+        self.assertEqual(package.PREVIEW_VERSIONS[61], '0.57.0-phase61')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -91,7 +92,7 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (659, 2822))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (667, 2958))
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
         foes = index['sheets'][247:285]
         self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis',
@@ -376,6 +377,13 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual([s['width'] for s in index['sheets'][648:659]], [182, 182, 198, 198, 222, 222, 238, 238, 112, 112, 112])
         for name in ('hand-wood', 'hand-iron', 'hand-crystal', 'hand-star', 'hand-bow'):
             self.assertTrue((art / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
+        # What flies: one sheet of 64-pixel frames; what has a direction in 24 directions, never turned.
+        self.assertEqual([(s['id'], s['frames'], s['file'], s['width']) for s in index['sheets'][659:667]], [(n, f, 'shots', 64) for n, f in (('shot:arrow', 24), ('shot:bolt', 24), ('shot:shard', 24), ('shot:shard:lit', 24), ('shot:thorn', 24), ('shot:rock', 8), ('shot:slime', 4), ('shot:orb', 4))])
+        self.assertTrue((art / 'shots.bytes').read_bytes().startswith(b'\x89PNG'))
+        shot_art = (ROOT / 'unity/Assets/BlueMapCombat/Runtime/Encounter/EncounterPresentation.cs').read_text(encoding='utf-8')
+        self.assertIn('if(!Shot(p,angle,alpha))Image(p.Id,Sheet(sheet,frame,0)', shot_art)
+        self.assertIn('if(!Shot(p,heading,1))Image(p.Id,Thorn()', shot_art)
+        self.assertIn('node.localRotation=Quaternion.identity;', shot_art)
         # The effects: lines painted on the pixel grid in colours of the palette; sparks on the grid.
         pixel_lines = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelLines.cs').read_text(encoding='utf-8')
         self.assertEqual(len(set(__import__('re').findall(r'"([0-9a-f]{6})"', pixel_lines))), 69)
