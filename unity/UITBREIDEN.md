@@ -1,6 +1,6 @@
 # BlueMap Quest in Unity uitbreiden
 
-Deze gids zegt waar de dingen staan, wat je veilig kunt veranderen en wat eerst een opknapbeurt nodig heeft. Hij beschrijft de stand van versie 0.53.
+Deze gids zegt waar de dingen staan, wat je veilig kunt veranderen en wat eerst een opknapbeurt nodig heeft. Hij beschrijft de stand van versie 0.54.
 
 ## Hoe de game in elkaar zit
 

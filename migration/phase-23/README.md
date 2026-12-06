@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.53](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase57-preview-64f83fbc), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.54](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase58-preview-785b4380), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -318,6 +318,14 @@ Boven de nieuwe held stond bij een slag of schot nog de opname van de lijntekeni
 Nog niet goed: het zwaard draait om het midden van de held en zit niet in de hand; stapjes van 15 graden; de lijnen van de technieken zijn oud; gereedschap en drankje zijn in Unity niet te zien. De controle toont de boog, de combo en een zwaai één keer.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase57-preview-64f83fbc), versie 0.53.0-phase57. ZIP `BlueMapUnityPreview-phase-57-64f83fbc-Windows-x64.zip`: 82,947,580 bytes, SHA256 `538f2d21868f6641dcc1512197ac9d76a28d698391a6b583aa62d550242b615c`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.54: het zwaard in de hand
+
+Het nieuwe zwaard draaide om het midden van de held. `make_hand.py` tekent nu een vuist om het gevest, 8 pixels van het midden van het plaatje. `PlayerWorld.ShowPixelHero` rekent per beeld van de slag uit waar de hand van de geheven arm staat (dezelfde formule als `make_hero.py`), en `PlayerCombatPresentation` legt de vuist daar, op hele pixels. Waar de slag raakt is niet veranderd.
+
+Nog niet goed: de arm wijst niet naar de mikrichting; de zwaai is iets verschoven ten opzichte van het raakvlak; de boog zweeft nog; de controle meet één zwaai van voren.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase58-preview-785b4380), versie 0.54.0-phase58. ZIP `BlueMapUnityPreview-phase-58-785b4380-Windows-x64.zip`: 82,960,292 bytes, SHA256 `eccb38a4732bd91dba4ee6f532ba146595cc9609f06e6772830b338c5327e5b8`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 

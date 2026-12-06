@@ -7,6 +7,14 @@
   },
   "updates": [
     {
+      "version": "0.54",
+      "date": "6 dec 2026",
+      "text": {
+        "nl": "De held houdt zijn zwaard nu echt vast: het zwaait vanuit zijn hand in plaats van vanuit het midden van zijn lijf.",
+        "en": "The hero now really holds his sword: it swings from his hand instead of from the middle of his body."
+      }
+    },
+    {
       "version": "0.53",
       "date": "6 dec 2026",
       "text": {
@@ -36,14 +44,6 @@
       "text": {
         "nl": "Het publiek van de arena is opnieuw getekend: 141 dorpelingen in de nieuwe stijl. Het scorebord, de gebouwen bij het meer en nog een paar oude tekeningen hebben de nieuwe kleuren gekregen.",
         "en": "The arena crowd has been redrawn: 141 villagers in the new style. The scoreboard, the buildings at the lake and a few more old drawings have been given the new colours."
-      }
-    },
-    {
-      "version": "0.49",
-      "date": "6 dec 2026",
-      "text": {
-        "nl": "Oude resten zijn opgeruimd: 16 bewoners die nog in de oude stijl stonden zijn opnieuw getekend, net als de composthoop, de wijnvaten, de bijenkast en de bomen van de boomgaard in het dorp.",
-        "en": "Old leftovers have been cleared: 16 residents that still stood in the old style have been redrawn, as have the compost heap, the wine barrels, the beehive and the orchard trees in the village."
       }
     }
   ]
