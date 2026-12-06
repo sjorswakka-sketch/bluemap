@@ -7,6 +7,14 @@
   },
   "updates": [
     {
+      "version": "0.51",
+      "date": "6 dec 2026",
+      "text": {
+        "nl": "De Dampkroon en de Zonnekloof zijn af in de nieuwe look: de terrassen hebben een rotswand met sneeuw en trappen, en de muren van de kloof zijn nieuwe zandsteen.",
+        "en": "The Dampkroon and the Zonnekloof are finished in the new look: the terraces have a rock face with snow and stairs, and the walls of the cleft are new sandstone."
+      }
+    },
+    {
       "version": "0.50",
       "date": "6 dec 2026",
       "text": {
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De kamers zijn nu in de nieuwe look: de herberg, de winkel, de smederij, de bibliotheek, je huis, de vissershut en de werkplaats. Met houten muren, boekenkasten, parket in de bibliotheek en nieuwe meubels.",
         "en": "The rooms are now in the new look: the inn, the shop, the smithy, the library, your home, the fisher's hut and the workshop. With timber walls, bookcases, parquet in the library and new furniture."
-      }
-    },
-    {
-      "version": "0.46",
-      "date": "5 dec 2026",
-      "text": {
-        "nl": "De getijdenholte is nu in de nieuwe look: een vloer van natte platen met plassen en mos, een donkere zeemuur met wier, en schuim waar het water tegen de steen staat.",
-        "en": "The tidal hollow is now in the new look: a floor of wet slabs with puddles and moss, a dark sea wall with weed, and foam where the water meets the stone."
       }
     }
   ]

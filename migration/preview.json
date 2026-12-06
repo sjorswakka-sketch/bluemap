@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "phase": 54,
-  "previewVersion": "0.50.0-phase54",
-  "releaseTag": "unity-phase54-preview-345296eb",
-  "releaseUrl": "https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase54-preview-345296eb",
-  "sourceCommit": "345296eb44c18e2ee6e0130590cba305827e32bf",
-  "inputFingerprint": "1743e8415dd06d248d4ff9180925ed0e59e2be041602ab339a0b01418d1aa499",
-  "packageName": "BlueMapUnityPreview-phase-54-345296eb-Windows-x64.zip",
-  "packageUrl": "https://github.com/sjorswakka-sketch/bluemap/releases/download/unity-phase54-preview-345296eb/BlueMapUnityPreview-phase-54-345296eb-Windows-x64.zip",
-  "packageSha256": "48c6658e5e046615f625166d1b4dcc08ebdfc6b9253e40d669793046287e9127",
-  "packageBytes": 78994870,
-  "receiptUrl": "https://github.com/sjorswakka-sketch/bluemap/releases/download/unity-phase54-preview-345296eb/receipt.json",
-  "receiptSha256": "9a52676e41d9cabf0d36f970e85f5a4732f330cef6659f2ef5e3f4735a9724ad"
+  "phase": 55,
+  "previewVersion": "0.51.0-phase55",
+  "releaseTag": "unity-phase55-preview-23c08e76",
+  "releaseUrl": "https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase55-preview-23c08e76",
+  "sourceCommit": "23c08e762de278ab08803930cb7b768ebb0e7576",
+  "inputFingerprint": "161421169be310cf0b5735860f20069298261d728a4de1707099eb0bfd423c0a",
+  "packageName": "BlueMapUnityPreview-phase-55-23c08e76-Windows-x64.zip",
+  "packageUrl": "https://github.com/sjorswakka-sketch/bluemap/releases/download/unity-phase55-preview-23c08e76/BlueMapUnityPreview-phase-55-23c08e76-Windows-x64.zip",
+  "packageSha256": "09960d0f7c29b0e75d117b19972d8bf3cbbd836b276bc3a2c8b425e84bf887cd",
+  "packageBytes": 79004788,
+  "receiptUrl": "https://github.com/sjorswakka-sketch/bluemap/releases/download/unity-phase55-preview-23c08e76/receipt.json",
+  "receiptSha256": "ca3383a23ce91cfac07de6ca3799b5029ba883886062dbcecd3027e5ee2928f3"
 }
