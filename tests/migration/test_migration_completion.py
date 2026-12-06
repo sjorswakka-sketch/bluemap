@@ -63,6 +63,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[53], '0.49.0-phase53')
         self.assertEqual(package.PREVIEW_VERSIONS[54], '0.50.0-phase54')
         self.assertEqual(package.PREVIEW_VERSIONS[55], '0.51.0-phase55')
+        self.assertEqual(package.PREVIEW_VERSIONS[56], '0.52.0-phase56')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -358,6 +359,16 @@ class CompletionContractTests(unittest.TestCase):
         self.assertIn('art.PeakStairs[cell.Y&1]', terrain)
         for name in ('peak', 'loose-peak'):
             self.assertTrue((art / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
+        # The hero's wardrobe: sheets without colour, one per shape, painted in the game with what the player wears.
+        looks = art.parent / 'BlueMapHeroLooks'
+        wardrobe = json.loads((looks / 'index.json').read_text(encoding='utf-8'))
+        self.assertEqual((len(wardrobe['sheets']), wardrobe['slots'], len(wardrobe['palette']), wardrobe['tones']), (82, ['tuniek', 'broek', 'haar', 'mantel', 'sjaal', 'hoed'], 64, 30))
+        self.assertEqual(sorted(p.name[:-6] for p in looks.glob('*.bytes')), sorted(wardrobe['sheets']))
+        for name in ('hero-own0', 'hero-1113'):
+            self.assertTrue((looks / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
+        wardrobe_code = (ROOT / 'unity/Assets/BlueMapRoute/Runtime/Presentation/HeroWardrobe.cs').read_text(encoding='utf-8')
+        self.assertIn('pixel.g*ramp.Length/tones', wardrobe_code)
+        self.assertIn('heroWardrobe.Show(routeAppearance.Wears(Session.State))', (ROOT / 'unity/Assets/BlueMapPlayer/Runtime/World/PlayerWorld.cs').read_text(encoding='utf-8'))
         self.assertTrue((art / 'loose-last.bytes').read_bytes().startswith(b'\x89PNG'))
         presentation = (ROOT / 'unity/Assets/BlueMapRoute/Runtime/Presentation/RouteSourcePresentation.cs').read_text(encoding='utf-8')
         self.assertNotIn('New picture is', presentation)

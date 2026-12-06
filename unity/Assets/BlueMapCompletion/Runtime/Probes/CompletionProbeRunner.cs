@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.51.0-phase55");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.52.0-phase56");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -594,10 +594,25 @@ namespace BlueMapMigration.Completion
             int peakFaces = peakShown("objects:peakface:"), peakStairs = peakShown("objects:peakstairs:"), peakGone = peakShown("loose:node-f44d3838f755803f4e91:"), peakGround = route.PixelGround == null ? 0 : route.PixelGround.Ground;
             bool peakArt = peakGround > 4000 && peakFaces > 100 && peakStairs > 0 && peakGone == 1;
             Debug.Log("Completion detail peak: faces=" + peakFaces + " stairs=" + peakStairs + " gone=" + peakGone + " ground=" + peakGround);
+            // The hero's wardrobe: the hero wears what the player chose. A dress, a wide hat, a scarf and long fair hair give another sheet in other colours; the picture of the look is taken so.
+            world.Motor.Facing = Vector2.up; world.UpdateAppearance(); string wornBefore = world.PixelHeroLook; int paintedBefore = world.PixelHeroPainted;
+            FoundationValue clothingBefore = state.Get("clothing"), appearanceBefore = state.Get("appearance");
+            Func<string, long, FoundationValue> piece = (item, dye) => FoundationValue.Object(new Dictionary<string, FoundationValue> { { "item", FoundationValue.StringValue(item) }, { "dye", FoundationValue.Integer(dye) } });
+            state.Set("clothing", FoundationValue.Object(new Dictionary<string, FoundationValue> { { "top", piece("cloth_dress", 5) }, { "hat", piece("cloth_straw_hat", 0) }, { "back", piece("cloth_scarf", 3) } }));
+            state.Set("appearance", FoundationValue.Object(new Dictionary<string, FoundationValue> { { "hair", FoundationValue.StringValue("v_lang") }, { "hair_color", FoundationValue.Integer(6) } }));
+            world.UpdateAppearance(); string wornDressed = world.PixelHeroLook; int paintedDressed = world.PixelHeroPainted;
+            yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
+            var wornNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.sprite != null && node.sprite.name.StartsWith("hero:", StringComparison.Ordinal)).ToArray();
+            int wornBlue = wornNodes.Length == 1 && wornNodes[0].sprite.texture.isReadable ? wornNodes[0].sprite.texture.GetPixels32().Count(pixel => pixel.a == 255 && pixel.r == 0x36 && pixel.g == 0x62 && pixel.b == 0xa8) : -1;
+            bool wornShown = wornNodes.Length == 1 && wornNodes[0].sprite.name.StartsWith("hero:down:", StringComparison.Ordinal) && wornNodes[0].sprite.texture.name == "hero-wardrobe" && wornNodes[0].sprite.rect.width == 64 && wornNodes[0].sprite.rect.height == 96
+                && wornNodes[0].sprite.pixelsPerUnit == 64 && wornNodes[0].sprite.texture.filterMode == FilterMode.Point && wornNodes[0].sprite.texture.width == 1792 && wornNodes[0].sprite.texture.height == 288;
             Capture("pixel");
+            state.Set("clothing", clothingBefore); state.Set("appearance", appearanceBefore); world.UpdateAppearance(); string wornAfter = world.PixelHeroLook;
+            bool wardrobeArt = wornBefore.StartsWith("hero-", StringComparison.Ordinal) && wornDressed.StartsWith("hero-1113|", StringComparison.Ordinal) && wornDressed != wornBefore && paintedDressed == paintedBefore + 1 && wornShown && wornBlue > 500 && wornAfter == wornBefore;
+            Debug.Log("Completion detail wardrobe: before=" + wornBefore + " dressed=" + wornDressed + " after=" + wornAfter + " painted=" + paintedBefore + ">" + paintedDressed + " blue=" + wornBlue + " shown=" + wornShown + " nodes=" + wornNodes.Length);
             Travel(lookMap); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             var pixelArt = PixelArtLibrary.Shared; IReadOnlyList<Sprite> heroIdle = null, heroWalk = null;
-            bool sheets = forestArt && coastArt && caveArt && snowArt && desertArt && marshArt && vaultArt && templeArt && arenaArt && deepArt && tidalArt && indoorArt && lakeArt && restArt && lastArt && peakArt && pixelArt.Crisp && pixelArt.Sheets == 648 && pixelArt.Sprites == 2558 && pixelArt.Packed == 32 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
+            bool sheets = forestArt && coastArt && caveArt && snowArt && desertArt && marshArt && vaultArt && templeArt && arenaArt && deepArt && tidalArt && indoorArt && lakeArt && restArt && lastArt && peakArt && wardrobeArt && pixelArt.Crisp && pixelArt.Sheets == 648 && pixelArt.Sprites == 2558 && pixelArt.Packed == 32 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
                 && heroIdle.Concat(heroWalk).All(frame => frame.rect.width == 64 && frame.rect.height == 96 && frame.pixelsPerUnit == 64 && frame.texture.filterMode == FilterMode.Point) && !pixelArt.TryFrames("missing", out _);
             GameSettings.Toggle("pixel_art"); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             bool pixelOff = !route.PixelPictureActive && route.PixelScale == 0 && route.Camera.orthographicSize == 5.0625f;

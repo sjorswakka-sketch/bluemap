@@ -32,6 +32,30 @@ namespace BlueMapMigration.Route
             public string Id {get;} public Color Tint {get;} public int Depth {get;}
             public VisualLayer(string id,Color tint,int depth){Id=id;Tint=tint;Depth=depth;}
         }
+        /// <summary>What the hero wears, for the hero of the new look: per slot the item (empty when nothing) and its colour.</summary>
+        public sealed class Outfit
+        {
+            public string Hair="",Hat="",Top="",Bottom="",Feet="",Back="",Chest="",Head="";public bool OwnHair;
+            public Color HairColor,HatColor,TopColor,BottomColor,BackColor,ChestColor,HeadColor;
+        }
+        /// <summary>The same choices as Compose: clothing with its dye, hair with its colour, and the gear on chest and head.</summary>
+        public Outfit Wears(FoundationGameState state)
+        {
+            var clothes=state.Get("clothing");var appearance=state.Get("appearance");var equipment=state.Get("equipment");
+            Func<string,string> worn=slot=>clothes.TryGet(slot,out var c)?Text(c,"item"):"";
+            Func<string,Color> dye=slot=>clothes.TryGet(slot,out var c)?Palette("dye",Int(c,"dye")):Color.white;
+            Func<string,string> equipped=slot=>
+            {
+                if(!equipment.TryGet(slot,out var selected)||selected.Kind!="string")return "";string item=selected.AsString();
+                if(!gear.TryGet(item,out var info)||Text(info,"slot")!=slot||!state.Get("inventory").TryGet(item,out var count)||(count.Kind!="int"&&count.Kind!="float")||count.AsDouble()<1)return "";
+                return item;
+            };
+            var result=new Outfit{Hair=Text(appearance,"hair","m_kort"),Hat=worn("hat"),Top=worn("top"),Bottom=worn("bottom"),Feet=worn("feet"),Back=worn("back"),Chest=equipped("chest"),Head=equipped("head")};
+            long hairColor=Int(appearance,"hair_color",2);result.OwnHair=hairColor==2;result.HairColor=Palette("hair",hairColor);
+            result.HatColor=dye("hat");result.TopColor=dye("top");result.BottomColor=dye("bottom");result.BackColor=dye("back");
+            if(result.Chest!="")result.ChestColor=GearColor(result.Chest);if(result.Head!="")result.HeadColor=GearColor(result.Head);
+            return result;
+        }
         // One composition is shared by the world avatar and all read-only menu views.
         public IReadOnlyList<VisualLayer> Compose(FoundationGameState state,string row,string pose="idle",int order=0,float alpha=1)
         {

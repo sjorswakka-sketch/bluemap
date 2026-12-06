@@ -402,6 +402,10 @@ namespace BlueMapMigration.Player
         public bool PixelHeroMirrored=>PixelHero.Length>0&&actor.flipX;
         private static readonly string[] HeroViews={"down","up","left"},HeroParts={"idle","walk","run","act"};
         private readonly IReadOnlyList<Sprite>[] heroSheets=new IReadOnlyList<Sprite>[12];private readonly string[] heroIds=new string[12];
+        private HeroWardrobe heroWardrobe;
+        /// <summary>The sheet and colours of the hero as dressed by the player, such as hero-1013|c04040|...; empty while the fixed hero is shown.</summary>
+        public string PixelHeroLook=>heroWardrobe==null||PixelHero.Length==0?"":heroWardrobe.Look;
+        public int PixelHeroPainted=>heroWardrobe==null?0:heroWardrobe.Painted;
         // The new picture stands on its feet; the original one is centred on the body.
         private static readonly Vector2 HeroRest=new Vector2(0,-15f/32),HeroMiddle=new Vector2(0,9f/32);
         /// <summary>Shows the hero of the new look while the new look is on: one sheet per direction and movement.</summary>
@@ -411,13 +415,23 @@ namespace BlueMapMigration.Player
             int view=DirectionRow=="down"?0:DirectionRow=="up"?1:2;
             bool acting=Combat!=null&&Combat.Player.AttackTimer>0;
             int part=acting?3:Motor.IsRolling||(Motor.Moving&&Motor.Sprinting)?2:Motor.Moving?1:0,key=view*4+part;
-            if(heroSheets[key]==null)
+            if(heroIds[key]==null)heroIds[key]="hero:"+HeroViews[view]+":"+HeroParts[part];
+            IReadOnlyList<Sprite> frames;
+            if(RouteMode&&routeAppearance!=null)
             {
-                heroIds[key]="hero:"+HeroViews[view]+":"+HeroParts[part];
-                if(!BlueMapMigration.Completion.PixelArtLibrary.Shared.TryFrames(heroIds[key],out var loaded))throw new FormatException("Hero sheet is missing: "+heroIds[key]);
-                heroSheets[key]=loaded;
+                // In the game the hero wears what the player chose: the wardrobe paints its sheet when the clothing changes.
+                if(heroWardrobe==null)heroWardrobe=new HeroWardrobe();
+                heroWardrobe.Show(routeAppearance.Wears(Session.State));frames=heroWardrobe.Frames(key);
             }
-            var frames=heroSheets[key];
+            else
+            {
+                if(heroSheets[key]==null)
+                {
+                    if(!BlueMapMigration.Completion.PixelArtLibrary.Shared.TryFrames(heroIds[key],out var loaded))throw new FormatException("Hero sheet is missing: "+heroIds[key]);
+                    heroSheets[key]=loaded;
+                }
+                frames=heroSheets[key];
+            }
             double time=part==3?(1-Combat.Player.AttackTimer/.18)*frames.Count:part==0?clock*6:Motor.WalkTime*11;
             int frame=part==3?Mathf.Clamp((int)time,0,frames.Count-1):(int)(Math.Abs(time)%frames.Count);
             actor.sprite=frames[frame];actor.sharedMaterial=catalog.straightMaterial;actor.flipX=DirectionRow=="right";PixelHero=heroIds[key];
@@ -577,7 +591,7 @@ namespace BlueMapMigration.Player
         private void OnEnable() { if(initialized){Session.State.SetUi("preview-hidden",false);input.SetFocused(Application.isFocused);ConfigureCamera();} }
         private void OnDestroy()
         {
-            combatArt?.Dispose();input?.Dispose();if(ownsSession)Session?.Dispose();RoutePresentation?.Dispose();routeAppearance?.Dispose();
+            combatArt?.Dispose();input?.Dispose();if(ownsSession)Session?.Dispose();RoutePresentation?.Dispose();routeAppearance?.Dispose();heroWardrobe?.Dispose();
             foreach(var sprite in ownedSprites)Destroy(sprite);foreach(var texture in ownedTextures)Destroy(texture);
         }
     }
