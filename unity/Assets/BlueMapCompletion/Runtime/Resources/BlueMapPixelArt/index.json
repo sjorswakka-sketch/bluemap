@@ -7073,6 +7073,61 @@
    "frames": 1,
    "pivotX": 0.0,
    "pivotY": 1.0
+  },
+  {
+   "id": "objects:peakface",
+   "file": "peak",
+   "x": 0,
+   "y": 0,
+   "width": 64,
+   "height": 64,
+   "frames": 8,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "objects:peakstairs",
+   "file": "peak",
+   "x": 0,
+   "y": 64,
+   "width": 64,
+   "height": 64,
+   "frames": 2,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "loose:node-2ea0c7fc5224947c7336",
+   "file": "loose-peak",
+   "x": 0,
+   "y": 0,
+   "width": 1888,
+   "height": 1078,
+   "frames": 1,
+   "pivotX": -0.08898305084745763,
+   "pivotY": 1.202226345083488
+  },
+  {
+   "id": "loose:node-3af9205bea3f397f4c8b",
+   "file": "loose-peak",
+   "x": 1888,
+   "y": 0,
+   "width": 1784,
+   "height": 1042,
+   "frames": 1,
+   "pivotX": -0.09417040358744394,
+   "pivotY": 1.2322456813819578
+  },
+  {
+   "id": "loose:node-f44d3838f755803f4e91",
+   "file": "loose-peak",
+   "x": 3672,
+   "y": 0,
+   "width": 2,
+   "height": 2,
+   "frames": 1,
+   "pivotX": 0.0,
+   "pivotY": 1.0
   }
  ]
 }

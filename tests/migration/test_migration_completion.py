@@ -62,6 +62,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[52], '0.48.0-phase52')
         self.assertEqual(package.PREVIEW_VERSIONS[53], '0.49.0-phase53')
         self.assertEqual(package.PREVIEW_VERSIONS[54], '0.50.0-phase54')
+        self.assertEqual(package.PREVIEW_VERSIONS[55], '0.51.0-phase55')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -85,7 +86,7 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (643, 2545))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (648, 2558))
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
         foes = index['sheets'][247:285]
         self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis',
@@ -347,10 +348,19 @@ class CompletionContractTests(unittest.TestCase):
             self.assertEqual((sheet['width'], sheet['height'], sheet['frames']), (original['width'] * 2 + extra[0], original['height'] * 2 + extra[1], 1))
         # Still old: ground pictures only (thin marks on water and coast, the walls of two large maps), none of them a standing thing.
         self.assertEqual({node['script'].split('/')[-1] for name, node in rest_nodes.items() if node['ground'] and name not in drawn_loose},
-                         {'coast_scenery.gd', 'coastal_region_scenery.gd', 'mountain_scenery.gd', 'regional_adventures.gd', 'tide_cove.gd', 'water_scenery.gd', 'yard_scenery.gd'})
+                         {'coast_scenery.gd', 'coastal_region_scenery.gd', 'regional_adventures.gd', 'tide_cove.gd', 'water_scenery.gd', 'yard_scenery.gd'})
+        # The steam peak and the sun cleft: new tiles lay under one large old picture. The peak's makes way for nothing, the cleft's for its awnings, cut out.
+        self.assertEqual([(s['id'], s['frames']) for s in index['sheets'][643:645]], [('objects:peakface', 8), ('objects:peakstairs', 2)])
+        peak_loose = [s for s in index['sheets'] if s['file'] == 'loose-peak']
+        self.assertEqual(sorted((rest_nodes[s['id'].split(':', 1)[1]]['mapId'], s['width'] == 2, s['pivotX'] < 0) for s in peak_loose), [('steampeak', True, False), ('sunwell', False, True), ('sunwell', False, True)])
+        self.assertEqual({name for name, node in rest_nodes.items() if node['ground'] and node['mapId'] in ('steampeak', 'sunwell') and name not in drawn_loose and not node['script'].endswith('/water_scenery.gd')}, set())
+        self.assertIn('if(snowy&&name=="cave_wall")', terrain)
+        self.assertIn('art.PeakStairs[cell.Y&1]', terrain)
+        for name in ('peak', 'loose-peak'):
+            self.assertTrue((art / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
         self.assertTrue((art / 'loose-last.bytes').read_bytes().startswith(b'\x89PNG'))
         presentation = (ROOT / 'unity/Assets/BlueMapRoute/Runtime/Presentation/RouteSourcePresentation.cs').read_text(encoding='utf-8')
-        self.assertIn('frames[0].rect.width<art.Sprite.rect.width*2||frames[0].rect.height<art.Sprite.rect.height*2', presentation)
+        self.assertNotIn('New picture is', presentation)
         self.assertTrue((art / 'loose-rest.bytes').read_bytes().startswith(b'\x89PNG'))
         self.assertIn('else if(name=="stone")whole=art.RuinWall[', terrain)
         # A cave mouth stands on the ground beside it: grass in the open, the cave floor inside a cave.

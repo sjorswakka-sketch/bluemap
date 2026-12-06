@@ -48,7 +48,7 @@ namespace BlueMapMigration.Completion
   sealed class Sheet
   {
    public Texture2D[] Textures=new Texture2D[Noise+1];public Color32[][] Pixels=new Color32[Noise+1][];public Rect[] Area=new Rect[Noise+1];
-   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow,VaultFloor,VaultWall,VaultFace,VaultCrack,VaultPillar,TempleFloor,TempleTop,TempleFace,TempleRune,TempleCarpet,TempleStairs,TempleDoor,ArenaSand,ArenaWood,ArenaTop,ArenaFace,ArenaBench,ArenaGate,ArenaArch,ArenaCounter,DeepFloor,DeepTop,DeepFace,DeepPad,DeepCrystal,TidalFloor,TidalTop,TidalFace,TidalQuay,TidalWash,IndoorParquet,IndoorTop,IndoorFace,IndoorShelf,IndoorRug,IndoorMat,IndoorBed,IndoorCounter,LakePost,LakeLily;
+   public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow,VaultFloor,VaultWall,VaultFace,VaultCrack,VaultPillar,TempleFloor,TempleTop,TempleFace,TempleRune,TempleCarpet,TempleStairs,TempleDoor,ArenaSand,ArenaWood,ArenaTop,ArenaFace,ArenaBench,ArenaGate,ArenaArch,ArenaCounter,DeepFloor,DeepTop,DeepFace,DeepPad,DeepCrystal,TidalFloor,TidalTop,TidalFace,TidalQuay,TidalWash,IndoorParquet,IndoorTop,IndoorFace,IndoorShelf,IndoorRug,IndoorMat,IndoorBed,IndoorCounter,LakePost,LakeLily,PeakFace,PeakStairs;
    public readonly Dictionary<int,Sprite> Plain=new Dictionary<int,Sprite>();
    // One pixel of a kind of ground or of the edge noise; x and y run from the top left and repeat.
    public Color32 At(int kind,int x,int y)=>Pixels[kind][(Period-1-(y&(Period-1)))*Period+(x&(Period-1))];
@@ -108,6 +108,8 @@ namespace BlueMapMigration.Completion
    loaded.IndoorMat=Frames("objects:indoormat",2,Tile,Tile);loaded.IndoorBed=Frames("objects:indoorbed",2,Tile,Tile);loaded.IndoorCounter=Frames("objects:indoorcounter",3,Tile,Tile);
    // The lake: the mooring post that stands in the water, taller than a tile, and the water lily.
    loaded.LakePost=Frames("objects:lakepost",2,Tile,96);loaded.LakeLily=Frames("objects:lakelily",4,Tile,Tile);
+   // The steam peak: the rock face under a terrace (four upper tiles, four lower ones) and the stairs in the path.
+   loaded.PeakFace=Frames("objects:peakface",8,Tile,Tile);loaded.PeakStairs=Frames("objects:peakstairs",2,Tile,Tile);
    return sheet=loaded;
   }
   /// <summary>The whole tree of the new look (trunk and crown) for one of the original crown variants; PineVariant and up is the pine in the snow, WillowVariant and up the willow in the marsh.</summary>
@@ -278,6 +280,13 @@ namespace BlueMapMigration.Completion
      result.Joined++;
     }
     Node(result.Root.transform,ground,at,GroundOrder,material);result.Ground++;
+    // On a snow map with rock the snow lies in terraces: under each terrace the rock shows its face, two tiles high, and where the path climbs through the rock lie stairs.
+    if(snowy&&name=="cave_wall")
+    {
+     string up=NameAt(cell.X,cell.Y-1),higher=NameAt(cell.X,cell.Y-2);bool first=up!="cave_wall"&&up!="",second=up=="cave_wall"&&higher!="cave_wall"&&higher!="";
+     if(first||second){Node(result.Root.transform,art.PeakFace[(first?0:4)+(cell.X&3)],at,DetailOrder,material);result.Details++;}
+    }
+    if(snowy&&name=="path"&&NameAt(cell.X-1,cell.Y)=="cave_wall"&&NameAt(cell.X+1,cell.Y)=="cave_wall"){Node(result.Root.transform,art.PeakStairs[cell.Y&1],at,DetailOrder,material);result.Details++;}
     // In the tidal hollow the sea lies lower than the stone: under a floor the edge of the quay shows, under a wall the water washes against it.
     if(tidal&&name=="ce_sea"){string over=NameAt(cell.X,cell.Y-1);if(over=="ad_wetstone"||over=="ad_seawall"){Node(result.Root.transform,(over=="ad_wetstone"?art.TidalQuay:art.TidalWash)[cell.X&3],at,DetailOrder,material);result.Details++;}}
     IReadOnlyList<Sprite> flat=name=="grass_flowers"?art.Flowers:name=="grass_tufts"?art.Tufts:name=="snow_tufts"?art.SnowTufts:name=="dune_tufts"?art.DuneTufts:name=="marsh_tufts"?art.MarshTufts:name=="snow_bush"?art.SnowBush:name=="bush"?art.Bush:name=="rock"?(snowy?art.SnowRock:art.Rock):name=="crate"?art.Crate:name=="fence"?art.Fence:name=="well"?art.Well:name=="cave_mouth"?art.CaveMouth:name=="cave_crystal"?art.CaveCrystal:name=="stalagmite"?art.Stalagmite:name=="meer_lelie"?art.LakeLily:null;

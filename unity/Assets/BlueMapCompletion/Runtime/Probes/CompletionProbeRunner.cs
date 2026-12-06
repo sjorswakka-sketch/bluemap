@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.50.0-phase54");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.51.0-phase55");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -587,10 +587,17 @@ namespace BlueMapMigration.Completion
             IReadOnlyList<Sprite> lastFigure = null;
             bool lastArt = lastLoose > 0 && PixelArtLibrary.Shared.TryFrames("loose:node-2e80595b41861fba9b3f", out lastFigure) && lastFigure[0].rect.width == 1542 && lastFigure[0].rect.height == 1186 && lastFigure[0].pivot.x == 8;
             Debug.Log("Completion detail last: crowd=" + lastCrowd + " loose=" + lastLoose);
+            // The steam peak: its large old picture has made way; the rock shows its face under the terraces and stairs lie in the path. The picture of the look is taken here.
+            Travel("steampeak"); world.Teleport(new Vector2(784, 400)); route.Tick(.1); world.FocusCameraOnPlayer(); route.Tick(.05); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
+            var peakNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.sprite != null).ToArray();
+            Func<string, int> peakShown = prefix => peakNodes.Count(node => node.sprite.name.StartsWith(prefix, StringComparison.Ordinal));
+            int peakFaces = peakShown("objects:peakface:"), peakStairs = peakShown("objects:peakstairs:"), peakGone = peakShown("loose:node-f44d3838f755803f4e91:"), peakGround = route.PixelGround == null ? 0 : route.PixelGround.Ground;
+            bool peakArt = peakGround > 4000 && peakFaces > 100 && peakStairs > 0 && peakGone == 1;
+            Debug.Log("Completion detail peak: faces=" + peakFaces + " stairs=" + peakStairs + " gone=" + peakGone + " ground=" + peakGround);
             Capture("pixel");
             Travel(lookMap); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             var pixelArt = PixelArtLibrary.Shared; IReadOnlyList<Sprite> heroIdle = null, heroWalk = null;
-            bool sheets = forestArt && coastArt && caveArt && snowArt && desertArt && marshArt && vaultArt && templeArt && arenaArt && deepArt && tidalArt && indoorArt && lakeArt && restArt && lastArt && pixelArt.Crisp && pixelArt.Sheets == 643 && pixelArt.Sprites == 2545 && pixelArt.Packed == 30 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
+            bool sheets = forestArt && coastArt && caveArt && snowArt && desertArt && marshArt && vaultArt && templeArt && arenaArt && deepArt && tidalArt && indoorArt && lakeArt && restArt && lastArt && peakArt && pixelArt.Crisp && pixelArt.Sheets == 648 && pixelArt.Sprites == 2558 && pixelArt.Packed == 32 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
                 && heroIdle.Concat(heroWalk).All(frame => frame.rect.width == 64 && frame.rect.height == 96 && frame.pixelsPerUnit == 64 && frame.texture.filterMode == FilterMode.Point) && !pixelArt.TryFrames("missing", out _);
             GameSettings.Toggle("pixel_art"); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             bool pixelOff = !route.PixelPictureActive && route.PixelScale == 0 && route.Camera.orthographicSize == 5.0625f;

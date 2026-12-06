@@ -75,8 +75,7 @@ namespace BlueMapMigration.Route
                 if(!shown){art.Sprite=current;art.Material=art.Renderer.sharedMaterial;}
                 if(on&&art.Sprite.texture!=null&&BlueMapMigration.Completion.PixelArtLibrary.Shared.TryFrames("loose:"+art.Sprite.texture.name,out var frames))
                 {
-                    // A new picture is twice its original, or larger (a figure is taller): then its pivot marks where the corner of the original lies.
-                    if(frames[0].rect.width<art.Sprite.rect.width*2||frames[0].rect.height<art.Sprite.rect.height*2)throw new FormatException("New picture is smaller than twice its original: "+art.Sprite.texture.name);
+                    // A new picture is twice its original, larger (a figure is taller) or smaller (cut out of a large ground picture, or empty where new tiles took its place): its pivot marks where the corner of the original lies.
                     art.Renderer.sprite=frames[0];art.Renderer.sharedMaterial=catalog.straightMaterial;art.LeftNew=true;count++;
                 }
                 else if(shown){art.Renderer.sprite=art.Sprite;art.Renderer.sharedMaterial=art.Material;}
