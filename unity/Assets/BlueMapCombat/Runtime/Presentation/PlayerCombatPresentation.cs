@@ -13,6 +13,19 @@ namespace BlueMapMigration.Combat
         public bool SwordVisible=>sword.enabled;public bool BowVisible=>bow.enabled;
         /// <summary>While the new look is on, sword and bow are the new pictures: drawn in 24 directions, never turned.</summary>
         public bool PixelLook;
+        // The lines of the techniques, painted on the pixel grid while the new look is on.
+        BlueMapMigration.Completion.PixelLines pixelLines;
+        /// <summary>How many lines and pixels the new look painted in the last frame, and whether every pixel is a colour of the palette.</summary>
+        public int PixelStrokes=>pixelLines==null?0:pixelLines.Strokes;public int PixelLinePixels=>pixelLines==null?0:pixelLines.Pixels;
+        public bool PixelLinesInPalette
+        {
+            get
+            {
+                if(pixelLines==null||!pixelLines.TopShown||pixelLines.TopPicture.filterMode!=FilterMode.Point)return false;
+                foreach(var pixel in pixelLines.TopPicture.GetPixels32())if(pixel.a!=0&&(pixel.a!=255||!BlueMapMigration.Completion.PixelLines.InPalette(pixel)))return false;
+                return true;
+            }
+        }
         /// <summary>Where the shoulder of the new hero is while he strikes or shoots, seen from his own middle (y up); null when the new hero does not show it. A picture of the sword or the bow holds the arm from its middle on.</summary>
         public Vector2? PixelGrip;
         /// <summary>Where the new sword picture was laid, seen from the hero's middle.</summary>
@@ -37,7 +50,7 @@ namespace BlueMapMigration.Combat
         {var sprite=catalog.GetSprite(id);renderer.enabled=sprite!=null;if(sprite==null)return;catalog.Apply(renderer,sprite);renderer.sortingOrder=order;string row=Row(direction);float cardinal=row=="down"?90:row=="up"?-90:row=="left"?180:0;renderer.transform.localRotation=Quaternion.Euler(0,0,-(Mathf.Atan2(direction.y,direction.x)*Mathf.Rad2Deg-cardinal));}
         public void Draw(CombatModel model,Vector2 at)
         {
-            sword.enabled=bow.enabled=false;sword.transform.localPosition=bow.transform.localPosition=Vector3.zero;foreach(var line in lines)line.gameObject.SetActive(false);lineIndex=0;if(model==null)return;var p=model.Player;if(p.Invulnerable>0&&(int)(p.Invulnerable*12)%2==0)return;
+            sword.enabled=bow.enabled=false;sword.transform.localPosition=bow.transform.localPosition=Vector3.zero;foreach(var line in lines)line.gameObject.SetActive(false);lineIndex=0;pixelLines?.Begin();if(model==null){pixelLines?.End();return;}var p=model.Player;if(p.Invulnerable>0&&(int)(p.Invulnerable*12)%2==0){pixelLines?.End();return;}
             PixelSword=PixelBow="";
             if(p.AttackTimer>0)
             {
@@ -53,10 +66,17 @@ namespace BlueMapMigration.Combat
                 float progress=(float)(1-p.BowAnim/.25),wobble=Mathf.Sin(progress*22)*(1-progress)*4;
                 PixelBow=Hand(bow,"hand:bow:"+(wobble<-1?"back":wobble>1?"forward":"rest"),Mathf.Atan2(p.BowDirection.y,p.BowDirection.x),Mathf.RoundToInt(at.y)+(Row(p.BowDirection)=="up"?0:3));
             }
+            pixelLines?.End();
             if(p.BowAnim>0&&PixelBow=="")Draw(bow,"generated:bow:"+Row(p.BowDirection)+":"+Mathf.Clamp((int)((1-p.BowAnim/.25)*8),0,7),p.BowDirection,Mathf.RoundToInt(at.y)+3);
         }
         void Line(Vector2[] points,Color color,float width,int order)
         {
+            if(PixelLook)
+            {
+                if(pixelLines==null)pixelLines=new BlueMapMigration.Completion.PixelLines(root.transform,"hero");
+                var grid=new Vector2[points.Length];for(int i=0;i<grid.Length;i++)grid[i]=FoundationCoordinates.ToUnity(points[i]);
+                pixelLines.Add(grid,color,width/32,false);return;
+            }
             LineRenderer line;if(lineIndex<lines.Count)line=lines[lineIndex];else{var go=new GameObject("Original player technique draw");go.transform.SetParent(root.transform,false);line=go.AddComponent<LineRenderer>();line.useWorldSpace=false;line.sharedMaterial=catalog.straightMaterial;line.numCapVertices=0;lines.Add(line);}lineIndex++;line.gameObject.SetActive(true);line.positionCount=points.Length;for(int i=0;i<points.Length;i++)line.SetPosition(i,FoundationCoordinates.ToUnity(points[i]));line.startWidth=line.endWidth=width/32;line.startColor=line.endColor=color;line.sortingOrder=order;
         }
         void Arc(Vector2 at,float radius,float start,float span,int count,Color color,float width,int order)
@@ -71,6 +91,6 @@ namespace BlueMapMigration.Combat
             else if(!p.Ranged)
             {float reach=(float)(model.Reach+p.Profile.Require("reach").AsDouble()),length=reach*Mathf.Sin(Mathf.Clamp01((float)(p.Elapsed/.2))*Mathf.PI);if(p.Profile.Require("cone").AsDouble()<0)Arc(Vector2.zero,reach-4,a-1.8f,3.6f,24,new Color(color.r,color.g,color.b,.6f),5,order);else{Line(new[]{d*8,d*length},color,5,order);Line(new[]{d*8,d*length},Color.white,1,order+1);}}
         }
-        public void Dispose(){if(root!=null){root.SetActive(false);UnityEngine.Object.Destroy(root);}}
+        public void Dispose(){pixelLines?.Dispose();pixelLines=null;if(root!=null){root.SetActive(false);UnityEngine.Object.Destroy(root);}}
     }
 }

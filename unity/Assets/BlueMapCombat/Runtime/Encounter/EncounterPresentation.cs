@@ -25,6 +25,10 @@ namespace BlueMapMigration.Combat
         public int WarningCount {get;private set;}
         /// <summary>True while the new look is on: creatures that have a new drawing show it.</summary>
         public static bool PixelLook {get;set;}
+        // While the new look is on, warnings, rings, lanes and trails are painted on the pixel grid instead of drawn as smooth lines.
+        BlueMapMigration.Completion.PixelLines pixelLines;
+        /// <summary>How many lines and pixels the new look painted in the last frame.</summary>
+        public int PixelStrokes=>pixelLines==null?0:pixelLines.Strokes;public int PixelLinePixels=>pixelLines==null?0:pixelLines.Pixels;
         /// <summary>How many creatures were drawn in the new look in the last frame.</summary>
         public int PixelFoes {get;private set;}
         static readonly Dictionary<string,Sprite[]> pixelFoes=new Dictionary<string,Sprite[]>(StringComparer.Ordinal);
@@ -73,7 +77,14 @@ namespace BlueMapMigration.Combat
         {var renderer=Renderer(key);if(straight||ReferenceEquals(sprite,circle)||ReferenceEquals(sprite,thorn)){renderer.sprite=sprite;renderer.sharedMaterial=catalog.straightMaterial;}else catalog.Apply(renderer,sprite);renderer.color=color;renderer.sortingOrder=order;renderer.transform.localPosition=FoundationCoordinates.ToUnity(at);renderer.transform.localScale=new Vector3(scale.x,scale.y,1);renderer.transform.localRotation=Quaternion.Euler(0,0,(float)(-angle*Mathf.Rad2Deg));}
         void Line(Vector2[] points,Color color,float width,int order,bool warning=true)
         {
-            if(points.Length<2)return;LineRenderer line;if(lineIndex>=lines.Count){var go=new GameObject("Original attack telegraph");go.transform.SetParent(parent,false);objects.Add(go);line=go.AddComponent<LineRenderer>();line.useWorldSpace=false;line.sharedMaterial=catalog.straightMaterial;line.numCapVertices=0;line.alignment=LineAlignment.View;lines.Add(line);}else line=lines[lineIndex];lineIndex++;line.gameObject.SetActive(true);line.positionCount=points.Length;line.startColor=line.endColor=color;line.startWidth=line.endWidth=width/32;line.sortingOrder=order;for(int i=0;i<points.Length;i++)line.SetPosition(i,FoundationCoordinates.ToUnity(points[i]));if(warning)WarningCount++;
+            if(points.Length<2)return;
+            if(PixelLook)
+            {
+                if(pixelLines==null)pixelLines=new BlueMapMigration.Completion.PixelLines(parent,"encounter");
+                var grid=new Vector2[points.Length];for(int i=0;i<grid.Length;i++)grid[i]=FoundationCoordinates.ToUnity(points[i]);
+                pixelLines.Add(grid,color,width/32,order<0);if(warning)WarningCount++;return;
+            }
+            LineRenderer line;if(lineIndex>=lines.Count){var go=new GameObject("Original attack telegraph");go.transform.SetParent(parent,false);objects.Add(go);line=go.AddComponent<LineRenderer>();line.useWorldSpace=false;line.sharedMaterial=catalog.straightMaterial;line.numCapVertices=0;line.alignment=LineAlignment.View;lines.Add(line);}else line=lines[lineIndex];lineIndex++;line.gameObject.SetActive(true);line.positionCount=points.Length;line.startColor=line.endColor=color;line.startWidth=line.endWidth=width/32;line.sortingOrder=order;for(int i=0;i<points.Length;i++)line.SetPosition(i,FoundationCoordinates.ToUnity(points[i]));if(warning)WarningCount++;
         }
         static float Sin(double value)=>(float)Math.Sin(value);
         static float Clamp01(double value)=>(float)Math.Max(0,Math.Min(1,value));
@@ -85,7 +96,7 @@ namespace BlueMapMigration.Combat
         {Vector2 side=Side(direction)*(float)half,end=at+direction*(float)length;Line(new[]{at-side,end-side,end+side,at+side,at-side},color,1.5f,order);Line(new[]{at,end},new Color(color.r,color.g,color.b,.45f),(float)Math.Max(2,half*1.5),order-1);}
         public void Draw(IReadOnlyList<EncounterActor> actors,IReadOnlyList<EncounterProjectile> projectiles,IReadOnlyList<EncounterPillar> pillars,bool enabled,Func<EncounterActor,bool> visible,EncounterPlayer player)
         {
-            live.Clear();lineIndex=0;VisibleActors=WarningCount=PixelFoes=0;
+            live.Clear();lineIndex=0;VisibleActors=WarningCount=PixelFoes=0;pixelLines?.Begin();
             if(enabled)
             {
                 foreach(var actor in actors)if(visible(actor)){Actor(actor,player);VisibleActors++;}
@@ -94,6 +105,7 @@ namespace BlueMapMigration.Combat
             }
             foreach(var row in renderers)if(!live.Contains(row.Key))row.Value.gameObject.SetActive(false);
             for(int i=lineIndex;i<lines.Count;i++)lines[i].gameObject.SetActive(false);
+            pixelLines?.End();
         }
         void Actor(EncounterActor e,EncounterPlayer player)
         {
@@ -158,7 +170,7 @@ namespace BlueMapMigration.Combat
             var collider=renderer.GetComponent<BoxCollider2D>();if(collider!=null){collider.offset=new Vector2(0,-24f/64);collider.size=new Vector2(22f/64,14f/64);}
             if(p.Charging&&p.Windup>0)foreach(double angle in p.Angles)Line(new[]{p.Position+new Vector2(0,2)+Dir(angle)*22,p.Position+new Vector2(0,2)+Dir(angle)*(p.Rings>1?90:150)},new Color(1,.25f,.3f,.65f),p.Rings>1?2:3,-9000);
         }
-        public void Clear(){foreach(var obj in objects)if(obj!=null)UnityEngine.Object.Destroy(obj);objects.Clear();renderers.Clear();lines.Clear();}
+        public void Clear(){foreach(var obj in objects)if(obj!=null)UnityEngine.Object.Destroy(obj);objects.Clear();renderers.Clear();lines.Clear();pixelLines?.Dispose();pixelLines=null;}
         public void Dispose(){Clear();foreach(var sprite in sprites.Values)UnityEngine.Object.Destroy(sprite);sprites.Clear();if(circle!=null)UnityEngine.Object.Destroy(circle);if(circleTexture!=null)UnityEngine.Object.Destroy(circleTexture);if(thorn!=null)UnityEngine.Object.Destroy(thorn);if(thornTexture!=null)UnityEngine.Object.Destroy(thornTexture);}
     }
 }

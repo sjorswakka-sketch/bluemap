@@ -409,6 +409,8 @@ namespace BlueMapMigration.Player
         /// <summary>The new pictures of the sword and the bow shown now, such as hand:sword:iron:false:5; empty when none.</summary>
         public string PixelSword=>combatArt==null?"":combatArt.PixelSword;
         public string PixelBow=>combatArt==null?"":combatArt.PixelBow;
+        /// <summary>The lines of the hero's techniques in the new look: how many, how many pixels, and whether all are colours of the palette.</summary>
+        public int PixelStrokes=>combatArt==null?0:combatArt.PixelStrokes;public int PixelLinePixels=>combatArt==null?0:combatArt.PixelLinePixels;public bool PixelLinesInPalette=>combatArt!=null&&combatArt.PixelLinesInPalette;
         /// <summary>The sheet and colours of the hero as dressed by the player, such as hero-1013|c04040|...; empty while the fixed hero is shown.</summary>
         public string PixelHeroLook=>heroWardrobe==null||PixelHero.Length==0?"":heroWardrobe.Look;
         public int PixelHeroPainted=>heroWardrobe==null?0:heroWardrobe.Painted;

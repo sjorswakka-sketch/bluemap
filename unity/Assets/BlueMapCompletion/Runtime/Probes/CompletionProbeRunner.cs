@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.55.0-phase59");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.56.0-phase60");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -619,10 +619,18 @@ namespace BlueMapMigration.Completion
                 && swordNodes[0].sprite.pixelsPerUnit == 64 && swordNodes[0].sprite.texture.filterMode == FilterMode.Point && held("hand:bow:").Length == 0
                 // The arm starts at the shoulder: right of and above the hero's middle, on whole pixels.
                 && armLeft && !world.PixelHeroMirrored && swordAt.x > .1f && swordAt.y > .15f && Mathf.Abs(swordAt.x * 64 - Mathf.Round(swordAt.x * 64)) < .001f && Mathf.Abs(swordAt.y * 64 - Mathf.Round(swordAt.y * 64)) < .001f;
-            fighter.AttackTimer = .09; world.UpdateAppearance(); yield return new WaitForEndOfFrame(); fighter.AttackTimer = .09; world.UpdateAppearance(); yield return new WaitForEndOfFrame();
+            // The effects: the lines of a technique being prepared (the bar over the hero and the line of the aim) are painted on the pixel grid in colours of the palette; the faint one as a checkerboard.
+            string phaseBefore = fighter.Phase; FoundationValue profileBefore = fighter.Profile; double elapsedBefore = fighter.Elapsed; bool rangedBefore = fighter.Ranged; Vector2 techniqueBefore = fighter.TechniqueDirection;
+            fighter.Phase = "prepare"; fighter.Profile = FoundationValue.Object(new Dictionary<string, FoundationValue> { { "mode", FoundationValue.StringValue("probe") }, { "windup", FoundationValue.Number(1) } }); fighter.Elapsed = .6; fighter.Ranged = true; fighter.TechniqueDirection = new Vector2(1, .4f).normalized;
+            fighter.AttackTimer = .09; world.UpdateAppearance(); int fxStrokes = world.PixelStrokes, fxPixels = world.PixelLinePixels; bool fxPalette = world.PixelLinesInPalette;
+            bool fxLines = !UnityEngine.Object.FindObjectsByType<LineRenderer>(FindObjectsSortMode.None).Any(line => line.gameObject.activeInHierarchy && line.name == "Original player technique draw");
+            yield return new WaitForEndOfFrame(); fighter.AttackTimer = .09; world.UpdateAppearance(); yield return new WaitForEndOfFrame();
             Capture("pixel");
+            fighter.Phase = phaseBefore; fighter.Profile = profileBefore; fighter.Elapsed = elapsedBefore; fighter.Ranged = rangedBefore; fighter.TechniqueDirection = techniqueBefore;
             fighter.AttackTimer = 0; fighter.AttackDirection = attackBefore; fighter.BowDirection = bowBefore; fighter.ComboSweep = comboBefore; world.UpdateAppearance(); string swordAfter = world.PixelSword, bowAfter = world.PixelBow; route.CombatSimulationEnabled = handCombat;
-            bool handArt = bowArt && swordArt && swordAfter == "" && bowAfter == "" && held("hand:").Length == 0;
+            bool fxArt = fxStrokes == 4 && fxPixels > 300 && fxPalette && fxLines && world.PixelStrokes == 0;
+            Debug.Log("Completion detail effects: strokes=" + fxStrokes + " pixels=" + fxPixels + " palette=" + fxPalette + " smooth=" + !fxLines + " after=" + world.PixelStrokes);
+            bool handArt = fxArt && bowArt && swordArt && swordAfter == "" && bowAfter == "" && held("hand:").Length == 0;
             Debug.Log("Completion detail hand: bow=" + bowShown + " bowNodes=" + bowNodes.Length + " combo=" + comboShown + " sword=" + swordShown + " swordNodes=" + swordNodes.Length + " weapon=" + weaponNow + " left=" + armLeft + " bowAt=" + bowAt.x.ToString("0.000") + "," + bowAt.y.ToString("0.000") + " at=" + swordAt.x.ToString("0.000") + "," + swordAt.y.ToString("0.000") + " after=" + held("hand:").Length);
             state.Set("clothing", clothingBefore); state.Set("appearance", appearanceBefore); world.UpdateAppearance(); string wornAfter = world.PixelHeroLook;
             bool wardrobeArt = wornBefore.StartsWith("hero-", StringComparison.Ordinal) && wornDressed.StartsWith("hero-1113|", StringComparison.Ordinal) && wornDressed != wornBefore && paintedDressed == paintedBefore + 1 && wornShown && wornBlue > 500 && wornAfter == wornBefore;

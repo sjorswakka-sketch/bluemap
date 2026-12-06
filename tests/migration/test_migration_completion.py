@@ -67,6 +67,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[57], '0.53.0-phase57')
         self.assertEqual(package.PREVIEW_VERSIONS[58], '0.54.0-phase58')
         self.assertEqual(package.PREVIEW_VERSIONS[59], '0.55.0-phase59')
+        self.assertEqual(package.PREVIEW_VERSIONS[60], '0.56.0-phase60')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -375,6 +376,14 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual([s['width'] for s in index['sheets'][648:659]], [182, 182, 198, 198, 222, 222, 238, 238, 112, 112, 112])
         for name in ('hand-wood', 'hand-iron', 'hand-crystal', 'hand-star', 'hand-bow'):
             self.assertTrue((art / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
+        # The effects: lines painted on the pixel grid in colours of the palette; sparks on the grid.
+        pixel_lines = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelLines.cs').read_text(encoding='utf-8')
+        self.assertEqual(len(set(__import__('re').findall(r'"([0-9a-f]{6})"', pixel_lines))), 69)
+        self.assertIn('if(stroke.Faint&&((x+left+y+bottom)&1)!=0)continue;', pixel_lines)
+        encounter_art = (ROOT / 'unity/Assets/BlueMapCombat/Runtime/Encounter/EncounterPresentation.cs').read_text(encoding='utf-8')
+        self.assertIn('pixelLines.Add(grid,color,width/32,order<0);if(warning)WarningCount++;return;', encounter_art)
+        self.assertIn('pixelLines.Add(grid,color,width/32,false);return;', combat_art)
+        self.assertIn('if(PixelPictureActive){if(colour.a<.2f)return;colour=PixelLines.Snap(colour);', (ROOT / 'unity/Assets/BlueMapRoute/Runtime/Session/FeelRouteController.cs').read_text(encoding='utf-8'))
         # The hero's wardrobe: sheets without colour, one per shape, painted in the game with what the player wears.
         looks = art.parent / 'BlueMapHeroLooks'
         wardrobe = json.loads((looks / 'index.json').read_text(encoding='utf-8'))
