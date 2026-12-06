@@ -7128,6 +7128,127 @@
    "frames": 1,
    "pivotX": 0.0,
    "pivotY": 1.0
+  },
+  {
+   "id": "hand:sword:wood:false",
+   "file": "hand-wood",
+   "x": 0,
+   "y": 0,
+   "width": 168,
+   "height": 168,
+   "frames": 24,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "hand:sword:wood:true",
+   "file": "hand-wood",
+   "x": 0,
+   "y": 168,
+   "width": 168,
+   "height": 168,
+   "frames": 24,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "hand:sword:iron:false",
+   "file": "hand-iron",
+   "x": 0,
+   "y": 0,
+   "width": 184,
+   "height": 184,
+   "frames": 24,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "hand:sword:iron:true",
+   "file": "hand-iron",
+   "x": 0,
+   "y": 184,
+   "width": 184,
+   "height": 184,
+   "frames": 24,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "hand:sword:crystal:false",
+   "file": "hand-crystal",
+   "x": 0,
+   "y": 0,
+   "width": 208,
+   "height": 208,
+   "frames": 24,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "hand:sword:crystal:true",
+   "file": "hand-crystal",
+   "x": 0,
+   "y": 208,
+   "width": 208,
+   "height": 208,
+   "frames": 24,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "hand:sword:star:false",
+   "file": "hand-star",
+   "x": 0,
+   "y": 0,
+   "width": 224,
+   "height": 224,
+   "frames": 24,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "hand:sword:star:true",
+   "file": "hand-star",
+   "x": 0,
+   "y": 224,
+   "width": 224,
+   "height": 224,
+   "frames": 24,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "hand:bow:back",
+   "file": "hand-bow",
+   "x": 0,
+   "y": 0,
+   "width": 112,
+   "height": 112,
+   "frames": 24,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "hand:bow:rest",
+   "file": "hand-bow",
+   "x": 0,
+   "y": 112,
+   "width": 112,
+   "height": 112,
+   "frames": 24,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "hand:bow:forward",
+   "file": "hand-bow",
+   "x": 0,
+   "y": 224,
+   "width": 112,
+   "height": 112,
+   "frames": 24,
+   "pivotX": 0.5,
+   "pivotY": 0.5
   }
  ]
 }

@@ -403,6 +403,9 @@ namespace BlueMapMigration.Player
         private static readonly string[] HeroViews={"down","up","left"},HeroParts={"idle","walk","run","act"};
         private readonly IReadOnlyList<Sprite>[] heroSheets=new IReadOnlyList<Sprite>[12];private readonly string[] heroIds=new string[12];
         private HeroWardrobe heroWardrobe;
+        /// <summary>The new pictures of the sword and the bow shown now, such as hand:sword:iron:false:5; empty when none.</summary>
+        public string PixelSword=>combatArt==null?"":combatArt.PixelSword;
+        public string PixelBow=>combatArt==null?"":combatArt.PixelBow;
         /// <summary>The sheet and colours of the hero as dressed by the player, such as hero-1013|c04040|...; empty while the fixed hero is shown.</summary>
         public string PixelHeroLook=>heroWardrobe==null||PixelHero.Length==0?"":heroWardrobe.Look;
         public int PixelHeroPainted=>heroWardrobe==null?0:heroWardrobe.Painted;
@@ -461,7 +464,7 @@ namespace BlueMapMigration.Player
                 visual.transform.localPosition=new Vector3(stand.x,stand.y,0);
             }
             if(Combat!=null&&Combat.Player.AttackTimer>0){Vector2 lean=Combat.Player.AttackDirection*Mathf.Sin((float)(1-Combat.Player.AttackTimer/.18)*Mathf.PI)*3;visual.transform.localPosition+=new Vector3(lean.x/32,-lean.y/32,0);}
-            bool flicker=Combat!=null&&Combat.Player.Invulnerable>0&&((int)(Combat.Player.Invulnerable*12)%2==0);visual.SetActive(!flicker);combatArt?.Draw(Combat,Position);
+            bool flicker=Combat!=null&&Combat.Player.Invulnerable>0&&((int)(Combat.Player.Invulnerable*12)%2==0);visual.SetActive(!flicker);if(combatArt!=null)combatArt.PixelLook=pixelGround!=null;combatArt?.Draw(Combat,Position);
             actor.color=new Color(1,1,1,Motor.IsRollSafe?.8f:1);actor.sortingOrder=RouteMode?0:Mathf.RoundToInt(Position.y)+1;
             if(routeSort!=null){routeSort.enabled=RouteMode;routeSort.sortingOrder=Mathf.RoundToInt(Position.y)+1;}
         }

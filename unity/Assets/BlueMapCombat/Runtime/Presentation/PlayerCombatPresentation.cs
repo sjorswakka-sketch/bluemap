@@ -11,6 +11,18 @@ namespace BlueMapMigration.Combat
         readonly List<LineRenderer> lines=new List<LineRenderer>();int lineIndex;
         readonly Phase6Catalog catalog;readonly GameObject root;readonly SpriteRenderer sword,bow;
         public bool SwordVisible=>sword.enabled;public bool BowVisible=>bow.enabled;
+        /// <summary>While the new look is on, sword and bow are the new pictures: drawn in 24 directions, never turned.</summary>
+        public bool PixelLook;
+        /// <summary>The new pictures shown now, such as hand:sword:iron:false:5; empty when none.</summary>
+        public string PixelSword {get;private set;}="";public string PixelBow {get;private set;}="";
+        // The directions of a sheet go clockwise on the screen from the right, like an angle of the original.
+        string Hand(SpriteRenderer renderer,string id,float angle,int order)
+        {
+            if(!PixelLook||!BlueMapMigration.Completion.PixelArtLibrary.Shared.TryFrames(id,out var frames))return "";
+            int frame=Mathf.RoundToInt(angle/(2*Mathf.PI)*frames.Count)%frames.Count;if(frame<0)frame+=frames.Count;
+            renderer.enabled=true;renderer.sprite=frames[frame];renderer.sharedMaterial=catalog.straightMaterial;renderer.sortingOrder=order;renderer.transform.localRotation=Quaternion.identity;
+            return frames[frame].name;
+        }
         public PlayerCombatPresentation(Phase6Catalog source,Transform parent)
         {catalog=source;root=new GameObject("Original player attack drawings");root.transform.SetParent(parent,false);sword=Make("Source sword");bow=Make("Source bow");}
         SpriteRenderer Make(string name){var obj=new GameObject(name);obj.transform.SetParent(root.transform,false);return obj.AddComponent<SpriteRenderer>();}
@@ -20,9 +32,22 @@ namespace BlueMapMigration.Combat
         public void Draw(CombatModel model,Vector2 at)
         {
             sword.enabled=bow.enabled=false;foreach(var line in lines)line.gameObject.SetActive(false);lineIndex=0;if(model==null)return;var p=model.Player;if(p.Invulnerable>0&&(int)(p.Invulnerable*12)%2==0)return;
-            if(p.AttackTimer>0)Draw(sword,"generated:sword:"+model.State.Get("weapon").AsString()+":"+(p.ComboSweep?"true":"false")+":"+Row(p.AttackDirection)+":"+Mathf.Clamp((int)((1-p.AttackTimer/.18)*8),0,7),p.AttackDirection,Mathf.RoundToInt(at.y)+3);
+            PixelSword=PixelBow="";
+            if(p.AttackTimer>0)
+            {
+                // The swing of the original: an arc around the aim, wider for the combo. Aimed away from the viewer the sword passes behind the hero.
+                float progress=(float)(1-p.AttackTimer/.18),arc=p.ComboSweep?3.8f:2f;
+                PixelSword=Hand(sword,"hand:sword:"+model.State.Get("weapon").AsString()+":"+(p.ComboSweep?"true":"false"),Mathf.Atan2(p.AttackDirection.y,p.AttackDirection.x)-arc*.5f+progress*arc,Mathf.RoundToInt(at.y)+(Row(p.AttackDirection)=="up"?0:3));
+            }
+            if(p.AttackTimer>0&&PixelSword=="")Draw(sword,"generated:sword:"+model.State.Get("weapon").AsString()+":"+(p.ComboSweep?"true":"false")+":"+Row(p.AttackDirection)+":"+Mathf.Clamp((int)((1-p.AttackTimer/.18)*8),0,7),p.AttackDirection,Mathf.RoundToInt(at.y)+3);
             Technique(model,Mathf.RoundToInt(at.y)+4);
-            if(p.BowAnim>0)Draw(bow,"generated:bow:"+Row(p.BowDirection)+":"+Mathf.Clamp((int)((1-p.BowAnim/.25)*8),0,7),p.BowDirection,Mathf.RoundToInt(at.y)+3);
+            if(p.BowAnim>0)
+            {
+                // The string swings out after the shot, as in the original.
+                float progress=(float)(1-p.BowAnim/.25),wobble=Mathf.Sin(progress*22)*(1-progress)*4;
+                PixelBow=Hand(bow,"hand:bow:"+(wobble<-1?"back":wobble>1?"forward":"rest"),Mathf.Atan2(p.BowDirection.y,p.BowDirection.x),Mathf.RoundToInt(at.y)+(Row(p.BowDirection)=="up"?0:3));
+            }
+            if(p.BowAnim>0&&PixelBow=="")Draw(bow,"generated:bow:"+Row(p.BowDirection)+":"+Mathf.Clamp((int)((1-p.BowAnim/.25)*8),0,7),p.BowDirection,Mathf.RoundToInt(at.y)+3);
         }
         void Line(Vector2[] points,Color color,float width,int order)
         {

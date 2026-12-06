@@ -64,6 +64,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[54], '0.50.0-phase54')
         self.assertEqual(package.PREVIEW_VERSIONS[55], '0.51.0-phase55')
         self.assertEqual(package.PREVIEW_VERSIONS[56], '0.52.0-phase56')
+        self.assertEqual(package.PREVIEW_VERSIONS[57], '0.53.0-phase57')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -87,7 +88,7 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (648, 2558))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (659, 2822))
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
         foes = index['sheets'][247:285]
         self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis',
@@ -358,6 +359,13 @@ class CompletionContractTests(unittest.TestCase):
         self.assertIn('if(snowy&&name=="cave_wall")', terrain)
         self.assertIn('art.PeakStairs[cell.Y&1]', terrain)
         for name in ('peak', 'loose-peak'):
+            self.assertTrue((art / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
+        # What the hero holds: a sword sheet per weapon (the swing and the combo) and the bow, each in 24 directions.
+        self.assertEqual([(s['id'], s['frames']) for s in index['sheets'][648:659]], [('hand:sword:%s:%s' % (w, c), 24) for w in ('wood', 'iron', 'crystal', 'star') for c in ('false', 'true')] + [('hand:bow:' + s, 24) for s in ('back', 'rest', 'forward')])
+        combat_art = (ROOT / 'unity/Assets/BlueMapCombat/Runtime/Presentation/PlayerCombatPresentation.cs').read_text(encoding='utf-8')
+        self.assertIn('renderer.transform.localRotation=Quaternion.identity', combat_art)
+        self.assertIn('if(p.AttackTimer>0&&PixelSword=="")Draw(sword,', combat_art)
+        for name in ('hand-wood', 'hand-iron', 'hand-crystal', 'hand-star', 'hand-bow'):
             self.assertTrue((art / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
         # The hero's wardrobe: sheets without colour, one per shape, painted in the game with what the player wears.
         looks = art.parent / 'BlueMapHeroLooks'
