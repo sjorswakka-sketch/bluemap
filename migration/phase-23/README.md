@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.57](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase61-preview-47919b0d), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.58](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase62-preview-dc6902ae), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -350,6 +350,14 @@ Pijlen, stenen, slijmballen, bollen, scherven en doorns waren de kleine tekening
 Nog niet goed: bol en scherf zijn blauw in plaats van paars (het palet heeft geen paars); de slijmbal valt op gras weinig op; de controle toont van elke soort één stilstaand projectiel.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase61-preview-47919b0d), versie 0.57.0-phase61. ZIP `BlueMapUnityPreview-phase-61-47919b0d-Windows-x64.zip`: 82,891,487 bytes, SHA256 `a61f0ff67d542191a2c7d804880fd6cc28513b6032cc16162c20f7b9aa486786`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.58: meer kapsels en kleding
+
+De held van de nieuwe look werd uit een van 82 hele vellen gekozen, met twee kapsels. `make_looks.py` tekent nu lagen in `Resources/BlueMapHeroLooks`: 17 lijven zonder haar (broek, jurk, rok of korte broek, maal niets, mantel, rugzak of sjaal op de rug, plus het eigen reispak), 12 lagen haar en 4 hoeden. Een laag bevat alleen de pixels die verschillen van de kale held. `HeroWardrobe.Show` legt het haar over het lijf en de hoed over het haar, laat het haar boven de rand van een hoed weg en schildert het geheel. `index.json` zegt welke van de dertien vormen elk van de 90 kapsels toont.
+
+Nog niet goed: veel kapsels delen een vorm; lang haar ligt altijd over mantel en rugzak; bovenkleding heeft een vorm; schoenen, handschoenen en ogen ontbreken.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase62-preview-dc6902ae), versie 0.58.0-phase62. ZIP `BlueMapUnityPreview-phase-62-dc6902ae-Windows-x64.zip`: 80,080,239 bytes, SHA256 `0d0334fc7d225a42ee2cb7e12654094871db5c30407f095c36a710f0763ec397`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 

@@ -7,6 +7,14 @@
   },
   "updates": [
     {
+      "version": "0.58",
+      "date": "6 dec 2026",
+      "text": {
+        "nl": "De held heeft nu dertien kapsels in de nieuwe look, van kaal tot vlecht. Ook een rok en een korte broek zijn te zien.",
+        "en": "The hero now has thirteen hair shapes in the new look, from bald to braid. A skirt and shorts show as well."
+      }
+    },
+    {
       "version": "0.57",
       "date": "6 dec 2026",
       "text": {
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De held houdt zijn zwaard nu echt vast: het zwaait vanuit zijn hand in plaats van vanuit het midden van zijn lijf.",
         "en": "The hero now really holds his sword: it swings from his hand instead of from the middle of his body."
-      }
-    },
-    {
-      "version": "0.53",
-      "date": "6 dec 2026",
-      "text": {
-        "nl": "Het zwaard en de boog van de held zijn nieuw getekend in de nieuwe look: vier zwaarden met hun zwaai, de combo en de boog met zijn pees.",
-        "en": "The hero's sword and bow are newly drawn in the new look: four swords with their swing, the combo, and the bow with its string."
       }
     }
   ]
