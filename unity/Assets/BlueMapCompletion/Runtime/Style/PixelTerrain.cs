@@ -280,13 +280,13 @@ namespace BlueMapMigration.Completion
      result.Joined++;
     }
     Node(result.Root.transform,ground,at,GroundOrder,material);result.Ground++;
-    // On a snow map with rock the snow lies in terraces: under each terrace the rock shows its face, two tiles high, and where the path climbs through the rock lie stairs.
+    // On a snow map with rock the snow lies in terraces: under each terrace the rock shows its face, two tiles high, and where the path (two tiles wide) climbs through the rock lie stairs.
     if(snowy&&name=="cave_wall")
     {
      string up=NameAt(cell.X,cell.Y-1),higher=NameAt(cell.X,cell.Y-2);bool first=up!="cave_wall"&&up!="",second=up=="cave_wall"&&higher!="cave_wall"&&higher!="";
      if(first||second){Node(result.Root.transform,art.PeakFace[(first?0:4)+(cell.X&3)],at,DetailOrder,material);result.Details++;}
     }
-    if(snowy&&name=="path"&&NameAt(cell.X-1,cell.Y)=="cave_wall"&&NameAt(cell.X+1,cell.Y)=="cave_wall"){Node(result.Root.transform,art.PeakStairs[cell.Y&1],at,DetailOrder,material);result.Details++;}
+    if(snowy&&name=="path"){string west=NameAt(cell.X-1,cell.Y),east=NameAt(cell.X+1,cell.Y);if((west=="cave_wall"||east=="cave_wall")&&(west=="cave_wall"||west=="path")&&(east=="cave_wall"||east=="path")){Node(result.Root.transform,art.PeakStairs[cell.Y&1],at,DetailOrder,material);result.Details++;}}
     // In the tidal hollow the sea lies lower than the stone: under a floor the edge of the quay shows, under a wall the water washes against it.
     if(tidal&&name=="ce_sea"){string over=NameAt(cell.X,cell.Y-1);if(over=="ad_wetstone"||over=="ad_seawall"){Node(result.Root.transform,(over=="ad_wetstone"?art.TidalQuay:art.TidalWash)[cell.X&3],at,DetailOrder,material);result.Details++;}}
     IReadOnlyList<Sprite> flat=name=="grass_flowers"?art.Flowers:name=="grass_tufts"?art.Tufts:name=="snow_tufts"?art.SnowTufts:name=="dune_tufts"?art.DuneTufts:name=="marsh_tufts"?art.MarshTufts:name=="snow_bush"?art.SnowBush:name=="bush"?art.Bush:name=="rock"?(snowy?art.SnowRock:art.Rock):name=="crate"?art.Crate:name=="fence"?art.Fence:name=="well"?art.Well:name=="cave_mouth"?art.CaveMouth:name=="cave_crystal"?art.CaveCrystal:name=="stalagmite"?art.Stalagmite:name=="meer_lelie"?art.LakeLily:null;
