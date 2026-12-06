@@ -54,6 +54,10 @@
       "path": "unity/Assets/BlueMapRoute/Runtime/Presentation/Editor/RouteArtImporter.cs"
     },
     {
+      "guid": "d207570aea41a187af422de3ce34fc27",
+      "path": "unity/Assets/BlueMapRoute/Runtime/Presentation/HeroWardrobe.cs"
+    },
+    {
       "guid": "8789ff97af6ee472c5004f910d3462d5",
       "path": "unity/Assets/BlueMapRoute/Runtime/Presentation/Resources"
     },

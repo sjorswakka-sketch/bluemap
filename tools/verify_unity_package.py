@@ -58,7 +58,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
 '''
 MAX_FILES = 10000
-MAX_FILE_BYTES = 512 * 1024 * 1024
+MAX_FILE_BYTES = 1024 * 1024 * 1024  # One file may fill the whole package: resources.assets passed 512 MiB in 0.52.
 MAX_TOTAL_BYTES = 1024 * 1024 * 1024
 IDENTITY_FIELDS = {
     "schemaVersion", "phase", "previewVersion", "sourceCommit", "inputFingerprint",
