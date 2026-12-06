@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.55](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase59-preview-ebedc117), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.56](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase60-preview-891994fc), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -334,6 +334,14 @@ De arm van de held ging bij een slag alleen omhoog. `make_hand.py` tekent de arm
 Nog niet goed: de arm heeft geen elleboog en is altijd bloot; één arm aan de boog; de held verspringt bij het spiegelen; de zwaai is iets verschoven ten opzichte van het raakvlak.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase59-preview-ebedc117), versie 0.55.0-phase59. ZIP `BlueMapUnityPreview-phase-59-ebedc117-Windows-x64.zip`: 82,848,306 bytes, SHA256 `da024d2c23bed920cd828560165fea390fd1ed638f381f25206d87340d60abe2`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.56: de effecten in de nieuwe look
+
+Waarschuwingen van vijanden, ringen, banen, de lijnen van de technieken en de sporen van pijlen waren gladde lijnen (`LineRenderer`). `PixelLines` schildert ze nu op het pixelraster (64 pixels per tegel) in de dichtstbijzijnde kleur van het palet; een lijn die minder dan half dekkend is wordt een dambord. Er is een plaatje op de grond en een bovenop alles. `EncounterPresentation.Line` en `PlayerCombatPresentation.Line` geven hun lijnen daaraan door zolang de nieuwe look aan staat. In `FeelRouteController.FxRect` vallen vonken en schokgolven op het raster, met een hele maat en een paletkleur.
+
+Nog niet goed: de lijnen zijn niet opnieuw ontworpen; lijnen boven de grond liggen over alles heen; de projectielen zelf zijn nog oud. De controle telt alleen de lijnen van een techniek van de held.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase60-preview-891994fc), versie 0.56.0-phase60. ZIP `BlueMapUnityPreview-phase-60-891994fc-Windows-x64.zip`: 82,852,667 bytes, SHA256 `4ff3428909dcc9efdba7e3a85d225a428e2f334bd80c77928b1fe42bbe1c0412`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 

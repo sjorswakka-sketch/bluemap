@@ -7,6 +7,14 @@
   },
   "updates": [
     {
+      "version": "0.56",
+      "date": "6 dec 2026",
+      "text": {
+        "nl": "De effecten in een gevecht zijn nu van pixels: waarschuwingen, ringen, de lijnen van je technieken en de vonken passen bij de nieuwe look.",
+        "en": "The effects in a fight are now made of pixels: warnings, rings, the lines of your techniques and the sparks fit the new look."
+      }
+    },
+    {
       "version": "0.55",
       "date": "6 dec 2026",
       "text": {
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De held draagt in de nieuwe look wat jij hebt aangetrokken: je hoed, jurk, mantel, rugzak of sjaal, in de kleur die je koos, en je eigen haarkleur.",
         "en": "In the new look the hero wears what you put on: your hat, dress, cloak, pack or scarf, in the colour you chose, and your own hair colour."
-      }
-    },
-    {
-      "version": "0.51",
-      "date": "6 dec 2026",
-      "text": {
-        "nl": "De Dampkroon en de Zonnekloof zijn af in de nieuwe look: de terrassen hebben een rotswand met sneeuw en trappen, en de muren van de kloof zijn nieuwe zandsteen.",
-        "en": "The Dampkroon and the Zonnekloof are finished in the new look: the terraces have a rock face with snow and stairs, and the walls of the cleft are new sandstone."
       }
     }
   ]
