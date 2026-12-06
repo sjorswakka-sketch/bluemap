@@ -403,9 +403,9 @@ namespace BlueMapMigration.Player
         private static readonly string[] HeroViews={"down","up","left"},HeroParts={"idle","walk","run","act"};
         private readonly IReadOnlyList<Sprite>[] heroSheets=new IReadOnlyList<Sprite>[12];private readonly string[] heroIds=new string[12];
         private HeroWardrobe heroWardrobe;
-        private static readonly float[] HeroActLift={0,.45f,1,1,.6f,.2f};private Vector2? heroHand;
+        private Vector2? heroHand;
         /// <summary>Where the new sword picture lies, seen from the hero's middle.</summary>
-        public Vector2 PixelSwordAt=>combatArt==null?Vector2.zero:combatArt.PixelSwordAt;
+        public Vector2 PixelSwordAt=>combatArt==null?Vector2.zero:combatArt.PixelSwordAt;public Vector2 PixelBowAt=>combatArt==null?Vector2.zero:combatArt.PixelBowAt;
         /// <summary>The new pictures of the sword and the bow shown now, such as hand:sword:iron:false:5; empty when none.</summary>
         public string PixelSword=>combatArt==null?"":combatArt.PixelSword;
         public string PixelBow=>combatArt==null?"":combatArt.PixelBow;
@@ -419,7 +419,8 @@ namespace BlueMapMigration.Player
         {
             if(pixelGround==null){if(PixelHero.Length>0){PixelHero="";actor.flipX=false;}return false;}
             int view=DirectionRow=="down"?0:DirectionRow=="up"?1:2;
-            bool acting=Combat!=null&&Combat.Player.AttackTimer>0;
+            // The hero acts while he strikes and while he shoots.
+            bool striking=Combat!=null&&Combat.Player.AttackTimer>0,acting=striking||(Combat!=null&&Combat.Player.BowAnim>0);
             int part=acting?3:Motor.IsRolling||(Motor.Moving&&Motor.Sprinting)?2:Motor.Moving?1:0,key=view*4+part;
             if(heroIds[key]==null)heroIds[key]="hero:"+HeroViews[view]+":"+HeroParts[part];
             IReadOnlyList<Sprite> frames;
@@ -438,14 +439,16 @@ namespace BlueMapMigration.Player
                 }
                 frames=heroSheets[key];
             }
-            double time=part==3?(1-Combat.Player.AttackTimer/.18)*frames.Count:part==0?clock*6:Motor.WalkTime*11;
+            double time=part==3?(striking?1-Combat.Player.AttackTimer/.18:1-Combat.Player.BowAnim/.25)*frames.Count:part==0?clock*6:Motor.WalkTime*11;
             int frame=part==3?Mathf.Clamp((int)time,0,frames.Count-1):(int)(Math.Abs(time)%frames.Count);
             actor.sprite=frames[frame];actor.sharedMaterial=catalog.straightMaterial;actor.flipX=DirectionRow=="right";PixelHero=heroIds[key];
             heroHand=null;
             if(part==3)
             {
-                // The hand of the lifted arm in this frame, as make_hero.py draws it (pixels in the frame of 64 by 96; the hero stands on pixel 90).
-                float lift=HeroActLift[frame],x=view==2?33-9.66f*lift:44.5f+5.74f*lift,y=view==2?58.1f-15.22f*lift:58.3f-22.56f*lift;
+                // An acting frame shows only a sleeve at the shoulder of the arm that strikes (make_wardrobe.py, SHOULDER: pixels in the frame of 64 by 96; the hero stands on pixel 90).
+                // The picture of the sword or the bow brings the arm. Seen from the front or the back the hero is mirrored when he aims to the left, so the arm does not cross his face.
+                Vector2 aim=striking?Combat.Player.AttackDirection:Combat.Player.BowDirection;if(view<2&&aim.x<0)actor.flipX=true;
+                float x=view==2?33:42,y=38;
                 heroHand=new Vector2((actor.flipX?32-x:x-32)/64,(90-y)/64);
             }
             return true;

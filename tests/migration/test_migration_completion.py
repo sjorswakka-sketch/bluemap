@@ -66,6 +66,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[56], '0.52.0-phase56')
         self.assertEqual(package.PREVIEW_VERSIONS[57], '0.53.0-phase57')
         self.assertEqual(package.PREVIEW_VERSIONS[58], '0.54.0-phase58')
+        self.assertEqual(package.PREVIEW_VERSIONS[59], '0.55.0-phase59')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -366,9 +367,12 @@ class CompletionContractTests(unittest.TestCase):
         combat_art = (ROOT / 'unity/Assets/BlueMapCombat/Runtime/Presentation/PlayerCombatPresentation.cs').read_text(encoding='utf-8')
         self.assertIn('renderer.transform.localRotation=Quaternion.identity', combat_art)
         self.assertIn('if(p.AttackTimer>0&&PixelSword=="")Draw(sword,', combat_art)
-        # The sword in the hand: the fist of the picture is laid on the hand of the hero's acting frame.
-        self.assertIn('PixelGrip.Value-new Vector2(Mathf.Cos(turn),-Mathf.Sin(turn))*(8f/64)', combat_art)
-        self.assertIn('x=view==2?33-9.66f*lift:44.5f+5.74f*lift,y=view==2?58.1f-15.22f*lift:58.3f-22.56f*lift', (ROOT / 'unity/Assets/BlueMapPlayer/Runtime/World/PlayerWorld.cs').read_text(encoding='utf-8'))
+        # The arm aims: a picture of the sword or the bow holds the arm from its middle on, and the game lays that middle on the shoulder of the hero's acting frame.
+        self.assertIn('if(PixelGrip.HasValue)renderer.transform.localPosition=new Vector3(Mathf.Round(PixelGrip.Value.x*64)/64,Mathf.Round(PixelGrip.Value.y*64)/64,0);', combat_art)
+        hero_world = (ROOT / 'unity/Assets/BlueMapPlayer/Runtime/World/PlayerWorld.cs').read_text(encoding='utf-8')
+        self.assertIn('float x=view==2?33:42,y=38;', hero_world)
+        self.assertIn('if(view<2&&aim.x<0)actor.flipX=true;', hero_world)
+        self.assertEqual([s['width'] for s in index['sheets'][648:659]], [182, 182, 198, 198, 222, 222, 238, 238, 112, 112, 112])
         for name in ('hand-wood', 'hand-iron', 'hand-crystal', 'hand-star', 'hand-bow'):
             self.assertTrue((art / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
         # The hero's wardrobe: sheets without colour, one per shape, painted in the game with what the player wears.
