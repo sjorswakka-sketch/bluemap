@@ -13,6 +13,10 @@ namespace BlueMapMigration.Combat
         public bool SwordVisible=>sword.enabled;public bool BowVisible=>bow.enabled;
         /// <summary>While the new look is on, sword and bow are the new pictures: drawn in 24 directions, never turned.</summary>
         public bool PixelLook;
+        /// <summary>Where the hand of the new hero is while he strikes, seen from his own middle (y up); null when the new hero does not show it. The fist in a sword picture lies 8 pixels from its middle.</summary>
+        public Vector2? PixelGrip;
+        /// <summary>Where the new sword picture was laid, seen from the hero's middle.</summary>
+        public Vector2 PixelSwordAt=>sword.transform.localPosition;
         /// <summary>The new pictures shown now, such as hand:sword:iron:false:5; empty when none.</summary>
         public string PixelSword {get;private set;}="";public string PixelBow {get;private set;}="";
         // The directions of a sheet go clockwise on the screen from the right, like an angle of the original.
@@ -21,6 +25,12 @@ namespace BlueMapMigration.Combat
             if(!PixelLook||!BlueMapMigration.Completion.PixelArtLibrary.Shared.TryFrames(id,out var frames))return "";
             int frame=Mathf.RoundToInt(angle/(2*Mathf.PI)*frames.Count)%frames.Count;if(frame<0)frame+=frames.Count;
             renderer.enabled=true;renderer.sprite=frames[frame];renderer.sharedMaterial=catalog.straightMaterial;renderer.sortingOrder=order;renderer.transform.localRotation=Quaternion.identity;
+            if(renderer==sword&&PixelGrip.HasValue)
+            {
+                // The fist of the picture on the hand of the hero, on whole pixels.
+                float turn=frame*2*Mathf.PI/frames.Count;Vector2 middle=PixelGrip.Value-new Vector2(Mathf.Cos(turn),-Mathf.Sin(turn))*(8f/64);
+                renderer.transform.localPosition=new Vector3(Mathf.Round(middle.x*64)/64,Mathf.Round(middle.y*64)/64,0);
+            }
             return frames[frame].name;
         }
         public PlayerCombatPresentation(Phase6Catalog source,Transform parent)
@@ -31,7 +41,7 @@ namespace BlueMapMigration.Combat
         {var sprite=catalog.GetSprite(id);renderer.enabled=sprite!=null;if(sprite==null)return;catalog.Apply(renderer,sprite);renderer.sortingOrder=order;string row=Row(direction);float cardinal=row=="down"?90:row=="up"?-90:row=="left"?180:0;renderer.transform.localRotation=Quaternion.Euler(0,0,-(Mathf.Atan2(direction.y,direction.x)*Mathf.Rad2Deg-cardinal));}
         public void Draw(CombatModel model,Vector2 at)
         {
-            sword.enabled=bow.enabled=false;foreach(var line in lines)line.gameObject.SetActive(false);lineIndex=0;if(model==null)return;var p=model.Player;if(p.Invulnerable>0&&(int)(p.Invulnerable*12)%2==0)return;
+            sword.enabled=bow.enabled=false;sword.transform.localPosition=Vector3.zero;foreach(var line in lines)line.gameObject.SetActive(false);lineIndex=0;if(model==null)return;var p=model.Player;if(p.Invulnerable>0&&(int)(p.Invulnerable*12)%2==0)return;
             PixelSword=PixelBow="";
             if(p.AttackTimer>0)
             {

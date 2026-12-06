@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.53.0-phase57");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.54.0-phase58");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -612,14 +612,16 @@ namespace BlueMapMigration.Completion
             fighter.BowAnim = .25; fighter.BowDirection = Vector2.left; world.UpdateAppearance(); string bowShown = world.PixelBow; var bowNodes = held("hand:bow:");
             bool bowArt = bowShown == "hand:bow:rest:12" && bowNodes.Length == 1 && bowNodes[0].sprite.rect.width == 112 && bowNodes[0].transform.localRotation == Quaternion.identity && bowNodes[0].sprite.texture.filterMode == FilterMode.Point;
             fighter.BowAnim = 0; fighter.ComboSweep = true; fighter.AttackDirection = Vector2.right; fighter.AttackTimer = .09; world.UpdateAppearance(); string comboShown = world.PixelSword;
-            fighter.ComboSweep = false; fighter.AttackDirection = new Vector2(1, .4f).normalized; fighter.AttackTimer = .09; world.UpdateAppearance(); string swordShown = world.PixelSword; var swordNodes = held("hand:sword:");
+            fighter.ComboSweep = false; fighter.AttackDirection = new Vector2(1, .4f).normalized; fighter.AttackTimer = .09; world.UpdateAppearance(); string swordShown = world.PixelSword; var swordNodes = held("hand:sword:"); Vector2 swordAt = world.PixelSwordAt;
             bool swordArt = comboShown == "hand:sword:" + weaponNow + ":true:0" && swordShown.StartsWith("hand:sword:" + weaponNow + ":false:", StringComparison.Ordinal) && swordNodes.Length == 1 && swordNodes[0].transform.localRotation == Quaternion.identity
-                && swordNodes[0].sprite.pixelsPerUnit == 64 && swordNodes[0].sprite.texture.filterMode == FilterMode.Point && held("hand:bow:").Length == 0;
+                && swordNodes[0].sprite.pixelsPerUnit == 64 && swordNodes[0].sprite.texture.filterMode == FilterMode.Point && held("hand:bow:").Length == 0
+                // The sword lies on the lifted hand: right of and above the hero's middle, on whole pixels.
+                && swordAt.x > .1f && swordAt.y > .15f && Mathf.Abs(swordAt.x * 64 - Mathf.Round(swordAt.x * 64)) < .001f && Mathf.Abs(swordAt.y * 64 - Mathf.Round(swordAt.y * 64)) < .001f;
             fighter.AttackTimer = .09; world.UpdateAppearance(); yield return new WaitForEndOfFrame(); fighter.AttackTimer = .09; world.UpdateAppearance(); yield return new WaitForEndOfFrame();
             Capture("pixel");
             fighter.AttackTimer = 0; fighter.AttackDirection = attackBefore; fighter.BowDirection = bowBefore; fighter.ComboSweep = comboBefore; world.UpdateAppearance(); string swordAfter = world.PixelSword, bowAfter = world.PixelBow; route.CombatSimulationEnabled = handCombat;
             bool handArt = bowArt && swordArt && swordAfter == "" && bowAfter == "" && held("hand:").Length == 0;
-            Debug.Log("Completion detail hand: bow=" + bowShown + " bowNodes=" + bowNodes.Length + " combo=" + comboShown + " sword=" + swordShown + " swordNodes=" + swordNodes.Length + " weapon=" + weaponNow + " after=" + held("hand:").Length);
+            Debug.Log("Completion detail hand: bow=" + bowShown + " bowNodes=" + bowNodes.Length + " combo=" + comboShown + " sword=" + swordShown + " swordNodes=" + swordNodes.Length + " weapon=" + weaponNow + " at=" + swordAt.x.ToString("0.000") + "," + swordAt.y.ToString("0.000") + " after=" + held("hand:").Length);
             state.Set("clothing", clothingBefore); state.Set("appearance", appearanceBefore); world.UpdateAppearance(); string wornAfter = world.PixelHeroLook;
             bool wardrobeArt = wornBefore.StartsWith("hero-", StringComparison.Ordinal) && wornDressed.StartsWith("hero-1113|", StringComparison.Ordinal) && wornDressed != wornBefore && paintedDressed == paintedBefore + 1 && wornShown && wornBlue > 500 && wornAfter == wornBefore;
             Debug.Log("Completion detail wardrobe: before=" + wornBefore + " dressed=" + wornDressed + " after=" + wornAfter + " painted=" + paintedBefore + ">" + paintedDressed + " blue=" + wornBlue + " shown=" + wornShown + " nodes=" + wornNodes.Length);
