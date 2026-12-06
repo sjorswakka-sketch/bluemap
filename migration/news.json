@@ -7,6 +7,14 @@
   },
   "updates": [
     {
+      "version": "0.49",
+      "date": "6 dec 2026",
+      "text": {
+        "nl": "Oude resten zijn opgeruimd: 16 bewoners die nog in de oude stijl stonden zijn opnieuw getekend, net als de composthoop, de wijnvaten, de bijenkast en de bomen van de boomgaard in het dorp.",
+        "en": "Old leftovers have been cleared: 16 residents that still stood in the old style have been redrawn, as have the compost heap, the wine barrels, the beehive and the orchard trees in the village."
+      }
+    },
+    {
       "version": "0.48",
       "date": "6 dec 2026",
       "text": {
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De dieptes zijn nu in de nieuwe look: een vloer van donkere platen, bijna zwarte muren, runenplaten die blauw gloeien en hoge kristallen. Ook de wachter is opnieuw getekend.",
         "en": "The depths are now in the new look: a floor of dark slabs, walls that are almost black, rune plates that glow blue and tall crystals. The guardian has been redrawn too."
-      }
-    },
-    {
-      "version": "0.44",
-      "date": "5 dec 2026",
-      "text": {
-        "nl": "De arena en de arenahal zijn nu in de nieuwe look: geharkt zand, stenen banken, poorten met tralies, een plankenvloer, en de gong, het vaandel en de prijzenplank zijn opnieuw getekend. Het publiek volgt later.",
-        "en": "The arena and its hall are now in the new look: raked sand, stone benches, barred gates, a floor of planks, and the gong, the banner and the shelf of prizes have been redrawn. The crowd follows later."
       }
     }
   ]

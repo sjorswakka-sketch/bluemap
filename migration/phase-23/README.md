@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.48](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase52-preview-0089dc42), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.49](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase53-preview-c54201fc), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -278,6 +278,14 @@ De grond van deze kaarten was al nieuw. In `PixelTerrain.Rank` telt `meer_sand` 
 Nog niet goed: het zand is geler dan het oude meerzand. Veel struiken lijken op elkaar. De runenstenen zijn blauwgroen in plaats van bijna zwart. De visser, de gast en de bewoners (`supper_actor.gd`, `memory_actor.gd`) zijn oud. De controle telt het meer; de andere drie kaarten zijn niet opnieuw in de build bekeken.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase52-preview-0089dc42), versie 0.48.0-phase52. ZIP `BlueMapUnityPreview-phase-52-0089dc42-Windows-x64.zip`: 78,727,116 bytes, SHA256 `e3b3446c52a810a413b680d27fa1b785219527d0f1585e33476d3ce4874b7a9e`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.49: oude resten in de nieuwe look
+
+41 losse tekeningen in `loose-rest.bytes`, uit `make_rest.py`. 16 daarvan zijn staande figuren (`memory_actor.gd`, `supper_actor.gd`, `coast_resident.gd`): de dorpeling uit `make_people.py` met wat hij vasthoudt. Zo een figuur is hoger dan twee keer het origineel. `SetPixelLook` in `RouteSourcePresentation.cs` staat daarom een grotere tekening toe; het draaipunt in de index zegt waar de hoek van het origineel ligt (8 naar rechts, 28 omlaag). De andere 25 zijn precies twee keer zo groot: de werkplekken van het huis, de roosters en wielen van de opening, de boomgaardbomen, de margrieten, het hek, de vlag bij het oefenterrein, het kleed van de vissersmaaltijd en de waarschuwingsring van de koning.
+
+Nog niet goed: de figuren staan stil en kijken naar voren; wat ze vasthouden zweeft naast de hand. Nog oud: het publiek en het scorebord van de arena, het gebouw bij het meer en grote tekeningen op de grond (zonnebron, stoompiek, tenten, iglo, waterwerken, hekken aan de kust). De controle telt de werkplekken in het dorp; de figuren zijn niet op hun plek in de build bekeken.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase53-preview-c54201fc), versie 0.49.0-phase53. ZIP `BlueMapUnityPreview-phase-53-c54201fc-Windows-x64.zip`: 78,790,572 bytes, SHA256 `fb8257234af7b8e1cb44173283058048ab8900df4280cfc89e21f02689bf164c`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
