@@ -488,7 +488,7 @@ namespace BlueMapMigration.Completion
             // The coast: every cell has new ground, with the sea, the beach and the boardwalk among it. The picture of the look is taken here.
             Travel("coast"); route.Tick(.1); world.FocusCameraOnPlayer(); route.Tick(.05); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             var coastNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.sprite != null && node.sortingOrder == PixelTerrain.GroundOrder).ToArray();
-            Func<string, int> coastKind = kind => coastNodes.Count(node => node != null && node.sprite != null && node.sprite.name.StartsWith("terrain:" + kind + ":", StringComparison.Ordinal) || node.sprite.name == "terrain:joined:" + kind);
+            Func<string, int> coastKind = kind => coastNodes.Count(node => node != null && node.sprite != null && (node.sprite.name.StartsWith("terrain:" + kind + ":", StringComparison.Ordinal) || node.sprite.name == "terrain:joined:" + kind));
             int coastGround = route.PixelGround == null ? 0 : route.PixelGround.Ground, coastSea = coastKind("sea"), coastSand = coastKind("sand"), coastPlanks = coastNodes.Count(node => node.sprite.name.StartsWith("objects:boardwalk:", StringComparison.Ordinal));
             int coastLoose = route.PixelLoose;
             bool coastArt = coastLoose >= 6 && coastGround == 58 * 36 && coastNodes.Length == coastGround && coastSea == 788 && coastSand == 272 && coastPlanks == 70 && coastKind("shore") == 107 && coastKind("dune") == 212 && coastKind("cliff") == 53;
@@ -501,21 +501,21 @@ namespace BlueMapMigration.Completion
             // The snow: every cell has new ground, the ice among it, and every pine shows the new tree. The picture of the look is taken here.
             Travel("ijsdal"); route.Tick(.1); world.FocusCameraOnPlayer(); route.Tick(.05); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             var snowNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.sprite != null && node.sortingOrder == PixelTerrain.GroundOrder).ToArray();
-            Func<string, int> snowKind = kind => snowNodes.Count(node => node != null && node.sprite != null && node.sprite.name.StartsWith("terrain:" + kind + ":", StringComparison.Ordinal) || node.sprite.name == "terrain:joined:" + kind);
+            Func<string, int> snowKind = kind => snowNodes.Count(node => node != null && node.sprite != null && (node.sprite.name.StartsWith("terrain:" + kind + ":", StringComparison.Ordinal) || node.sprite.name == "terrain:joined:" + kind));
             int snowGround = route.PixelGround == null ? 0 : route.PixelGround.Ground, snowDetails = route.PixelGround == null ? 0 : route.PixelGround.Details, snowLoose = route.PixelLoose;
             int snowCells = snowKind("snow"), iceCells = snowKind("ice"), pines = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Count(node => node.sprite != null && node.sprite.name.StartsWith("objects:pine:", StringComparison.Ordinal));
             bool snowArt = snowGround == 50 * 36 && snowNodes.Length == snowGround && snowCells > 1400 && iceCells == 71 && pines == 374 && pines == route.PixelTrees && snowDetails > 280 && snowKind("grass") == 0 && snowLoose >= 4;
             // The desert: every cell has new ground, the sandstone and the sand among it, and every cactus is a standing drawing. The picture of the look is taken here.
             Travel("dorstvallei"); route.Tick(.1); world.FocusCameraOnPlayer(); route.Tick(.05); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             var desertNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.sprite != null && node.sortingOrder == PixelTerrain.GroundOrder).ToArray();
-            Func<string, int> desertKind = kind => desertNodes.Count(node => node != null && node.sprite != null && node.sprite.name.StartsWith("terrain:" + kind + ":", StringComparison.Ordinal) || node.sprite.name == "terrain:joined:" + kind);
+            Func<string, int> desertKind = kind => desertNodes.Count(node => node != null && node.sprite != null && (node.sprite.name.StartsWith("terrain:" + kind + ":", StringComparison.Ordinal) || node.sprite.name == "terrain:joined:" + kind));
             int desertGround = route.PixelGround == null ? 0 : route.PixelGround.Ground, desertDetails = route.PixelGround == null ? 0 : route.PixelGround.Details, desertLoose = route.PixelLoose;
             int desertSand = desertKind("desert"), desertStone = desertKind("sandstone"), cacti = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Count(node => node.sprite != null && node.sprite.name.StartsWith("objects:cactus:", StringComparison.Ordinal));
             bool desertArt = desertGround == 48 * 34 && desertNodes.Length == desertGround && desertSand == 966 && desertStone == 385 && desertKind("grass") == 34 && cacti == 11 && desertDetails == 260 && desertLoose >= 3;
             // The marsh: every cell has new ground, bog water and mud among it, every willow shows the new tree and every reed is a standing drawing. The picture of the look is taken here.
             Travel("kruipmoeras"); route.Tick(.1); world.FocusCameraOnPlayer(); route.Tick(.05); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             var marshNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.sprite != null && node.sortingOrder == PixelTerrain.GroundOrder).ToArray();
-            Func<string, int> marshKind = kind => marshNodes.Count(node => node != null && node.sprite != null && node.sprite.name.StartsWith("terrain:" + kind + ":", StringComparison.Ordinal) || node.sprite.name == "terrain:joined:" + kind);
+            Func<string, int> marshKind = kind => marshNodes.Count(node => node != null && node.sprite != null && (node.sprite.name.StartsWith("terrain:" + kind + ":", StringComparison.Ordinal) || node.sprite.name == "terrain:joined:" + kind));
             Func<string, int> marshShown = prefix => UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Count(node => node.sprite != null && node.sprite.name.StartsWith(prefix, StringComparison.Ordinal));
             int marshGround = route.PixelGround == null ? 0 : route.PixelGround.Ground, marshDetails = route.PixelGround == null ? 0 : route.PixelGround.Details, marshLoose = route.PixelLoose;
             int bogCells = marshKind("bog"), mudCells = marshKind("mud"), willows = marshShown("objects:willow:"), reeds = marshShown("objects:reed:");
