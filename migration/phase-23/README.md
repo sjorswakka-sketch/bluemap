@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.58](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase62-preview-dc6902ae), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.59](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase63-preview-112dccf0), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -358,6 +358,14 @@ De held van de nieuwe look werd uit een van 82 hele vellen gekozen, met twee kap
 Nog niet goed: veel kapsels delen een vorm; lang haar ligt altijd over mantel en rugzak; bovenkleding heeft een vorm; schoenen, handschoenen en ogen ontbreken.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase62-preview-dc6902ae), versie 0.58.0-phase62. ZIP `BlueMapUnityPreview-phase-62-dc6902ae-Windows-x64.zip`: 80,080,239 bytes, SHA256 `0d0334fc7d225a42ee2cb7e12654094871db5c30407f095c36a710f0763ec397`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.59: de iconen van voorwerpen
+
+De iconen waren de 16 pixels grote tekeningen van het origineel. `make_icons.py` neemt ze over in `icons.bytes`: elke kleur wordt de dichtstbijzijnde van het palet en het icoon wordt met de regel van Scale2x vergroot naar 32 pixels (de boomgaard-iconen, die al 32 pixels waren, krijgen alleen de paletkleuren). De bibliotheek heeft een rij per blad (`icon:<blad>`). `PixelIcons.Draw` tekent een icoon in een menu een heel aantal keren vergroot in het midden van de plek van het oude; `InventoryPanel` en `ProgressionPanel` gebruiken het zolang de nieuwe look aan staat, en `RouteSourcePresentation.PickupLook` toont het bij een voorwerp op de grond.
+
+Nog niet goed: het zijn de oude tekeningen in een nieuw jasje; het palet heeft geen fel rood of paars; in de tas staat een icoon kleiner in zijn vakje; op de grond zijn de pixels dubbel zo groot als die van de wereld.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase63-preview-112dccf0), versie 0.59.0-phase63. ZIP `BlueMapUnityPreview-phase-63-112dccf0-Windows-x64.zip`: 80,135,935 bytes, SHA256 `204dc378f29ae835313372dbdb5e3ef7c4467c96d7d8cc15b8071cd3720ad344`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 

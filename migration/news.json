@@ -7,6 +7,14 @@
   },
   "updates": [
     {
+      "version": "0.59",
+      "date": "7 dec 2026",
+      "text": {
+        "nl": "De iconen van je voorwerpen passen nu bij de nieuwe look: twee keer zo fijn en in dezelfde kleuren als de rest.",
+        "en": "The icons of your things now fit the new look: twice as fine and in the same colours as the rest."
+      }
+    },
+    {
       "version": "0.58",
       "date": "6 dec 2026",
       "text": {
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De arm van de held wijst nu waar je mikt, met zwaard en met boog. Ook de boog houdt hij nu vast.",
         "en": "The hero's arm now points where you aim, with sword and with bow. He now holds the bow as well."
-      }
-    },
-    {
-      "version": "0.54",
-      "date": "6 dec 2026",
-      "text": {
-        "nl": "De held houdt zijn zwaard nu echt vast: het zwaait vanuit zijn hand in plaats van vanuit het midden van zijn lijf.",
-        "en": "The hero now really holds his sword: it swings from his hand instead of from the middle of his body."
       }
     }
   ]
