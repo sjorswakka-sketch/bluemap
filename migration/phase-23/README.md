@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.59](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase63-preview-112dccf0), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.60](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase64-preview-da36c9b9), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -366,6 +366,14 @@ De iconen waren de 16 pixels grote tekeningen van het origineel. `make_icons.py`
 Nog niet goed: het zijn de oude tekeningen in een nieuw jasje; het palet heeft geen fel rood of paars; in de tas staat een icoon kleiner in zijn vakje; op de grond zijn de pixels dubbel zo groot als die van de wereld.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase63-preview-112dccf0), versie 0.59.0-phase63. ZIP `BlueMapUnityPreview-phase-63-112dccf0-Windows-x64.zip`: 80,135,935 bytes, SHA256 `204dc378f29ae835313372dbdb5e3ef7c4467c96d7d8cc15b8071cd3720ad344`. De echte Windows-speler slaagt voor 817 controles en alle 837 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.60: stijl 2 begint, met de held
+
+Stijl 2 is de nieuwe standaard voor de hele game (zie `BOUWPLAN-V2.md` naast de repo). `PixelPicture` maakt het beeld ongeveer 640 bij 360 getekende pixels, 32 per tegel: de schaal is de schermhoogte gedeeld door 360, afgerond. De held komt uit een 3D-model in Blender (`build_wardrobe.py`): elk deel krijgt een materiaalnummer en een van vijf tinten met licht van linksboven, `to_wardrobe.py` maakt daar harde pixels van met naden en een omlijning, en `make_wardrobe2.py` schrijft de 33 bladen van `BlueMapHeroLooks` (17 lichamen, 12 kapsels, 4 hoeden; 64 bij 96 pixels per beeld, 32 per tegel). `HeroWardrobe` leest de pixels per tegel, het voetpunt en de schouders uit de index; `PlayerWorld` zet daarmee het zwaard of de boog in de hand.
+
+Nog niet goed: alleen de held is in stijl 2; de rest van de nieuwe look is twee keer zo fijn getekend en staat nu op het grovere raster; het zwaard en de boog zijn nog oud.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase64-preview-da36c9b9), versie 0.60.0-phase64. ZIP `BlueMapUnityPreview-phase-64-da36c9b9-Windows-x64.zip`: 79,709,471 bytes, SHA256 `8f103ff199d9fc5a6731a9e06764e8f7ea4f94f4af6b26d1b505ff4ede8990d3`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 

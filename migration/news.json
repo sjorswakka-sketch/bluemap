@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "De hele game krijgt een nieuwe pixel-art look. Het dorp, het bos, de kust, de grot met de mijn, de sneeuw, de woestijn, het moeras, de ruïnes, de tempel, de arena, de dieptes, de getijdenholte, de kamers en het meer zijn klaar, net als de held, de bewoners en alle wezens; de andere gebieden volgen, een heel gebied per update. Zet de nieuwe look aan in het spel via Instellingen.",
-    "en": "The whole game is getting a new pixel-art look. The village, the forest, the coast, the cave with the mine, the snow, the desert, the marsh, the ruins, the temple, the arena, the depths, the tidal hollow, the rooms and the lake are done, as are the hero, the villagers and all creatures; the other areas follow, one whole area per update. Turn the new look on in the game under Settings."
+    "nl": "De hele game krijgt stijl 2, de nieuwe pixel-art look: na de held volgen het dorp, de bewoners, de dieren en wezens, de gebieden, de wapens en effecten en tot slot de menu's, een groot stuk per update. Zet de nieuwe look aan in het spel via Instellingen.",
+    "en": "The whole game is getting style 2, the new pixel-art look: after the hero come the village, the villagers, the animals and creatures, the areas, the weapons and effects and finally the menus, one big piece per update. Turn the new look on in the game under Settings."
   },
   "updates": [
+    {
+      "version": "0.60",
+      "date": "7 dec 2026",
+      "text": {
+        "nl": "De nieuwe look begint opnieuw, in stijl 2: je held is helemaal nieuw getekend, met ogen, handen en schaduw, in al je kleren, kapsels en hoeden.",
+        "en": "The new look starts over, in style 2: your hero is drawn completely anew, with eyes, hands and shading, in all your clothes, hairstyles and hats."
+      }
+    },
     {
       "version": "0.59",
       "date": "7 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De effecten in een gevecht zijn nu van pixels: waarschuwingen, ringen, de lijnen van je technieken en de vonken passen bij de nieuwe look.",
         "en": "The effects in a fight are now made of pixels: warnings, rings, the lines of your techniques and the sparks fit the new look."
-      }
-    },
-    {
-      "version": "0.55",
-      "date": "6 dec 2026",
-      "text": {
-        "nl": "De arm van de held wijst nu waar je mikt, met zwaard en met boog. Ook de boog houdt hij nu vast.",
-        "en": "The hero's arm now points where you aim, with sword and with bow. He now holds the bow as well."
       }
     }
   ]
