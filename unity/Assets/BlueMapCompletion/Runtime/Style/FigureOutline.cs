@@ -16,6 +16,10 @@ namespace BlueMapMigration.Completion
   /// <summary>Only the picture on this object itself, not those of its children (a resident's tools and steam stay plain).</summary>
   public bool OwnOnly;
   public int Visible {get;private set;}
+  /// <summary>Sheets of style 2 drawn at 32 pixels per tile, like the originals, but with their own lines: the hero's wardrobe and the fixed hero.</summary>
+  public static readonly HashSet<string> OwnLineSheets=new HashSet<string>{"hero-wardrobe","hero"};
+  /// <summary>True for a picture of the new look: the look of 0.26-0.59 (64 pixels per tile) or a sheet of style 2.</summary>
+  public static bool OwnLines(Sprite sprite)=>sprite.pixelsPerUnit>=64||(sprite.texture!=null&&OwnLineSheets.Contains(sprite.texture.name));
   readonly List<SpriteRenderer> sources=new List<SpriteRenderer>();readonly Dictionary<SpriteRenderer,SpriteRenderer[]> copies=new Dictionary<SpriteRenderer,SpriteRenderer[]>();int refreshIn;
   void Refresh()
   {
@@ -37,8 +41,8 @@ namespace BlueMapMigration.Completion
    foreach(var source in sources)
    {
     if(source==null)continue;var made=CopiesOf(source);
-    // A picture of the new look (64 pixels per tile) carries its own coloured lines and gets no dark copies.
-    bool show=Enabled&&source.enabled&&source.gameObject.activeInHierarchy&&source.sprite!=null&&source.color.a>.5f&&source.sprite.pixelsPerUnit<64;
+    // A picture of the new look carries its own coloured lines and gets no dark copies.
+    bool show=Enabled&&source.enabled&&source.gameObject.activeInHierarchy&&source.sprite!=null&&source.color.a>.5f&&!OwnLines(source.sprite);
     var scale=source.transform.lossyScale;float unitX=1f/32f/Mathf.Max(.0001f,Mathf.Abs(scale.x)),unitY=1f/32f/Mathf.Max(.0001f,Mathf.Abs(scale.y));
     for(int i=0;i<made.Length;i++)
     {
