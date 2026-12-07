@@ -171,6 +171,7 @@ namespace BlueMapMigration.Progression
         void Icon(string id,Rect rect)
         {
             if(id=="")return;if(ItemIcon!=null){ItemIcon(id,rect);return;}
+            if(BlueMapMigration.Completion.PixelIcons.Draw(model.Inventory.ItemSheet(id),model.Inventory.ItemIcon(id),rect))return;
             string sheet=model.Inventory.ItemSheet(id),key=sheet=="items_equipment"?"generated:equipment-icons":"png:assets/"+sheet+".png";
             if(!textures.TryGetValue(key,out var texture)){texture=catalog.textures.FirstOrDefault(t=>t.definition.id==key)?.texture;textures[key]=texture;}
             if(texture==null)return;float left=model.Inventory.ItemIcon(id)*16;if(left+16>texture.width)return;

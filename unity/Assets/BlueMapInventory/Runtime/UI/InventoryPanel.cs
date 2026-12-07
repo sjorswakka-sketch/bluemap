@@ -541,6 +541,8 @@ namespace BlueMapMigration.Inventory
         }
         void DrawIcon(string id, Rect rect)
         {
+            // While the new look is on, the icon of the new look comes in the place of the original one.
+            if (id != "" && BlueMapMigration.Completion.PixelIcons.Draw(model.ItemSheet(id), model.ItemIcon(id), rect)) return;
             if (TryIcon(id, out Texture2D texture, out Rect atlasRect)) GUI.DrawTextureWithTexCoords(rect, texture, atlasRect);
         }
         public bool HasSourceIcon(string id) => TryIcon(id, out _, out _);

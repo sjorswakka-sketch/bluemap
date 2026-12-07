@@ -60,7 +60,7 @@ namespace BlueMapMigration.Route
         }
         public void SetPixelLook(bool on)
         {
-            if(pixelLook!=on){pixelLook=on;RefreshPeople();}
+            if(pixelLook!=on){pixelLook=on;RefreshPeople();foreach(var item in moving)if(item.Kind=="pickup")PickupLook(item);}
             int count=0;
             foreach(var art in capturedArt)
             {
@@ -115,7 +115,7 @@ namespace BlueMapMigration.Route
             foreach(var item in moving)if((item.Kind=="npc"||item.Kind=="passive-enemy")&&item.Renderer!=null)yield return item.Renderer.gameObject;
             foreach(var resident in residents.Values)if(resident.Body!=null)yield return resident.Body.gameObject;
         }
-        private sealed class MovingArt { public SpriteRenderer Renderer;public string Address,Sheet,Kind; public Vector2 Position,VisualOffset;public Vector2Int Cell;public float Scale;public bool Humanoid;public string UniqueKey;
+        private sealed class MovingArt { public SpriteRenderer Renderer;public string Address,Sheet,Kind; public Vector2 Position,VisualOffset;public Vector2Int Cell;public float Scale;public bool Humanoid;public string UniqueKey;public int Icon;
             // The original picture and place of a standing villager, to give back when the new look goes off.
             public Sprite Plain;public Material PlainMaterial;public Vector3 PlainPosition,PlainScale;public bool Pixel; }
         private bool pixelLook;
@@ -308,6 +308,22 @@ namespace BlueMapMigration.Route
         {
             var fields=node.Require("fields");SpawnPickup(address,fields.Require("item").AsString(),Position(node),fields.Require("unique_key").AsString());
         }
+        /// <summary>A thing on the ground: its icon of the new look while that is on (twice enlarged, as large as the original), otherwise the original back.</summary>
+        private void PickupLook(MovingArt art)
+        {
+            if(art.Renderer==null)return;var fresh=pixelLook?BlueMapMigration.Completion.PixelIcons.Sprite(art.Sheet,art.Icon):null;
+            if(fresh!=null){art.Renderer.sprite=fresh;art.Renderer.sharedMaterial=catalog.straightMaterial;art.Pixel=true;}
+            else if(art.Pixel){art.Renderer.sprite=art.Plain;art.Renderer.sharedMaterial=art.PlainMaterial;art.Pixel=false;}
+        }
+        /// <summary>How many things on the ground show their icon of the new look.</summary>
+        public int PixelPickups{get{int count=0;foreach(var art in moving)if(art.Kind=="pickup"&&art.Pixel&&art.Renderer!=null)count++;return count;}}
+        /// <summary>Takes a thing that was laid on the ground at runtime away again; false when it is not there.</summary>
+        public bool RemovePickup(string address)
+        {
+            int at=moving.FindIndex(art=>art.Kind=="pickup"&&art.Address==address);if(at<0)return false;moving.RemoveAt(at);
+            if(objects.TryGetValue(address,out var node)){objects.Remove(address);if(node!=null){node.SetActive(false);UnityEngine.Object.Destroy(node);}}
+            NativePickups--;return true;
+        }
         /// <summary>A runtime drop uses the same retained source item atlas and motion path as an authored pickup.</summary>
         public void SpawnPickup(string address,string item,Vector2 sourcePosition,string uniqueKey="")
         {
@@ -317,7 +333,8 @@ namespace BlueMapMigration.Route
             string sheet=item=="coin"?"coin":item=="heart"?"heart":"items";int frame=0;
             if(item!="coin"&&item!="heart"&&ContentExtensions.Merge("items",sourceItems).TryGet(item,out var info)){sheet=info.TryGet("sheet",out var value)?value.AsString():"items";frame=checked((int)info.Require("icon").AsInt64());}
             var r=Node(address,Sheet(sheet,frame,0,new Vector2Int(16,16)),sourcePosition,Mathf.RoundToInt(sourcePosition.y),null);r.transform.localScale=Vector3.one*2;
-            moving.Add(new MovingArt{Renderer=r,Address=address,Position=sourcePosition,Kind="pickup",Sheet=sheet,Cell=new Vector2Int(16,16),UniqueKey=uniqueKey??""});NativePickups++;
+            var pickup=new MovingArt{Renderer=r,Address=address,Position=sourcePosition,Kind="pickup",Sheet=sheet,Cell=new Vector2Int(16,16),UniqueKey=uniqueKey??"",Icon=frame,Plain=r.sprite,PlainMaterial=r.sharedMaterial};
+            moving.Add(pickup);PickupLook(pickup);NativePickups++;
         }
         private void AddChest(FoundationValue node,string address)
         {

@@ -7337,6 +7337,248 @@
    "frames": 4,
    "pivotX": 0.5,
    "pivotY": 0.5
+  },
+  {
+   "id": "icon:coin",
+   "file": "icons",
+   "x": 0,
+   "y": 0,
+   "width": 32,
+   "height": 32,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:cw_items",
+   "file": "icons",
+   "x": 0,
+   "y": 32,
+   "width": 32,
+   "height": 32,
+   "frames": 10,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:flower_items",
+   "file": "icons",
+   "x": 0,
+   "y": 64,
+   "width": 32,
+   "height": 32,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:forest_food_items",
+   "file": "icons",
+   "x": 0,
+   "y": 96,
+   "width": 32,
+   "height": 32,
+   "frames": 32,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:heart",
+   "file": "icons",
+   "x": 0,
+   "y": 128,
+   "width": 32,
+   "height": 32,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:items",
+   "file": "icons",
+   "x": 0,
+   "y": 160,
+   "width": 32,
+   "height": 32,
+   "frames": 14,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:items_arena",
+   "file": "icons",
+   "x": 0,
+   "y": 192,
+   "width": 32,
+   "height": 32,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:items_beroepen",
+   "file": "icons",
+   "x": 0,
+   "y": 224,
+   "width": 32,
+   "height": 32,
+   "frames": 65,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:items_boog",
+   "file": "icons",
+   "x": 0,
+   "y": 256,
+   "width": 32,
+   "height": 32,
+   "frames": 3,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:items_diepte",
+   "file": "icons",
+   "x": 0,
+   "y": 288,
+   "width": 32,
+   "height": 32,
+   "frames": 2,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:items_equipment",
+   "file": "icons",
+   "x": 0,
+   "y": 320,
+   "width": 32,
+   "height": 32,
+   "frames": 10,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:items_home",
+   "file": "icons",
+   "x": 0,
+   "y": 352,
+   "width": 32,
+   "height": 32,
+   "frames": 8,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:items_meer",
+   "file": "icons",
+   "x": 0,
+   "y": 384,
+   "width": 32,
+   "height": 32,
+   "frames": 10,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:items_orchard",
+   "file": "icons",
+   "x": 0,
+   "y": 416,
+   "width": 32,
+   "height": 32,
+   "frames": 14,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:items_tides",
+   "file": "icons",
+   "x": 0,
+   "y": 448,
+   "width": 32,
+   "height": 32,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:ls_items",
+   "file": "icons",
+   "x": 0,
+   "y": 480,
+   "width": 32,
+   "height": 32,
+   "frames": 3,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:op_rake",
+   "file": "icons",
+   "x": 0,
+   "y": 512,
+   "width": 32,
+   "height": 32,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:pg_gear",
+   "file": "icons",
+   "x": 0,
+   "y": 544,
+   "width": 32,
+   "height": 32,
+   "frames": 6,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:ra_items",
+   "file": "icons",
+   "x": 0,
+   "y": 576,
+   "width": 32,
+   "height": 32,
+   "frames": 3,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:rf_gear",
+   "file": "icons",
+   "x": 0,
+   "y": 608,
+   "width": 32,
+   "height": 32,
+   "frames": 2,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:trail_items",
+   "file": "icons",
+   "x": 0,
+   "y": 640,
+   "width": 32,
+   "height": 32,
+   "frames": 2,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "icon:winter_items",
+   "file": "icons",
+   "x": 0,
+   "y": 672,
+   "width": 32,
+   "height": 32,
+   "frames": 16,
+   "pivotX": 0.5,
+   "pivotY": 0.5
   }
  ]
 }

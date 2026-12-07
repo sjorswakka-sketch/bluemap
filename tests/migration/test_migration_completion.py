@@ -70,6 +70,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[60], '0.56.0-phase60')
         self.assertEqual(package.PREVIEW_VERSIONS[61], '0.57.0-phase61')
         self.assertEqual(package.PREVIEW_VERSIONS[62], '0.58.0-phase62')
+        self.assertEqual(package.PREVIEW_VERSIONS[63], '0.59.0-phase63')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -93,7 +94,7 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (667, 2958))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (689, 3185))
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
         foes = index['sheets'][247:285]
         self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis',
@@ -378,6 +379,14 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual([s['width'] for s in index['sheets'][648:659]], [182, 182, 198, 198, 222, 222, 238, 238, 112, 112, 112])
         for name in ('hand-wood', 'hand-iron', 'hand-crystal', 'hand-star', 'hand-bow'):
             self.assertTrue((art / (name + '.bytes')).read_bytes().startswith(b'\x89PNG'))
+        # The icons: a row of 32-pixel icons per original sheet; menus and pickups show them while the new look is on.
+        icon_rows = index['sheets'][667:689]
+        self.assertEqual((len(icon_rows), sum(s['frames'] for s in icon_rows), {s['file'] for s in icon_rows}, {s['width'] for s in icon_rows}), (22, 227, {'icons'}, {32}))
+        self.assertEqual([s['frames'] for s in icon_rows if s['id'] in ('icon:items', 'icon:items_beroepen', 'icon:items_equipment', 'icon:heart')], [1, 14, 65, 10])
+        self.assertTrue((art / 'icons.bytes').read_bytes().startswith(b'\x89PNG'))
+        self.assertIn('BlueMapMigration.Completion.PixelIcons.Draw(model.ItemSheet(id), model.ItemIcon(id), rect)', (ROOT / 'unity/Assets/BlueMapInventory/Runtime/UI/InventoryPanel.cs').read_text(encoding='utf-8'))
+        self.assertIn('BlueMapMigration.Completion.PixelIcons.Draw(model.Inventory.ItemSheet(id),model.Inventory.ItemIcon(id),rect)', (ROOT / 'unity/Assets/BlueMapProgression/Runtime/UI/ProgressionPanel.cs').read_text(encoding='utf-8'))
+        self.assertIn('int times=Mathf.Max(1,Mathf.FloorToInt(Mathf.Min(rect.width,rect.height)/cell.width));', (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelIcons.cs').read_text(encoding='utf-8'))
         # What flies: one sheet of 64-pixel frames; what has a direction in 24 directions, never turned.
         self.assertEqual([(s['id'], s['frames'], s['file'], s['width']) for s in index['sheets'][659:667]], [(n, f, 'shots', 64) for n, f in (('shot:arrow', 24), ('shot:bolt', 24), ('shot:shard', 24), ('shot:shard:lit', 24), ('shot:thorn', 24), ('shot:rock', 8), ('shot:slime', 4), ('shot:orb', 4))])
         self.assertTrue((art / 'shots.bytes').read_bytes().startswith(b'\x89PNG'))

@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.58.0-phase62");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.59.0-phase63");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -610,6 +610,19 @@ namespace BlueMapMigration.Completion
             int wornBlue = wornNodes.Length == 1 && wornNodes[0].sprite.texture.isReadable ? wornNodes[0].sprite.texture.GetPixels32().Count(pixel => pixel.a == 255 && pixel.r == 0x36 && pixel.g == 0x62 && pixel.b == 0xa8) : -1;
             bool wornShown = wornNodes.Length == 1 && wornNodes[0].sprite.name.StartsWith("hero:down:", StringComparison.Ordinal) && wornNodes[0].sprite.texture.name == "hero-wardrobe" && wornNodes[0].sprite.rect.width == 64 && wornNodes[0].sprite.rect.height == 96
                 && wornNodes[0].sprite.pixelsPerUnit == 64 && wornNodes[0].sprite.texture.filterMode == FilterMode.Point && wornNodes[0].sprite.texture.width == 1792 && wornNodes[0].sprite.texture.height == 288;
+            // The icons: things laid on the ground show the icon of the new look, twice enlarged; the bag draws its icons in the new look, a whole number of times enlarged.
+            var iconArt = world.RoutePresentation; string[] iconItems = { "potion", "sword_iron", "prof_copper_ore", "or_pumpkin", "gear_iron_armor", "heart" }; int iconsBefore = iconArt.PixelPickups;
+            for (int i = 0; i < iconItems.Length; i++) iconArt.SpawnPickup("probe-icon/" + i, iconItems[i], world.Position + new Vector2(-100 + i * 40, 76));
+            var iconNodes = Enumerable.Range(0, iconItems.Length).Select(i => iconArt.Objects.TryGetValue("probe-icon/" + i, out var node) ? node.GetComponent<SpriteRenderer>() : null).ToArray();
+            string iconNames = string.Join(",", iconNodes.Select(node => node == null || node.sprite == null ? "-" : node.sprite.name));
+            bool iconShown = iconArt.PixelPickups == iconsBefore + 6 && iconNodes.All(node => node != null && node.sprite.rect.width == 32 && node.sprite.rect.height == 32 && node.sprite.pixelsPerUnit == 64 && node.sprite.texture.filterMode == FilterMode.Point && node.transform.localScale == Vector3.one * 2);
+            FoundationValue bagBefore = state.Get("inventory"); int iconsDrawnBefore = BlueMapMigration.Completion.PixelIcons.Drawn;
+            state.Set("inventory", FoundationValue.Object(new Dictionary<string, FoundationValue> { { "potion", FoundationValue.Integer(3) }, { "sword_iron", FoundationValue.Integer(1) }, { "prof_copper_ore", FoundationValue.Integer(5) }, { "or_pumpkin", FoundationValue.Integer(2) } }));
+            route.OpenInventory(); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
+            int iconsDrawn = BlueMapMigration.Completion.PixelIcons.Drawn - iconsDrawnBefore; Rect iconPlace = BlueMapMigration.Completion.PixelIcons.LastPlace; string iconLast = BlueMapMigration.Completion.PixelIcons.LastName;
+            route.CloseModal(); state.Set("inventory", bagBefore); yield return new WaitForEndOfFrame();
+            bool iconMenu = BlueMapMigration.Completion.PixelIcons.On && iconsDrawn >= 4 && iconLast.StartsWith("icon:", StringComparison.Ordinal) && iconPlace.width == iconPlace.height && iconPlace.width % 32 == 0 && iconPlace.x == Mathf.Round(iconPlace.x) && iconPlace.y == Mathf.Round(iconPlace.y)
+                && BlueMapMigration.Completion.PixelIcons.Sprite("items_beroepen", 64) != null && BlueMapMigration.Completion.PixelIcons.Sprite("items", 99) == null;
             // What the hero holds: the bow and the sword of the new look, in the picture of the direction aimed at, never turned. The picture of the look shows the swing.
             bool handCombat = route.CombatSimulationEnabled; route.CombatSimulationEnabled = true; var fighter = world.Combat.Player; Vector2 attackBefore = fighter.AttackDirection, bowBefore = fighter.BowDirection; bool comboBefore = fighter.ComboSweep; string weaponNow = state.Get("weapon").AsString();
             Func<string, SpriteRenderer[]> held = prefix => UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.enabled && node.gameObject.activeInHierarchy && node.sprite != null && node.sprite.name.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
@@ -642,6 +655,9 @@ namespace BlueMapMigration.Completion
             yield return new WaitForEndOfFrame(); fighter.AttackTimer = .09; world.UpdateAppearance(); yield return new WaitForEndOfFrame();
             Capture("pixel");
             foreach (var shot in shotList) shot.Dead = true; shotField?.Redraw(); int shotsAfter = held("shot:").Length;
+            int iconsGone = 0; for (int i = 0; i < iconItems.Length; i++) if (iconArt.RemovePickup("probe-icon/" + i)) iconsGone++;
+            bool iconArtOk = iconNames == "icon:items:1,icon:items:12,icon:items_beroepen:5,icon:items_orchard:7,icon:items_equipment:3,icon:heart:0" && iconShown && iconMenu && iconsGone == 6 && iconArt.PixelPickups == iconsBefore;
+            Debug.Log("Completion detail icons: names=" + iconNames + " shown=" + iconShown + " drawn=" + iconsDrawn + " last=" + iconLast + " place=" + iconPlace + " gone=" + iconsGone);
             bool shotArt = shotNames == "shot:bolt:1,shot:rock:0,shot:slime:0,shot:orb:0,shot:shard:1,shot:thorn:1,shot:arrow:12" && shotStraight && shotsAfter == 0
                 && BlueMapMigration.Combat.EncounterPresentation.PixelShot("rock", false, Mathf.PI, 0).name == "shot:rock:4" && BlueMapMigration.Combat.EncounterPresentation.PixelShot("guardian_shard", false, -Mathf.PI / 2, .1).name == "shot:shard:lit:18" && BlueMapMigration.Combat.EncounterPresentation.PixelShot("prism_spark", false, 3, .25).name == "shot:orb:3";
             Debug.Log("Completion detail shots: names=" + shotNames + " straight=" + shotStraight + " after=" + shotsAfter + " field=" + (shotField != null));
@@ -649,14 +665,14 @@ namespace BlueMapMigration.Completion
             fighter.AttackTimer = 0; fighter.AttackDirection = attackBefore; fighter.BowDirection = bowBefore; fighter.ComboSweep = comboBefore; world.UpdateAppearance(); string swordAfter = world.PixelSword, bowAfter = world.PixelBow; route.CombatSimulationEnabled = handCombat;
             bool fxArt = fxStrokes == 4 && fxPixels > 300 && fxPalette && fxLines && world.PixelStrokes == 0;
             Debug.Log("Completion detail effects: strokes=" + fxStrokes + " pixels=" + fxPixels + " palette=" + fxPalette + " smooth=" + !fxLines + " after=" + world.PixelStrokes);
-            bool handArt = shotArt && fxArt && bowArt && swordArt && swordAfter == "" && bowAfter == "" && held("hand:").Length == 0;
+            bool handArt = iconArtOk && shotArt && fxArt && bowArt && swordArt && swordAfter == "" && bowAfter == "" && held("hand:").Length == 0;
             Debug.Log("Completion detail hand: bow=" + bowShown + " bowNodes=" + bowNodes.Length + " combo=" + comboShown + " sword=" + swordShown + " swordNodes=" + swordNodes.Length + " weapon=" + weaponNow + " left=" + armLeft + " bowAt=" + bowAt.x.ToString("0.000") + "," + bowAt.y.ToString("0.000") + " at=" + swordAt.x.ToString("0.000") + "," + swordAt.y.ToString("0.000") + " after=" + held("hand:").Length);
             state.Set("clothing", clothingBefore); state.Set("appearance", appearanceBefore); world.UpdateAppearance(); string wornAfter = world.PixelHeroLook;
             bool wardrobeArt = wornBefore.StartsWith("body-", StringComparison.Ordinal) && wornDressed.StartsWith("body-13+hair-lang+hat-1|", StringComparison.Ordinal) && wornSecond.StartsWith("body-23+hair-vlecht+hat-4|", StringComparison.Ordinal) && wornDressed != wornBefore && paintedDressed == paintedBefore + 1 && paintedSecond == paintedDressed + 1 && wornShown && wornBlue > 500 && wornAfter == wornBefore;
             Debug.Log("Completion detail wardrobe: before=" + wornBefore + " dressed=" + wornDressed + " second=" + wornSecond + " after=" + wornAfter + " painted=" + paintedBefore + ">" + paintedDressed + " blue=" + wornBlue + " shown=" + wornShown + " nodes=" + wornNodes.Length);
             Travel(lookMap); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             var pixelArt = PixelArtLibrary.Shared; IReadOnlyList<Sprite> heroIdle = null, heroWalk = null;
-            bool sheets = forestArt && coastArt && caveArt && snowArt && desertArt && marshArt && vaultArt && templeArt && arenaArt && deepArt && tidalArt && indoorArt && lakeArt && restArt && lastArt && peakArt && wardrobeArt && handArt && pixelArt.Crisp && pixelArt.Sheets == 667 && pixelArt.Sprites == 2958 && pixelArt.Packed == 38 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
+            bool sheets = forestArt && coastArt && caveArt && snowArt && desertArt && marshArt && vaultArt && templeArt && arenaArt && deepArt && tidalArt && indoorArt && lakeArt && restArt && lastArt && peakArt && wardrobeArt && handArt && pixelArt.Crisp && pixelArt.Sheets == 689 && pixelArt.Sprites == 3185 && pixelArt.Packed == 39 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
                 && heroIdle.Concat(heroWalk).All(frame => frame.rect.width == 64 && frame.rect.height == 96 && frame.pixelsPerUnit == 64 && frame.texture.filterMode == FilterMode.Point) && !pixelArt.TryFrames("missing", out _);
             GameSettings.Toggle("pixel_art"); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             bool pixelOff = !route.PixelPictureActive && route.PixelScale == 0 && route.Camera.orthographicSize == 5.0625f;
