@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.59.0-phase63");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.60.0-phase64");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -423,13 +423,14 @@ namespace BlueMapMigration.Completion
 
             // --- The new pixel-art look, step 1: the picture at whole multiples, the switch and the sheets ---
             var p648 = PixelPicture.For(1152, 648); var p720 = PixelPicture.For(1280, 720); var p1080 = PixelPicture.For(1920, 1080); var p1440 = PixelPicture.For(2560, 1440); var p2160 = PixelPicture.For(3840, 2160);
-            bool wholeMultiples = p648.Scale == 1 && p720.Scale == 1 && p1080.Scale == 2 && p1440.Scale == 2 && p2160.Scale == 4 && p648.OrthographicSize == 5.0625f && p648.SourceViewHeight == 324f
-                && p720.OrthographicSize == 5.625f && p1080.OrthographicSize == 4.21875f && p1440.OrthographicSize == 5.625f && p2160.OrthographicSize == 4.21875f && p1080.Width == 960 && p1080.Height == 540 && p2160.Width == 960;
+            // Style 2: about 640 x 360 drawn pixels of 32 per tile, at whole multiples.
+            bool wholeMultiples = p648.Scale == 2 && p720.Scale == 2 && p1080.Scale == 3 && p1440.Scale == 4 && p2160.Scale == 6 && p648.OrthographicSize == 5.0625f && p648.SourceViewHeight == 324f
+                && p720.OrthographicSize == 5.625f && p1080.OrthographicSize == 5.625f && p1440.OrthographicSize == 5.625f && p2160.OrthographicSize == 5.625f && p1080.Width == 640 && p1080.Height == 360 && p2160.Width == 640;
             bool pixelOffByDefault = !GameSettings.PixelArt && !route.PixelPictureActive && route.PixelScale == 0;
             route.StyleEnabled = true; route.Tick(.1); bool needsSwitch = !route.PixelPictureActive;
             GameSettings.Toggle("pixel_art"); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             Vector3 eye = route.Camera.transform.position;
-            bool pixelOn = route.PixelPictureActive && route.PixelScale == 1 && route.Camera.orthographicSize == 5.0625f && Mathf.Abs(eye.x * 64 - Mathf.Round(eye.x * 64)) < .001f && Mathf.Abs(eye.y * 64 - Mathf.Round(eye.y * 64)) < .001f;
+            bool pixelOn = route.PixelPictureActive && route.PixelScale == 2 && route.Camera.orthographicSize == 5.0625f && Mathf.Abs(eye.x * 32 - Mathf.Round(eye.x * 32)) < .001f && Mathf.Abs(eye.y * 32 - Mathf.Round(eye.y * 32)) < .001f;
             // Step 2: with the new look on, grass, path and water are drawn anew over the original tiles.
             var ground = route.PixelGround; var groundNodes = ground == null || ground.Root == null ? new SpriteRenderer[0] : ground.Root.GetComponentsInChildren<SpriteRenderer>();
             bool groundOn = ground != null && ground.Ground > 100 && ground.Joined > 10 && ground.Details > 0 && ground.Pages >= 1 && groundNodes.Length == ground.Ground + ground.Details + ground.Standing
@@ -453,7 +454,7 @@ namespace BlueMapMigration.Completion
             yield return new WaitForEndOfFrame();
             var heroNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.sprite != null && node.sprite.name.StartsWith("hero:", StringComparison.Ordinal)).ToArray();
             bool heroOn = heroRight && heroLeft && heroUp && heroDown && heroNodes.Length == 1 && heroNodes[0].sprite.rect.width == 64 && heroNodes[0].sprite.rect.height == 96
-                && heroNodes[0].sprite.pixelsPerUnit == 64 && heroNodes[0].sprite.texture.filterMode == FilterMode.Point;
+                && heroNodes[0].sprite.pixelsPerUnit == 32 && heroNodes[0].sprite.texture.filterMode == FilterMode.Point;
             // The villagers of the new look: as tall as the hero, standing on their feet.
             var peopleNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.enabled && node.sprite != null && node.sprite.name.StartsWith("people:", StringComparison.Ordinal)).ToArray();
             bool peopleOn = peopleNodes.Length >= 3 && peopleNodes.Any(node => node.sprite.name.StartsWith("people:op_", StringComparison.Ordinal)) && peopleNodes.Select(node => node.sprite.name.Split(':')[1]).Distinct().Count() >= 3
@@ -609,7 +610,7 @@ namespace BlueMapMigration.Completion
             var wornNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.sprite != null && node.sprite.name.StartsWith("hero:", StringComparison.Ordinal)).ToArray();
             int wornBlue = wornNodes.Length == 1 && wornNodes[0].sprite.texture.isReadable ? wornNodes[0].sprite.texture.GetPixels32().Count(pixel => pixel.a == 255 && pixel.r == 0x36 && pixel.g == 0x62 && pixel.b == 0xa8) : -1;
             bool wornShown = wornNodes.Length == 1 && wornNodes[0].sprite.name.StartsWith("hero:down:", StringComparison.Ordinal) && wornNodes[0].sprite.texture.name == "hero-wardrobe" && wornNodes[0].sprite.rect.width == 64 && wornNodes[0].sprite.rect.height == 96
-                && wornNodes[0].sprite.pixelsPerUnit == 64 && wornNodes[0].sprite.texture.filterMode == FilterMode.Point && wornNodes[0].sprite.texture.width == 1792 && wornNodes[0].sprite.texture.height == 288;
+                && wornNodes[0].sprite.pixelsPerUnit == 32 && wornNodes[0].sprite.texture.filterMode == FilterMode.Point && wornNodes[0].sprite.texture.width == 1792 && wornNodes[0].sprite.texture.height == 288;
             // The icons: things laid on the ground show the icon of the new look, twice enlarged; the bag draws its icons in the new look, a whole number of times enlarged.
             var iconArt = world.RoutePresentation; string[] iconItems = { "potion", "sword_iron", "prof_copper_ore", "or_pumpkin", "gear_iron_armor", "heart" }; int iconsBefore = iconArt.PixelPickups;
             for (int i = 0; i < iconItems.Length; i++) iconArt.SpawnPickup("probe-icon/" + i, iconItems[i], world.Position + new Vector2(-100 + i * 40, 76));

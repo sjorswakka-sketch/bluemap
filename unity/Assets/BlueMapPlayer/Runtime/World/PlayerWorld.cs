@@ -450,8 +450,11 @@ namespace BlueMapMigration.Player
                 // An acting frame shows only a sleeve at the shoulder of the arm that strikes (make_wardrobe.py, SHOULDER: pixels in the frame of 64 by 96; the hero stands on pixel 90).
                 // The picture of the sword or the bow brings the arm. Seen from the front or the back the hero is mirrored when he aims to the left, so the arm does not cross his face.
                 Vector2 aim=striking?Combat.Player.AttackDirection:Combat.Player.BowDirection;if(view<2&&aim.x<0)actor.flipX=true;
-                float x=view==2?33:42,y=38;
-                heroHand=new Vector2((actor.flipX?32-x:x-32)/64,(90-y)/64);
+                // Style 2: the wardrobe index says where the shoulder is, how dense the frames are and where the feet stand.
+                if(heroWardrobe==null)heroWardrobe=new HeroWardrobe();
+                float x=view==2?33:42,y=38,density=64,middle=32,feet=90;
+                if(heroWardrobe.TryShoulder(HeroViews[view],out var shoulder)){x=shoulder.x;y=shoulder.y;density=heroWardrobe.PixelsPerUnit;middle=heroWardrobe.FrameWidth/2f;feet=heroWardrobe.FeetRow;}
+                heroHand=new Vector2((actor.flipX?middle-x:x-middle)/density,(feet-y)/density);
             }
             return true;
         }

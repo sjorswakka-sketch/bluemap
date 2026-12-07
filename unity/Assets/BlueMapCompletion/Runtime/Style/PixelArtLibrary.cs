@@ -6,13 +6,13 @@ namespace BlueMapMigration.Completion
 {
  /// <summary>
  /// The drawings of the new look: ordinary PNG sprite sheets in Resources/BlueMapPixelArt with one list (index.json)
- /// that names the frames. A sheet can be replaced by hand-made art without touching code, as long as the frame
+ /// that names the frames. A sheet may set its own pixelsPerUnit (style 2 draws 32 per tile). A sheet can be replaced by hand-made art without touching code, as long as the frame
  /// size stays the same. The original Godot drawings are never changed; this is a layer of the Unity version.
  /// </summary>
  public sealed class PixelArtLibrary
  {
   [Serializable] sealed class Index{public int pixelsPerUnit=64;public Sheet[] sheets=new Sheet[0];}
-  [Serializable] sealed class Sheet{public string id="",file="";public int x=0,y=0,width=0,height=0,frames=1;public float pivotX=.5f,pivotY=0;}
+  [Serializable] sealed class Sheet{public string id="",file="";public int x=0,y=0,width=0,height=0,frames=1,pixelsPerUnit=0;public float pivotX=.5f,pivotY=0;}
   public const string Folder="BlueMapPixelArt/";
   readonly Dictionary<string,Sprite[]> sheets=new Dictionary<string,Sprite[]>(StringComparer.Ordinal);
   static PixelArtLibrary shared;
@@ -49,7 +49,7 @@ namespace BlueMapMigration.Completion
     var frames=new Sprite[sheet.frames];
     for(int i=0;i<frames.Length;i++)
     {
-     frames[i]=Sprite.Create(texture,new Rect(sheet.x+i*sheet.width,texture.height-sheet.y-sheet.height,sheet.width,sheet.height),new Vector2(sheet.pivotX,sheet.pivotY),index.pixelsPerUnit,0,SpriteMeshType.FullRect);
+     frames[i]=Sprite.Create(texture,new Rect(sheet.x+i*sheet.width,texture.height-sheet.y-sheet.height,sheet.width,sheet.height),new Vector2(sheet.pivotX,sheet.pivotY),sheet.pixelsPerUnit>0?sheet.pixelsPerUnit:index.pixelsPerUnit,0,SpriteMeshType.FullRect);
      frames[i].name=sheet.id+":"+i;
     }
     sheets.Add(sheet.id,frames);Sprites+=frames.Length;

@@ -1,18 +1,14 @@
 {
+ "style": 2,
  "materials": [
   "huid",
-  "haar",
-  "linnen",
-  "blauw",
-  "broek",
   "leer",
   "metaal",
-  "gras",
-  "aarde",
-  "rots",
-  "water",
-  "dak",
-  "licht"
+  "goud",
+  "linnen",
+  "oog",
+  "wit",
+  "blos"
  ],
  "slots": [
   "tuniek",
@@ -24,46 +20,18 @@
  ],
  "ramps": {
   "huid": [
-   "5a2f3e",
-   "8f4a46",
-   "c47a5c",
-   "e6a67c",
-   "f8cfa0"
-  ],
-  "haar": [
-   "2a1a30",
-   "4c2a32",
-   "78422e",
-   "a8662f",
-   "dc9c4c"
-  ],
-  "linnen": [
-   "453c54",
-   "77686e",
-   "a89a88",
-   "d2c6a4",
-   "f2eaca"
-  ],
-  "blauw": [
-   "1c2148",
-   "27397a",
-   "3662a8",
-   "4f92cc",
-   "92d2ea"
-  ],
-  "broek": [
-   "2b1e30",
-   "49303c",
-   "6c4a42",
-   "8e6a50",
-   "b2906a"
+   "5a3436",
+   "9a5a4e",
+   "d68e74",
+   "f2b896",
+   "ffe0c4"
   ],
   "leer": [
-   "22182a",
-   "3e2632",
-   "5e3a34",
-   "845438",
-   "ac7a40"
+   "2e1c18",
+   "523024",
+   "7a4a30",
+   "a06a44",
+   "c49264"
   ],
   "metaal": [
    "3a3552",
@@ -72,60 +40,105 @@
    "d8dcd8",
    "f8f4e0"
   ],
-  "gras": [
+  "goud": [
+   "5a4018",
+   "9a7428",
+   "c8a040",
+   "e8c058",
+   "fff0b0"
+  ],
+  "linnen": [
+   "5e5a6a",
+   "9a96a4",
+   "cfcbd0",
+   "f0ece6",
+   "ffffff"
+  ],
+  "oog": [
+   "2a1a2e",
+   "2a1a2e",
+   "2a1a2e",
+   "2a1a2e",
+   "2a1a2e"
+  ],
+  "wit": [
+   "ffffff",
+   "ffffff",
+   "ffffff",
+   "ffffff",
+   "ffffff"
+  ],
+  "blos": [
+   "f09c94",
+   "f09c94",
+   "f09c94",
+   "f09c94",
+   "f09c94"
+  ],
+  "blauw": [
+   "1a1e44",
+   "2a3a7a",
+   "3c5cb0",
+   "5a86d8",
+   "8cb4f0"
+  ],
+  "grijs": [
+   "22202e",
+   "383650",
+   "504e6e",
+   "6e6c90",
+   "9290b0"
+  ],
+  "haarbruin": [
+   "2e1a1e",
+   "5a3424",
+   "8a5434",
+   "b47a48",
+   "d8a468"
+  ],
+  "rood": [
+   "3c1424",
+   "6e2030",
+   "a8343c",
+   "d85a4a",
+   "f49a70"
+  ],
+  "oranje": [
+   "5a2418",
+   "a44a20",
+   "e07a2c",
+   "f8a848",
+   "ffd27a"
+  ],
+  "groen": [
    "1b3330",
    "25492e",
    "35602f",
    "4c7a36",
-   "6c9440",
-   "94ae52"
+   "6c9440"
   ],
-  "aarde": [
-   "3a2a32",
-   "584236",
-   "765a42",
-   "927652",
-   "ae9468",
-   "c8b488"
+  "paars": [
+   "2a1a3e",
+   "4a2a62",
+   "6e3e8a",
+   "9662b0",
+   "c094d4"
   ],
-  "rots": [
-   "2c2834",
-   "463f42",
-   "625a54",
-   "827868",
-   "a49a82",
-   "c4bca0"
-  ],
-  "water": [
-   "0f2438",
-   "163c50",
-   "22586a",
-   "3c7c80",
-   "6ea494",
-   "a8c8b0"
-  ],
-  "dak": [
-   "3c1c30",
-   "622a32",
-   "8c3e34",
-   "b25c3c",
-   "d4844c"
-  ],
-  "licht": [
-   "c0dcde",
-   "e4f0ec",
-   "fbf6dc",
-   "f4d27a",
-   "e8a44c"
+  "geel": [
+   "5a4418",
+   "9a7a24",
+   "d4ac34",
+   "f0d260",
+   "fff2a8"
   ]
  },
  "defaults": {
-  "tuniek": "linnen",
-  "broek": "broek",
-  "haar": "haar",
-  "mantel": "blauw",
-  "sjaal": "blauw",
-  "hoed": "aarde"
+  "tuniek": "blauw",
+  "broek": "grijs",
+  "haar": "haarbruin",
+  "mantel": "rood",
+  "sjaal": "oranje",
+  "hoed": "leer"
  },
  "palette": [
   "2a1a30",
@@ -191,7 +204,57 @@
   "e4f0ec",
   "fbf6dc",
   "f4d27a",
-  "e8a44c"
+  "e8a44c",
+  "1a1e44",
+  "2a3a7a",
+  "3c5cb0",
+  "5a86d8",
+  "8cb4f0",
+  "22202e",
+  "383650",
+  "504e6e",
+  "6e6c90",
+  "9290b0",
+  "2e1a1e",
+  "5a3424",
+  "8a5434",
+  "b47a48",
+  "d8a468",
+  "3c1424",
+  "6e2030",
+  "a8343c",
+  "d85a4a",
+  "f49a70",
+  "5a2418",
+  "a44a20",
+  "e07a2c",
+  "f8a848",
+  "ffd27a",
+  "2a1a3e",
+  "4a2a62",
+  "6e3e8a",
+  "9662b0",
+  "c094d4",
+  "5a4418",
+  "9a7a24",
+  "d4ac34",
+  "f0d260",
+  "fff2a8",
+  "5a3436",
+  "9a5a4e",
+  "d68e74",
+  "f2b896",
+  "ffe0c4",
+  "2e1c18",
+  "523024",
+  "7a4a30",
+  "a06a44",
+  "c49264",
+  "5e5a6a",
+  "9a96a4",
+  "cfcbd0",
+  "f0ece6",
+  "ffffff"
  ],
  "levels": [
   0.42,
@@ -203,6 +266,8 @@
  "tones": 30,
  "frameWidth": 64,
  "frameHeight": 96,
+ "pixelsPerUnit": 32,
+ "pivotY": 0.0625,
  "views": [
   "down",
   "up",
@@ -315,7 +380,7 @@
   "dubbelstaart": "staartjes",
   "knotjes": "staartjes"
  },
- "covers": 120,
+ "covers": 157,
  "sheets": [
   "body-00",
   "body-01",
@@ -350,5 +415,19 @@
   "hat-2",
   "hat-3",
   "hat-4"
- ]
+ ],
+ "shoulders": {
+  "down": [
+   38.9,
+   69.8
+  ],
+  "up": [
+   38.9,
+   69.6
+  ],
+  "left": [
+   31.7,
+   72.0
+  ]
+ }
 }

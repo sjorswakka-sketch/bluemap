@@ -71,6 +71,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[61], '0.57.0-phase61')
         self.assertEqual(package.PREVIEW_VERSIONS[62], '0.58.0-phase62')
         self.assertEqual(package.PREVIEW_VERSIONS[63], '0.59.0-phase63')
+        self.assertEqual(package.PREVIEW_VERSIONS[64], '0.60.0-phase64')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -81,8 +82,9 @@ class CompletionContractTests(unittest.TestCase):
         # The new look is built in steps: it stays off until the player switches it on.
         self.assertIn('static bool Default(string key)=>key!="pixel_art"&&', settings)
         picture = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelPicture.cs').read_text(encoding='utf-8')
-        self.assertIn('public const int ArtPixelsPerTile=64,BaseHeight=540;', picture)
-        self.assertIn('new Plan(Mathf.Max(1,screenHeight/BaseHeight),screenWidth,screenHeight)', picture)
+        # Style 2 (0.60): 32 drawn pixels per tile, about 640 x 360, the nearest whole multiple.
+        self.assertIn('public const int ArtPixelsPerTile=32,BaseHeight=360;', picture)
+        self.assertIn('new Plan(Mathf.Max(1,Mathf.RoundToInt(screenHeight/(float)BaseHeight)),screenWidth,screenHeight)', picture)
         index = json.loads((ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Resources/BlueMapPixelArt/index.json').read_text(encoding='utf-8'))
         # Step 3 added the objects of the map; the ground sheets of step 2 come first and are unchanged.
         # A new picture of a loose drawing is exactly twice the size of the original capture it replaces.
@@ -92,7 +94,7 @@ class CompletionContractTests(unittest.TestCase):
         hero = {s['id']: s for s in index['sheets'] if s['id'].startswith('hero:')}
         self.assertEqual(sorted(hero), sorted('hero:' + view + ':' + part for view in ('down', 'up', 'left') for part in ('idle', 'walk', 'run', 'act')))
         for sheet in hero.values():
-            self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY']), ('hero', 64, 96, 0.5, 0.0625))
+            self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY'], sheet['pixelsPerUnit']), ('hero', 64, 96, 0.5, 0.0625, 32))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
         self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (689, 3185))
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
@@ -374,7 +376,8 @@ class CompletionContractTests(unittest.TestCase):
         # The arm aims: a picture of the sword or the bow holds the arm from its middle on, and the game lays that middle on the shoulder of the hero's acting frame.
         self.assertIn('if(PixelGrip.HasValue)renderer.transform.localPosition=new Vector3(Mathf.Round(PixelGrip.Value.x*64)/64,Mathf.Round(PixelGrip.Value.y*64)/64,0);', combat_art)
         hero_world = (ROOT / 'unity/Assets/BlueMapPlayer/Runtime/World/PlayerWorld.cs').read_text(encoding='utf-8')
-        self.assertIn('float x=view==2?33:42,y=38;', hero_world)
+        # Style 2: the shoulder, the density and the feet come from the wardrobe index.
+        self.assertIn('if(heroWardrobe.TryShoulder(HeroViews[view],out var shoulder)){x=shoulder.x;y=shoulder.y;density=heroWardrobe.PixelsPerUnit;', hero_world)
         self.assertIn('if(view<2&&aim.x<0)actor.flipX=true;', hero_world)
         self.assertEqual([s['width'] for s in index['sheets'][648:659]], [182, 182, 198, 198, 222, 222, 238, 238, 112, 112, 112])
         for name in ('hand-wood', 'hand-iron', 'hand-crystal', 'hand-star', 'hand-bow'):
@@ -405,8 +408,10 @@ class CompletionContractTests(unittest.TestCase):
         # The hero's wardrobe: sheets without colour, laid together in the game (body, hair, hat) and painted with what the player wears.
         looks = art.parent / 'BlueMapHeroLooks'
         wardrobe = json.loads((looks / 'index.json').read_text(encoding='utf-8'))
-        self.assertEqual((len(wardrobe['sheets']), wardrobe['slots'], len(wardrobe['palette']), wardrobe['tones']), (33, ['tuniek', 'broek', 'haar', 'mantel', 'sjaal', 'hoed'], 64, 30))
-        self.assertEqual((len(wardrobe['shapes']), set(wardrobe['styles'].values()) == set(wardrobe['shapes']), wardrobe['styles']['zijvlecht'], wardrobe['styles']['afro'], wardrobe['covers']), (13, True, 'vlecht', 'krullen', 120))
+        self.assertEqual((len(wardrobe['sheets']), wardrobe['slots'], len(wardrobe['palette']), wardrobe['tones']), (33, ['tuniek', 'broek', 'haar', 'mantel', 'sjaal', 'hoed'], 114, 30))
+        # Style 2: made in Blender, 32 pixels per tile, the shoulder of the arm that strikes per direction.
+        self.assertEqual((wardrobe['style'], wardrobe['pixelsPerUnit'], wardrobe['pivotY'], sorted(wardrobe['shoulders'])), (2, 32, 0.0625, ['down', 'left', 'up']))
+        self.assertEqual((len(wardrobe['shapes']), set(wardrobe['styles'].values()) == set(wardrobe['shapes']), wardrobe['styles']['zijvlecht'], wardrobe['styles']['afro'], wardrobe['covers']), (13, True, 'vlecht', 'krullen', 157))
         hair_ids = set()
         for catalog in ('hair_m', 'hair_v'):
             hair_ids |= {i[2:] for i in __import__('re').findall(r'"value": "id"\s*\},\s*\{\s*"kind": "string",\s*"value": "([^"]+)"', (ROOT / 'migration/portable/catalogs' / (catalog + '.json')).read_text(encoding='utf-8'))}

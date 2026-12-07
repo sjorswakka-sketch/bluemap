@@ -10,7 +10,8 @@
    "height": 96,
    "frames": 6,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "hero:down:walk",
@@ -21,7 +22,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "terrain:grass",
@@ -296,7 +298,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "hero:down:act",
@@ -307,7 +310,8 @@
    "height": 96,
    "frames": 6,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "hero:up:idle",
@@ -318,7 +322,8 @@
    "height": 96,
    "frames": 6,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "hero:up:walk",
@@ -329,7 +334,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "hero:up:run",
@@ -340,7 +346,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "hero:up:act",
@@ -351,7 +358,8 @@
    "height": 96,
    "frames": 6,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "hero:left:idle",
@@ -362,7 +370,8 @@
    "height": 96,
    "frames": 6,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "hero:left:walk",
@@ -373,7 +382,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "hero:left:run",
@@ -384,7 +394,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "hero:left:act",
@@ -395,7 +406,8 @@
    "height": 96,
    "frames": 6,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "loose:node-a22370caba090f95bc1a",

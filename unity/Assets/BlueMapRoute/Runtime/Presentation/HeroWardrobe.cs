@@ -18,7 +18,8 @@ namespace BlueMapMigration.Route
         private static readonly int[] Starts={0,6,14,22},Counts={6,8,8,6};
         // Per hair style of the original (without the m_ or v_ in front) the shape that shows it; a hat that covers more pixels than `covers` hides the hair above its rim.
         private readonly Dictionary<string,string> styles=new Dictionary<string,string>(StringComparer.Ordinal);private readonly int covers;
-        private readonly Color32[][] materials,own;private readonly Color32[] palette;private readonly float[] levels;private readonly int tones,frameWidth,frameHeight;
+        private readonly Color32[][] materials,own;private readonly Color32[] palette;private readonly float[] levels;private readonly int tones,frameWidth,frameHeight,pixelsPerUnit=64;private readonly float pivotY=.0625f;
+        private readonly Dictionary<string,Vector2> shoulders=new Dictionary<string,Vector2>(StringComparer.Ordinal);
         private readonly Sprite[][] frames=new Sprite[12][];private Texture2D texture;
         /// <summary>The sheet and the colours shown now, such as hero-1013|c04040|...; a slot without a choice shows a dash.</summary>
         public string Look {get;private set;}="";
@@ -36,7 +37,11 @@ namespace BlueMapMigration.Route
             palette=Colours(index.Require("palette").Items);var steps=index.Require("levels").Items;levels=new float[steps.Count];
             for(int i=0;i<levels.Length;i++)levels[i]=(float)steps[i].AsDouble();
             foreach(var row in index.Require("styles").Entries)styles[row.Key.AsString()]=row.Value.AsString();covers=(int)index.Require("covers").AsInt64();
-            if(slots.Count!=6||tones<2||tones>254||frameWidth!=64||frameHeight!=96)throw new FormatException("Hero looks index does not fit");
+            // Style 2 draws 32 pixels per tile; the index says how dense the sheets are, where the feet stand and where the shoulders are.
+            if(index.TryGet("pixelsPerUnit",out var density))pixelsPerUnit=(int)density.AsInt64();
+            if(index.TryGet("pivotY",out var feet))pivotY=(float)feet.AsDouble();
+            if(index.TryGet("shoulders",out var points))foreach(var row in points.Entries){var xy=row.Value.Items;shoulders[row.Key.AsString()]=new Vector2((float)xy[0].AsDouble(),(float)xy[1].AsDouble());}
+            if(slots.Count!=6||tones<2||tones>254||frameWidth<16||frameHeight<16||pixelsPerUnit<8)throw new FormatException("Hero looks index does not fit");
         }
         private static Color32[] Colours(IReadOnlyList<FoundationValue> codes)
         {
@@ -115,13 +120,17 @@ namespace BlueMapMigration.Route
                     var list=frames[view*4+part]=new Sprite[Counts[part]];
                     for(int i=0;i<list.Length;i++)
                     {
-                        list[i]=Sprite.Create(texture,new Rect((Starts[part]+i)*frameWidth,texture.height-(view+1)*frameHeight,frameWidth,frameHeight),new Vector2(.5f,.0625f),64,0,SpriteMeshType.FullRect);
+                        list[i]=Sprite.Create(texture,new Rect((Starts[part]+i)*frameWidth,texture.height-(view+1)*frameHeight,frameWidth,frameHeight),new Vector2(.5f,pivotY),pixelsPerUnit,0,SpriteMeshType.FullRect);
                         list[i].name="hero:"+Views[view]+":"+Parts[part]+":"+i;
                     }
                 }
             }
             texture.SetPixels32(pixels);texture.Apply(false,false);Look=look;Painted++;
         }
+        /// <summary>Pixels per tile of the sheets and the size of one frame.</summary>
+        public int PixelsPerUnit=>pixelsPerUnit;public int FrameWidth=>frameWidth;public int FeetRow=>Mathf.RoundToInt(frameHeight*(1-pivotY));
+        /// <summary>Where the shoulder of the arm that strikes sits in a frame of one direction (pixels from the top left), if the index says so.</summary>
+        public bool TryShoulder(string view,out Vector2 at)=>shoulders.TryGetValue(view,out at);
         /// <summary>The pictures of one direction (down, up, left) and movement (idle, walk, run, act): direction times four plus movement.</summary>
         public IReadOnlyList<Sprite> Frames(int key)=>frames[key];
         public void Dispose()
