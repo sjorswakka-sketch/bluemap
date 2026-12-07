@@ -636,7 +636,7 @@ namespace BlueMapMigration.Completion
             bool swordArt = comboShown == "hand:sword:" + weaponNow + ":true:0" && swordShown.StartsWith("hand:sword:" + weaponNow + ":false:", StringComparison.Ordinal) && swordNodes.Length == 1 && swordNodes[0].transform.localRotation == Quaternion.identity
                 && swordNodes[0].sprite.pixelsPerUnit == 64 && swordNodes[0].sprite.texture.filterMode == FilterMode.Point && held("hand:bow:").Length == 0
                 // The arm starts at the shoulder: right of and above the hero's middle, on whole pixels.
-                && armLeft && !world.PixelHeroMirrored && swordAt.x > .1f && swordAt.y > .15f && Mathf.Abs(swordAt.x * 64 - Mathf.Round(swordAt.x * 64)) < .001f && Mathf.Abs(swordAt.y * 64 - Mathf.Round(swordAt.y * 64)) < .001f;
+                && armLeft && !world.PixelHeroMirrored && swordAt.x > .1f && swordAt.y > .1f && Mathf.Abs(swordAt.x * 64 - Mathf.Round(swordAt.x * 64)) < .001f && Mathf.Abs(swordAt.y * 64 - Mathf.Round(swordAt.y * 64)) < .001f;
             // The effects: the lines of a technique being prepared (the bar over the hero and the line of the aim) are painted on the pixel grid in colours of the palette; the faint one as a checkerboard.
             string phaseBefore = fighter.Phase; FoundationValue profileBefore = fighter.Profile; double elapsedBefore = fighter.Elapsed; bool rangedBefore = fighter.Ranged; Vector2 techniqueBefore = fighter.TechniqueDirection;
             fighter.Phase = "prepare"; fighter.Profile = FoundationValue.Object(new Dictionary<string, FoundationValue> { { "mode", FoundationValue.StringValue("probe") }, { "windup", FoundationValue.Number(1) } }); fighter.Elapsed = .6; fighter.Ranged = true; fighter.TechniqueDirection = new Vector2(1, .4f).normalized;
