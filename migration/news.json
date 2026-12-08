@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "De hele game krijgt stijl 2, de nieuwe pixel-art look: na de held volgen het dorp, de bewoners, de dieren en wezens, de gebieden, de wapens en effecten en tot slot de menu's, een groot stuk per update. Zet de nieuwe look aan in het spel via Instellingen.",
-    "en": "The whole game is getting style 2, the new pixel-art look: after the hero come the village, the villagers, the animals and creatures, the areas, the weapons and effects and finally the menus, one big piece per update. Turn the new look on in the game under Settings."
+    "nl": "De hele game krijgt stijl 2, de nieuwe pixel-art look: na de held en het dorp volgen de bewoners, de dieren en wezens, de gebieden, de wapens en effecten en tot slot de menu's, een groot stuk per update. Zet de nieuwe look aan in het spel via Instellingen.",
+    "en": "The whole game is getting style 2, the new pixel-art look: after the hero and the village come the villagers, the animals and creatures, the areas, the weapons and effects and finally the menus, one big piece per update. Turn the new look on in the game under Settings."
   },
   "updates": [
+    {
+      "version": "0.61",
+      "date": "8 dec 2026",
+      "text": {
+        "nl": "Het dorp in stijl 2: nieuw gras, nieuwe paden en water, huizen met pannendaken en luiken, ronde bomen, de gebouwen langs het plein, lantaarns, de fontein en de bewaarsteen.",
+        "en": "The village in style 2: new grass, paths and water, houses with tiled roofs and shutters, round trees, the buildings by the square, lanterns, the fountain and the save stone."
+      }
+    },
     {
       "version": "0.60",
       "date": "7 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "Pijlen, stenen, slijmballen en bollen zijn nieuw getekend. Ze worden niet meer gedraaid, dus hun pixels blijven recht.",
         "en": "Arrows, rocks, slime balls and orbs are newly drawn. They are no longer turned, so their pixels stay straight."
-      }
-    },
-    {
-      "version": "0.56",
-      "date": "6 dec 2026",
-      "text": {
-        "nl": "De effecten in een gevecht zijn nu van pixels: waarschuwingen, ringen, de lijnen van je technieken en de vonken passen bij de nieuwe look.",
-        "en": "The effects in a fight are now made of pixels: warnings, rings, the lines of your techniques and the sparks fit the new look."
       }
     }
   ]

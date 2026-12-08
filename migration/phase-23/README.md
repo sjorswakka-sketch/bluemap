@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.60](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase64-preview-da36c9b9), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.61](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase65-preview-0bca8203), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -374,6 +374,14 @@ Stijl 2 is de nieuwe standaard voor de hele game (zie `BOUWPLAN-V2.md` naast de 
 Nog niet goed: alleen de held is in stijl 2; de rest van de nieuwe look is twee keer zo fijn getekend en staat nu op het grovere raster; het zwaard en de boog zijn nog oud.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase64-preview-da36c9b9), versie 0.60.0-phase64. ZIP `BlueMapUnityPreview-phase-64-da36c9b9-Windows-x64.zip`: 79,709,471 bytes, SHA256 `8f103ff199d9fc5a6731a9e06764e8f7ea4f94f4af6b26d1b505ff4ede8990d3`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.61: het dorp in stijl 2
+
+Het dorp is opnieuw getekend in stijl 2, met Python-code in `pixel-art/style2` naast de repo: `style2.py` geeft 26 materialen met elk vijf tinten en licht van linksboven, `ground/make_ground.py` maakt gras, pad, water, bloemen en plukjes, `objects/make_objects2.py` de bomen, struiken, stenen, hekken, put, kisten, bruggen, daken, muren, ramen en deuren, `landmarks/` de gebouwen langs het plein en `smallloose/` de lantaarn, het bord, de fontein en de bewaarsteen. Alles is getekend op 32 pixels per tegel en wordt door `apply_village.py` twee keer zo groot op de plaats van de oude tekening gezet, zodat namen, maten en de index gelijk blijven. `PixelTerrain` beslist de randen tussen grondsoorten nu per getekende pixel (blokjes van 2 bij 2) in de kleuren van stijl 2.
+
+Nog niet goed: de dorpelingen, dieren, schietschijven, bijenkorf, vaten, grondstoffen en de waterval zijn nog oud; gras, pad, water en bomen zijn ook in andere gebieden nieuw, naast tekeningen in de oude look.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase65-preview-0bca8203), versie 0.61.0-phase65. ZIP `BlueMapUnityPreview-phase-65-0bca8203-Windows-x64.zip`: 79,647,380 bytes, SHA256 `6a56b72b33c1a1c78675e97b4912aac7eed9a92e5854cc87a05d71596f6abc64`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
