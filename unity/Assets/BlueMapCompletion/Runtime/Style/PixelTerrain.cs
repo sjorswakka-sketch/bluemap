@@ -21,10 +21,11 @@ namespace BlueMapMigration.Completion
  {
   public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;
   const float Round=26f;const int PageTiles=16;
-  static readonly Color32 GrassShade=new Color32(0x25,0x49,0x2e,255),GrassLit=new Color32(0x6c,0x94,0x40,255),EarthDark=new Color32(0x3a,0x2a,0x32,255),EarthDeep=new Color32(0x58,0x42,0x36,255),
-   WaterDeep=new Color32(0x16,0x3c,0x50,255),WaterMid=new Color32(0x22,0x58,0x6a,255),WaterClear=new Color32(0x3c,0x7c,0x80,255),WaterPale=new Color32(0x6e,0xa4,0x94,255),WaterFoam=new Color32(0xa8,0xc8,0xb0,255),
+  // Style 2: the edges use the ladders of grass, dirt and water (stijlproef8); WaterDeep is the base tone of the water picture.
+  static readonly Color32 GrassShade=new Color32(0x37,0x5a,0x3c,255),GrassLit=new Color32(0x6c,0x94,0x52,255),EarthDark=new Color32(0x4a,0x38,0x30,255),EarthDeep=new Color32(0x6a,0x50,0x40,255),
+   WaterDeep=new Color32(0x1c,0x3f,0x66,255),WaterMid=new Color32(0x28,0x5f,0x8c,255),WaterClear=new Color32(0x3d,0x86,0xb0,255),WaterPale=new Color32(0x79,0xbf,0xd8,255),WaterFoam=new Color32(0xd8,0xf0,0xf4,255),
    RockDark=new Color32(0x2c,0x28,0x34,255),RockDeep=new Color32(0x46,0x3f,0x42,255),RockMid=new Color32(0x82,0x78,0x68,255),RockLit=new Color32(0xa4,0x9a,0x82,255),SandShade=new Color32(0x92,0x76,0x52,255),Surf=new Color32(0xe4,0xf0,0xec,255),
-   SnowShade=new Color32(0x92,0xd2,0xea,255),SnowEdge=new Color32(0xc0,0xdc,0xde,255),IceShade=new Color32(0x4f,0x92,0xcc,255),IceDeep=new Color32(0x36,0x62,0xa8,255),SandLit=new Color32(0xae,0x94,0x68,255),EarthMid=new Color32(0x76,0x5a,0x42,255),BogLeaf=new Color32(0x4c,0x7a,0x36,255),BogMoss=new Color32(0x35,0x60,0x2f,255);
+   SnowShade=new Color32(0x92,0xd2,0xea,255),SnowEdge=new Color32(0xc0,0xdc,0xde,255),IceShade=new Color32(0x4f,0x92,0xcc,255),IceDeep=new Color32(0x36,0x62,0xa8,255),SandLit=new Color32(0xae,0x94,0x68,255),EarthMid=new Color32(0x8c,0x70,0x58,255),BogLeaf=new Color32(0x4c,0x7a,0x36,255),BogMoss=new Color32(0x35,0x60,0x2f,255);
   // The kinds of ground from low to high; a kind grows into every lower kind beside it. Noise is the picture that makes the edges ragged.
   // Sixteen kinds: the ring of neighbours holds four bits for each, so this is the most there can be.
   const int Sea=0,Shore=1,Water=2,Bog=3,Ice=4,Mud=5,Sand=6,Path=7,Dune=8,Desert=9,Grass=10,Snow=11,Cliff=12,Sandstone=13,Cave=14,Rock=15,Noise=16;
@@ -308,18 +309,19 @@ namespace BlueMapMigration.Completion
    var node=new GameObject("New look tile");node.transform.SetParent(parent,false);node.transform.localPosition=at;
    var renderer=node.AddComponent<SpriteRenderer>();renderer.sprite=sprite;renderer.sharedMaterial=material;renderer.sortingOrder=order;
   }
-  /// <summary>Draws one tile where a higher kind of ground grows into this one. Rows in the page run upward.</summary>
+  /// <summary>Draws one tile where a higher kind of ground grows into this one. Rows in the page run upward.
+  /// Style 2: it decides per drawn pixel, a block of 2x2 texture pixels, so no edge falls between two drawn pixels.</summary>
   static void Compose(Sheet art,int rank,long ring,int cellX,int cellY,Color32[] page,int left,int bottom)
   {
    int stride=PageTiles*Tile;
-   for(int py=0;py<Tile;py++)for(int px=0;px<Tile;px++)
+   for(int py=0;py<Tile;py+=2)for(int px=0;px<Tile;px+=2)
    {
-    int gx=cellX*Tile+px,gy=cellY*Tile+py;
+    int gx=cellX*Tile+px,gy=cellY*Tile+py;float fx=px+.5f,fy=py+.5f;
     float best=1e9f,side=1e9f,level=1e9f;int other=-1;bool lit=false;int bit=0;
     for(int oy=-1;oy<=1;oy++)for(int ox=-1;ox<=1;ox++)
     {
      if(ox==0&&oy==0)continue;int neighbour=(int)(ring>>bit&15);bit+=4;if(neighbour==0)continue;
-     float dx=ox<0?px+1:ox>0?Tile-px:0,dy=oy<0?py+1:oy>0?Tile-py:0,d=Mathf.Sqrt(dx*dx+dy*dy);
+     float dx=ox<0?fx+1:ox>0?Tile-fx:0,dy=oy<0?fy+1:oy>0?Tile-fy:0,d=Mathf.Sqrt(dx*dx+dy*dy);
      if(oy==0)side=Mathf.Min(side,d);if(ox==0)level=Mathf.Min(level,d);
      if(d<best||(d==best&&neighbour>other)){best=d;other=neighbour;lit=ox<0||oy<0;}
     }
@@ -329,34 +331,34 @@ namespace BlueMapMigration.Completion
     if(other>=0)
     {
      float reach=rank==Path?4+10*n:3+7*n;
-     if(best<reach){colour=art.At(other,gx,gy);if(best>=reach-1.2f){if(other==Grass)colour=lit?GrassShade:GrassLit;else if(other==Cliff)colour=lit?RockDark:RockLit;else if(other==Rock)colour=lit?RockDark:RockMid;else if(other==Sandstone)colour=lit?EarthDark:SandLit;else if(other==Snow)colour=lit?SnowShade:SnowEdge;else if(other==Ice)colour=lit?IceShade:SnowEdge;}}
-     else if(rank==Path){if(best<reach+(lit?3f:1.2f))colour=best<reach+1.2f?EarthDark:EarthDeep;}
+     if(best<reach){colour=art.At(other,gx,gy);if(best>=reach-2f){if(other==Grass)colour=lit?GrassShade:GrassLit;else if(other==Cliff)colour=lit?RockDark:RockLit;else if(other==Rock)colour=lit?RockDark:RockMid;else if(other==Sandstone)colour=lit?EarthDark:SandLit;else if(other==Snow)colour=lit?SnowShade:SnowEdge;else if(other==Ice)colour=lit?IceShade:SnowEdge;}}
+     else if(rank==Path){if(best<reach+(lit?4f:2f))colour=best<reach+2f?EarthDark:EarthDeep;}
      else if(rank==Water)
      {
       // Fresh water: a dark bank (earth, or deep water under snow and ice), then pale and clear water.
-      if(best<reach+2.4f)colour=other==Snow||other==Ice?(n>.45f?IceDeep:IceShade):n>.45f?EarthDark:EarthDeep;
-      else if(best<reach+4.4f)colour=n>.7f?WaterFoam:WaterPale;
+      if(best<reach+2f)colour=other==Snow||other==Ice?(n>.45f?IceDeep:IceShade):n>.45f?EarthDark:EarthDeep;
+      else if(best<reach+4f)colour=n>.7f?WaterFoam:WaterPale;
       else if(best<reach+8+6*n)colour=WaterClear;
       else if(best<reach+14+10*n&&colour.r==WaterDeep.r&&colour.g==WaterDeep.g&&colour.b==WaterDeep.b)colour=WaterMid;
      }
      // Bog water: a dark bank of earth, then a rim of duckweed.
-     else if(rank==Bog){if(best<reach+2.4f)colour=n>.45f?EarthDark:EarthDeep;else if(best<reach+5)colour=n>.6f?BogLeaf:BogMoss;}
+     else if(rank==Bog){if(best<reach+2f)colour=n>.45f?EarthDark:EarthDeep;else if(best<reach+4)colour=n>.6f?BogLeaf:BogMoss;}
      else if(rank<=Shore)
      {
       // The sea: only a paler seam where deep meets shallow, surf where it meets the land.
-      if(other==Shore){if(best<reach+3)colour=WaterClear;}
-      else if(best<reach+2.4f)colour=n>.3f?Surf:WaterFoam;
-      else if(best<reach+5)colour=n>.6f?WaterFoam:WaterPale;
+      if(other==Shore){if(best<reach+4)colour=WaterClear;}
+      else if(best<reach+2f)colour=n>.3f?Surf:WaterFoam;
+      else if(best<reach+4)colour=n>.6f?WaterFoam:WaterPale;
       else if(rank==Sea&&best<reach+10+6*n)colour=WaterMid;
      }
      // Sandstone stands high: a deep shade below and right of it.
-     else if(other==Sandstone){if(best<reach+(lit?6f:1.5f))colour=best<reach+(lit?3f:1.5f)?EarthDeep:EarthMid;}
+     else if(other==Sandstone){if(best<reach+(lit?6f:2f))colour=best<reach+(lit?4f:2f)?EarthDeep:EarthMid;}
      // The cave floor lies in the shade of the rock above and left of it.
-     else if(rank==Cave){if(best<reach+(lit?6f:1.5f))colour=best<reach+(lit?3f:1.5f)?RockDark:RockDeep;}
+     else if(rank==Cave){if(best<reach+(lit?6f:2f))colour=best<reach+(lit?4f:2f)?RockDark:RockDeep;}
      // Beach, dune, grass, ice and snow: the shade of the higher ground beside them.
-     else if(best<reach+(lit?2.4f:1.2f))colour=rank==Grass?GrassShade:rank==Mud?EarthDark:rank==Ice?IceShade:rank==Snow?SnowShade:SandShade;
+     else if(best<reach+(lit?4f:2f))colour=rank==Grass?GrassShade:rank==Mud?EarthDark:rank==Ice?IceShade:rank==Snow?SnowShade:SandShade;
     }
-    colour.a=255;page[(bottom+Tile-1-py)*stride+left+px]=colour;
+    colour.a=255;int top=(bottom+Tile-1-py)*stride+left+px;page[top]=page[top+1]=page[top-stride]=page[top-stride+1]=colour;
    }
   }
   /// <summary>Frees the pictures made for one map when that map is put away.</summary>
