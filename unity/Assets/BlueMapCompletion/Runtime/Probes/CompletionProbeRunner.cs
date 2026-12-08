@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.61.0-phase65");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.62.0-phase66");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -458,7 +458,7 @@ namespace BlueMapMigration.Completion
             // The villagers of the new look: as tall as the hero, standing on their feet.
             var peopleNodes = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Where(node => node.enabled && node.sprite != null && node.sprite.name.StartsWith("people:", StringComparison.Ordinal)).ToArray();
             bool peopleOn = peopleNodes.Length >= 3 && peopleNodes.Any(node => node.sprite.name.StartsWith("people:op_", StringComparison.Ordinal)) && peopleNodes.Select(node => node.sprite.name.Split(':')[1]).Distinct().Count() >= 3
-                && peopleNodes.All(node => node.sprite.rect.width == 64 && node.sprite.rect.height == 96 && node.sprite.pixelsPerUnit == 64 && node.sprite.texture.filterMode == FilterMode.Point);
+                && peopleNodes.All(node => node.sprite.rect.width == 64 && node.sprite.rect.height == 96 && node.sprite.pixelsPerUnit == 32 && node.sprite.texture.filterMode == FilterMode.Point);
             // The first creatures of the new look: each frame twice its original cell at twice the density, so nothing changes size.
             string[] foeNames = { "slime", "slime_red", "slime_blue", "bat", "trail_hare", "trail_moth", "trail_gull", "trail_fox", "npc_muis", "zandhaas", "woestijnvos", "moerasvors", "waterslang", "slime_spitter", "mage", "prism_moth", "skeleton",
                 "rf_listener", "rf_bramble", "lw_stalker", "lw_warden", "lw_singer", "snow_macaque", "crystal_beetle", "hb_moth", "hb_root", "cv_slinger", "cv_ram", "ad_crab", "ad_wisp", "ad_keeper", "golem", "golem_void", "king", "guardian" };

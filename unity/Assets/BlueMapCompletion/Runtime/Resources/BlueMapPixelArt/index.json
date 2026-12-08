@@ -429,7 +429,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_anja:down:walk",
@@ -440,7 +441,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_anja:up:idle",
@@ -451,7 +453,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_anja:up:walk",
@@ -462,7 +465,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_anja:left:idle",
@@ -473,7 +477,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_anja:left:walk",
@@ -484,7 +489,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_bram:down:idle",
@@ -495,7 +501,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_bram:down:walk",
@@ -506,7 +513,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_bram:up:idle",
@@ -517,7 +525,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_bram:up:walk",
@@ -528,7 +537,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_bram:left:idle",
@@ -539,7 +549,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_bram:left:walk",
@@ -550,7 +561,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_bruno:down:idle",
@@ -561,7 +573,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_bruno:down:walk",
@@ -572,7 +585,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_bruno:up:idle",
@@ -583,7 +597,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_bruno:up:walk",
@@ -594,7 +609,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_bruno:left:idle",
@@ -605,7 +621,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_bruno:left:walk",
@@ -616,7 +633,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_elke:down:idle",
@@ -627,7 +645,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_elke:down:walk",
@@ -638,7 +657,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_elke:up:idle",
@@ -649,7 +669,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_elke:up:walk",
@@ -660,7 +681,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_elke:left:idle",
@@ -671,7 +693,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_elke:left:walk",
@@ -682,7 +705,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_fenna:down:idle",
@@ -693,7 +717,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_fenna:down:walk",
@@ -704,7 +729,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_fenna:up:idle",
@@ -715,7 +741,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_fenna:up:walk",
@@ -726,7 +753,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_fenna:left:idle",
@@ -737,7 +765,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_fenna:left:walk",
@@ -748,7 +777,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_greta:down:idle",
@@ -759,7 +789,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_greta:down:walk",
@@ -770,7 +801,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_greta:up:idle",
@@ -781,7 +813,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_greta:up:walk",
@@ -792,7 +825,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_greta:left:idle",
@@ -803,7 +837,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_greta:left:walk",
@@ -814,7 +849,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_hein:down:idle",
@@ -825,7 +861,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_hein:down:walk",
@@ -836,7 +873,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_hein:up:idle",
@@ -847,7 +885,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_hein:up:walk",
@@ -858,7 +897,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_hein:left:idle",
@@ -869,7 +909,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_hein:left:walk",
@@ -880,7 +921,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_jelle:down:idle",
@@ -891,7 +933,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_jelle:down:walk",
@@ -902,7 +945,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_jelle:up:idle",
@@ -913,7 +957,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_jelle:up:walk",
@@ -924,7 +969,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_jelle:left:idle",
@@ -935,7 +981,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_jelle:left:walk",
@@ -946,7 +993,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_joost:down:idle",
@@ -957,7 +1005,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_joost:down:walk",
@@ -968,7 +1017,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_joost:up:idle",
@@ -979,7 +1029,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_joost:up:walk",
@@ -990,7 +1041,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_joost:left:idle",
@@ -1001,7 +1053,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_joost:left:walk",
@@ -1012,7 +1065,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_kasper:down:idle",
@@ -1023,7 +1077,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_kasper:down:walk",
@@ -1034,7 +1089,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_kasper:up:idle",
@@ -1045,7 +1101,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_kasper:up:walk",
@@ -1056,7 +1113,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_kasper:left:idle",
@@ -1067,7 +1125,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_kasper:left:walk",
@@ -1078,7 +1137,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_lotte:down:idle",
@@ -1089,7 +1149,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_lotte:down:walk",
@@ -1100,7 +1161,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_lotte:up:idle",
@@ -1111,7 +1173,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_lotte:up:walk",
@@ -1122,7 +1185,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_lotte:left:idle",
@@ -1133,7 +1197,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_lotte:left:walk",
@@ -1144,7 +1209,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_joris:down:idle",
@@ -1155,7 +1221,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_joris:down:walk",
@@ -1166,7 +1233,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_joris:up:idle",
@@ -1177,7 +1245,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_joris:up:walk",
@@ -1188,7 +1257,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_joris:left:idle",
@@ -1199,7 +1269,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_joris:left:walk",
@@ -1210,7 +1281,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_lena:down:idle",
@@ -1221,7 +1293,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_lena:down:walk",
@@ -1232,7 +1305,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_lena:up:idle",
@@ -1243,7 +1317,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_lena:up:walk",
@@ -1254,7 +1329,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_lena:left:idle",
@@ -1265,7 +1341,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_lena:left:walk",
@@ -1276,7 +1353,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_sanne:down:idle",
@@ -1287,7 +1365,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_sanne:down:walk",
@@ -1298,7 +1377,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_sanne:up:idle",
@@ -1309,7 +1389,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_sanne:up:walk",
@@ -1320,7 +1401,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_sanne:left:idle",
@@ -1331,7 +1413,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_meer_sanne:left:walk",
@@ -1342,7 +1425,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mees:down:idle",
@@ -1353,7 +1437,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mees:down:walk",
@@ -1364,7 +1449,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mees:up:idle",
@@ -1375,7 +1461,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mees:up:walk",
@@ -1386,7 +1473,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mees:left:idle",
@@ -1397,7 +1485,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mees:left:walk",
@@ -1408,7 +1497,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mila:down:idle",
@@ -1419,7 +1509,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mila:down:walk",
@@ -1430,7 +1521,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mila:up:idle",
@@ -1441,7 +1533,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mila:up:walk",
@@ -1452,7 +1545,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mila:left:idle",
@@ -1463,7 +1557,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mila:left:walk",
@@ -1474,7 +1569,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mira:down:idle",
@@ -1485,7 +1581,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mira:down:walk",
@@ -1496,7 +1593,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mira:up:idle",
@@ -1507,7 +1605,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mira:up:walk",
@@ -1518,7 +1617,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mira:left:idle",
@@ -1529,7 +1629,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_mira:left:walk",
@@ -1540,7 +1641,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_noor:down:idle",
@@ -1551,7 +1653,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_noor:down:walk",
@@ -1562,7 +1665,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_noor:up:idle",
@@ -1573,7 +1677,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_noor:up:walk",
@@ -1584,7 +1689,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_noor:left:idle",
@@ -1595,7 +1701,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_noor:left:walk",
@@ -1606,7 +1713,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_nour:down:idle",
@@ -1617,7 +1725,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_nour:down:walk",
@@ -1628,7 +1737,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_nour:up:idle",
@@ -1639,7 +1749,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_nour:up:walk",
@@ -1650,7 +1761,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_nour:left:idle",
@@ -1661,7 +1773,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_nour:left:walk",
@@ -1672,7 +1785,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_olav:down:idle",
@@ -1683,7 +1797,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_olav:down:walk",
@@ -1694,7 +1809,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_olav:up:idle",
@@ -1705,7 +1821,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_olav:up:walk",
@@ -1716,7 +1833,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_olav:left:idle",
@@ -1727,7 +1845,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_olav:left:walk",
@@ -1738,7 +1857,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_pim:down:idle",
@@ -1749,7 +1869,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_pim:down:walk",
@@ -1760,7 +1881,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_pim:up:idle",
@@ -1771,7 +1893,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_pim:up:walk",
@@ -1782,7 +1905,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_pim:left:idle",
@@ -1793,7 +1917,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_pim:left:walk",
@@ -1804,7 +1929,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_rg_ise:down:idle",
@@ -1815,7 +1941,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_rg_ise:down:walk",
@@ -1826,7 +1953,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_rg_ise:up:idle",
@@ -1837,7 +1965,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_rg_ise:up:walk",
@@ -1848,7 +1977,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_rg_ise:left:idle",
@@ -1859,7 +1989,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_rg_ise:left:walk",
@@ -1870,7 +2001,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_rg_raf:down:idle",
@@ -1881,7 +2013,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_rg_raf:down:walk",
@@ -1892,7 +2025,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_rg_raf:up:idle",
@@ -1903,7 +2037,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_rg_raf:up:walk",
@@ -1914,7 +2049,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_rg_raf:left:idle",
@@ -1925,7 +2061,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_rg_raf:left:walk",
@@ -1936,7 +2073,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_roos:down:idle",
@@ -1947,7 +2085,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_roos:down:walk",
@@ -1958,7 +2097,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_roos:up:idle",
@@ -1969,7 +2109,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_roos:up:walk",
@@ -1980,7 +2121,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_roos:left:idle",
@@ -1991,7 +2133,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_roos:left:walk",
@@ -2002,7 +2145,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_sana:down:idle",
@@ -2013,7 +2157,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_sana:down:walk",
@@ -2024,7 +2169,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_sana:up:idle",
@@ -2035,7 +2181,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_sana:up:walk",
@@ -2046,7 +2193,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_sana:left:idle",
@@ -2057,7 +2205,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_sana:left:walk",
@@ -2068,7 +2217,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_stien:down:idle",
@@ -2079,7 +2229,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_stien:down:walk",
@@ -2090,7 +2241,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_stien:up:idle",
@@ -2101,7 +2253,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_stien:up:walk",
@@ -2112,7 +2265,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_stien:left:idle",
@@ -2123,7 +2277,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_stien:left:walk",
@@ -2134,7 +2289,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tessa:down:idle",
@@ -2145,7 +2301,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tessa:down:walk",
@@ -2156,7 +2313,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tessa:up:idle",
@@ -2167,7 +2325,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tessa:up:walk",
@@ -2178,7 +2337,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tessa:left:idle",
@@ -2189,7 +2349,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tessa:left:walk",
@@ -2200,7 +2361,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tobias:down:idle",
@@ -2211,7 +2373,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tobias:down:walk",
@@ -2222,7 +2385,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tobias:up:idle",
@@ -2233,7 +2397,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tobias:up:walk",
@@ -2244,7 +2409,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tobias:left:idle",
@@ -2255,7 +2421,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tobias:left:walk",
@@ -2266,7 +2433,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tomas:down:idle",
@@ -2277,7 +2445,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tomas:down:walk",
@@ -2288,7 +2457,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tomas:up:idle",
@@ -2299,7 +2469,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tomas:up:walk",
@@ -2310,7 +2481,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tomas:left:idle",
@@ -2321,7 +2493,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_tomas:left:walk",
@@ -2332,7 +2505,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_vera:down:idle",
@@ -2343,7 +2517,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_vera:down:walk",
@@ -2354,7 +2529,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_vera:up:idle",
@@ -2365,7 +2541,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_vera:up:walk",
@@ -2376,7 +2553,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_vera:left:idle",
@@ -2387,7 +2565,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_vera:left:walk",
@@ -2398,7 +2577,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_wilfred:down:idle",
@@ -2409,7 +2589,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_wilfred:down:walk",
@@ -2420,7 +2601,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_wilfred:up:idle",
@@ -2431,7 +2613,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_wilfred:up:walk",
@@ -2442,7 +2625,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_wilfred:left:idle",
@@ -2453,7 +2637,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_wilfred:left:walk",
@@ -2464,7 +2649,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_willem:down:idle",
@@ -2475,7 +2661,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_willem:down:walk",
@@ -2486,7 +2673,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_willem:up:idle",
@@ -2497,7 +2685,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_willem:up:walk",
@@ -2508,7 +2697,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_willem:left:idle",
@@ -2519,7 +2709,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_willem:left:walk",
@@ -2530,7 +2721,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_wouda:down:idle",
@@ -2541,7 +2733,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_wouda:down:walk",
@@ -2552,7 +2745,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_wouda:up:idle",
@@ -2563,7 +2757,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_wouda:up:walk",
@@ -2574,7 +2769,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_wouda:left:idle",
@@ -2585,7 +2781,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:npc_wouda:left:walk",
@@ -2596,7 +2793,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:op_courier:down:idle",
@@ -2607,7 +2805,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:op_courier:down:walk",
@@ -2618,7 +2817,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:op_courier:up:idle",
@@ -2629,7 +2829,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:op_courier:up:walk",
@@ -2640,7 +2841,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:op_courier:left:idle",
@@ -2651,7 +2853,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:op_courier:left:walk",
@@ -2662,7 +2865,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:op_gardener:down:idle",
@@ -2673,7 +2877,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:op_gardener:down:walk",
@@ -2684,7 +2889,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:op_gardener:up:idle",
@@ -2695,7 +2901,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:op_gardener:up:walk",
@@ -2706,7 +2913,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:op_gardener:left:idle",
@@ -2717,7 +2925,8 @@
    "height": 96,
    "frames": 4,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "people:op_gardener:left:walk",
@@ -2728,7 +2937,8 @@
    "height": 96,
    "frames": 8,
    "pivotX": 0.5,
-   "pivotY": 0.0625
+   "pivotY": 0.0625,
+   "pixelsPerUnit": 32
   },
   {
    "id": "foe:slime",

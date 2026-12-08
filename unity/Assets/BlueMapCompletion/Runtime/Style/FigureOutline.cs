@@ -17,7 +17,7 @@ namespace BlueMapMigration.Completion
   public bool OwnOnly;
   public int Visible {get;private set;}
   /// <summary>Sheets of style 2 drawn at 32 pixels per tile, like the originals, but with their own lines: the hero's wardrobe and the fixed hero.</summary>
-  public static readonly HashSet<string> OwnLineSheets=new HashSet<string>{"hero-wardrobe","hero"};
+  public static readonly HashSet<string> OwnLineSheets=new HashSet<string>{"hero-wardrobe","hero","people"};
   /// <summary>True for a picture of the new look: the look of 0.26-0.59 (64 pixels per tile) or a sheet of style 2.</summary>
   public static bool OwnLines(Sprite sprite)=>sprite.pixelsPerUnit>=64||(sprite.texture!=null&&OwnLineSheets.Contains(sprite.texture.name));
   readonly List<SpriteRenderer> sources=new List<SpriteRenderer>();readonly Dictionary<SpriteRenderer,SpriteRenderer[]> copies=new Dictionary<SpriteRenderer,SpriteRenderer[]>();int refreshIn;
