@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "De hele game krijgt stijl 2, de nieuwe pixel-art look: na de held en het dorp volgen de bewoners, de dieren en wezens, de gebieden, de wapens en effecten en tot slot de menu's, een groot stuk per update. Zet de nieuwe look aan in het spel via Instellingen.",
-    "en": "The whole game is getting style 2, the new pixel-art look: after the hero and the village come the villagers, the animals and creatures, the areas, the weapons and effects and finally the menus, one big piece per update. Turn the new look on in the game under Settings."
+    "nl": "De hele game krijgt stijl 2, de nieuwe pixel-art look: na de held, het dorp en de bewoners volgen de dieren en wezens, de gebieden, de wapens en effecten en tot slot de menu's, een groot stuk per update. Zet de nieuwe look aan in het spel via Instellingen.",
+    "en": "The whole game is getting style 2, the new pixel-art look: after the hero, the village and the villagers come the animals and creatures, the areas, the weapons and effects and finally the menus, one big piece per update. Turn the new look on in the game under Settings."
   },
   "updates": [
+    {
+      "version": "0.62",
+      "date": "8 dec 2026",
+      "text": {
+        "nl": "De bewoners in stijl 2: alle 35 dorpelingen zijn nieuw, met ogen en schaduw zoals je held, eigen kleren, kapsels, baarden, hoeden en kappen, en de staf, speer, lantaarn of het boek dat ze dragen.",
+        "en": "The villagers in style 2: all 35 villagers are new, with eyes and shading like your hero, their own clothes, hairstyles, beards, hats and hoods, and the staff, spear, lantern or book they carry."
+      }
+    },
     {
       "version": "0.61",
       "date": "8 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De held heeft nu dertien kapsels in de nieuwe look, van kaal tot vlecht. Ook een rok en een korte broek zijn te zien.",
         "en": "The hero now has thirteen hair shapes in the new look, from bald to braid. A skirt and shorts show as well."
-      }
-    },
-    {
-      "version": "0.57",
-      "date": "6 dec 2026",
-      "text": {
-        "nl": "Pijlen, stenen, slijmballen en bollen zijn nieuw getekend. Ze worden niet meer gedraaid, dus hun pixels blijven recht.",
-        "en": "Arrows, rocks, slime balls and orbs are newly drawn. They are no longer turned, so their pixels stay straight."
       }
     }
   ]
