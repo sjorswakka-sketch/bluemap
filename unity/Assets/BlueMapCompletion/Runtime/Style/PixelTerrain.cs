@@ -22,9 +22,11 @@ namespace BlueMapMigration.Completion
   public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;
   const float Round=26f;const int PageTiles=16;
   // Style 2: the edges use the ladders of grass, dirt and water (stijlproef8); WaterDeep is the base tone of the water picture.
+  // The coast (0.65): the beach shade, the surf and the cliff rim come from the style-2 ladders of sand, sea and cliff.
   static readonly Color32 GrassShade=new Color32(0x37,0x5a,0x3c,255),GrassLit=new Color32(0x6c,0x94,0x52,255),EarthDark=new Color32(0x4a,0x38,0x30,255),EarthDeep=new Color32(0x6a,0x50,0x40,255),
    WaterDeep=new Color32(0x1c,0x3f,0x66,255),WaterMid=new Color32(0x28,0x5f,0x8c,255),WaterClear=new Color32(0x3d,0x86,0xb0,255),WaterPale=new Color32(0x79,0xbf,0xd8,255),WaterFoam=new Color32(0xd8,0xf0,0xf4,255),
-   RockDark=new Color32(0x2c,0x28,0x34,255),RockDeep=new Color32(0x46,0x3f,0x42,255),RockMid=new Color32(0x82,0x78,0x68,255),RockLit=new Color32(0xa4,0x9a,0x82,255),SandShade=new Color32(0x92,0x76,0x52,255),Surf=new Color32(0xe4,0xf0,0xec,255),
+   RockDark=new Color32(0x2c,0x28,0x34,255),RockDeep=new Color32(0x46,0x3f,0x42,255),RockMid=new Color32(0x82,0x78,0x68,255),RockLit=new Color32(0xa4,0x9a,0x82,255),SandShade=new Color32(0xa0,0x84,0x62,255),Surf=new Color32(0xd8,0xf0,0xf4,255),
+   CliffDark=new Color32(0x2c,0x28,0x34,255),CliffLit=new Color32(0xb2,0xa6,0x8c,255),
    SnowShade=new Color32(0x92,0xd2,0xea,255),SnowEdge=new Color32(0xc0,0xdc,0xde,255),IceShade=new Color32(0x4f,0x92,0xcc,255),IceDeep=new Color32(0x36,0x62,0xa8,255),SandLit=new Color32(0xae,0x94,0x68,255),EarthMid=new Color32(0x8c,0x70,0x58,255),BogLeaf=new Color32(0x4c,0x7a,0x36,255),BogMoss=new Color32(0x35,0x60,0x2f,255);
   // The kinds of ground from low to high; a kind grows into every lower kind beside it. Noise is the picture that makes the edges ragged.
   // Sixteen kinds: the ring of neighbours holds four bits for each, so this is the most there can be.
@@ -331,7 +333,7 @@ namespace BlueMapMigration.Completion
     if(other>=0)
     {
      float reach=rank==Path?4+10*n:3+7*n;
-     if(best<reach){colour=art.At(other,gx,gy);if(best>=reach-2f){if(other==Grass)colour=lit?GrassShade:GrassLit;else if(other==Cliff)colour=lit?RockDark:RockLit;else if(other==Rock)colour=lit?RockDark:RockMid;else if(other==Sandstone)colour=lit?EarthDark:SandLit;else if(other==Snow)colour=lit?SnowShade:SnowEdge;else if(other==Ice)colour=lit?IceShade:SnowEdge;}}
+     if(best<reach){colour=art.At(other,gx,gy);if(best>=reach-2f){if(other==Grass)colour=lit?GrassShade:GrassLit;else if(other==Cliff)colour=lit?CliffDark:CliffLit;else if(other==Rock)colour=lit?RockDark:RockMid;else if(other==Sandstone)colour=lit?EarthDark:SandLit;else if(other==Snow)colour=lit?SnowShade:SnowEdge;else if(other==Ice)colour=lit?IceShade:SnowEdge;}}
      else if(rank==Path){if(best<reach+(lit?4f:2f))colour=best<reach+2f?EarthDark:EarthDeep;}
      else if(rank==Water)
      {
@@ -346,7 +348,7 @@ namespace BlueMapMigration.Completion
      else if(rank<=Shore)
      {
       // The sea: only a paler seam where deep meets shallow, surf where it meets the land.
-      if(other==Shore){if(best<reach+4)colour=WaterClear;}
+      if(other==Shore){if(best<reach+4)colour=WaterMid;}
       else if(best<reach+2f)colour=n>.3f?Surf:WaterFoam;
       else if(best<reach+4)colour=n>.6f?WaterFoam:WaterPale;
       else if(rank==Sea&&best<reach+10+6*n)colour=WaterMid;
