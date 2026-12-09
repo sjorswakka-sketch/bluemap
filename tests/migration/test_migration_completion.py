@@ -75,6 +75,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[65], '0.61.0-phase65')
         self.assertEqual(package.PREVIEW_VERSIONS[66], '0.62.0-phase66')
         self.assertEqual(package.PREVIEW_VERSIONS[67], '0.63.0-phase67')
+        self.assertEqual(package.PREVIEW_VERSIONS[68], '0.64.0-phase68')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
