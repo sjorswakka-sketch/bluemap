@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.63](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase67-preview-c260bf45), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.64](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase68-preview-c4f6f776), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -398,6 +398,14 @@ Alle 35 wezens zijn gemaakt met de Blender-bouwdoos `pixel-art/style2/creatures/
 Nog niet goed: de gebieden zelf zijn nog de oude look.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase67-preview-c260bf45), versie 0.63.0-phase67. ZIP `BlueMapUnityPreview-phase-67-c260bf45-Windows-x64.zip`: 79,493,275 bytes, SHA256 `1d250f0539c3a0950be0c99ce44f73f148d69e1db1d0bbed10d755f13e1439af`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.64: het bos in stijl 2
+
+Alle 27 losse tekeningen van het bos en de bosrand (planten, struiken, bessen, paddenstoelen, takken, stenen, erts, stronk, kist, poorten, schietschijf, vlag, sporen, waterval) en de ruïnemuur, ruïnetrap en grotingang zijn opnieuw getekend met de stijl-2-bouwdoos `pixel-art/style2/style2.py` en, voor ronde dingen, de Blender-bouwdoos `creatures/ckit.py` (naast de repo; scripts in `pixel-art/style2/forest/`). Elke tekening heeft precies de maat van de oude opname; `apply_forest.py` zet ze twee keer zo groot op hun plaats in `loose-forest.bytes` en `objects.png`, zodat namen, maten en de index gelijk blijven. `area_preview.py` tekent een heel gebied zoals de game het neerlegt.
+
+Nog niet goed: de andere gebieden zijn nog de oude look.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase68-preview-c4f6f776), versie 0.64.0-phase68. ZIP `BlueMapUnityPreview-phase-68-c4f6f776-Windows-x64.zip`: 79,476,264 bytes, SHA256 `a6d440e0e66cdb42afc2578d6a646d0cd1d134a4a5ccbd9d6edfec2aee64b9b7`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
