@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.62](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase66-preview-e35bdfed), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.63](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase67-preview-c260bf45), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -390,6 +390,14 @@ Alle 35 bewoners zijn gebouwd met het 3D-model van de held: `pixel-art/style2/pe
 Nog niet goed: dieren, vijanden en het arena-publiek zijn nog oud.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase66-preview-e35bdfed), versie 0.62.0-phase66. ZIP `BlueMapUnityPreview-phase-66-e35bdfed-Windows-x64.zip`: 79,511,844 bytes, SHA256 `51ce727c7eec4e6d603755ec533062f4d4dffd5419d077603d5d7694773bd270`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.63: dieren en vijanden in stijl 2
+
+Alle 35 wezens zijn gemaakt met de Blender-bouwdoos `pixel-art/style2/creatures/ckit.py` (naast de repo): elk wezen heeft een eigen script `c_<naam>.py` dat het model uit bollen, cilinders, kegels en vlakken bouwt en per beeld poseert; een render bewaart materiaal en tint, `ctopix.py` maakt er harde pixels van met naden, omlijning en ogen en kleurt met vijf tinten per materiaal, naar de kleuren van de originele tekeningen. Elk wezen is gemaakt op zijn originele celmaat (32, 48, 64 of 96 pixels) en `apply_foes.py` zet het twee keer zo groot op de plaats van de oude tekening in `foes.bytes`, zodat namen, maten, beeldnummers en de index gelijk blijven.
+
+Nog niet goed: de gebieden zelf zijn nog de oude look.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase67-preview-c260bf45), versie 0.63.0-phase67. ZIP `BlueMapUnityPreview-phase-67-c260bf45-Windows-x64.zip`: 79,493,275 bytes, SHA256 `1d250f0539c3a0950be0c99ce44f73f148d69e1db1d0bbed10d755f13e1439af`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
