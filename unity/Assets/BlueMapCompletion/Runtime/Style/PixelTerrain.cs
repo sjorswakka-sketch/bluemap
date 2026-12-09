@@ -25,11 +25,12 @@ namespace BlueMapMigration.Completion
   // The coast (0.65): the beach shade, the surf and the cliff rim come from the style-2 ladders of sand, sea and cliff.
   // The cave (0.66): the rock rim and the shade on the cave floor come from the style-2 ladders of rock and floor.
   // The snow (0.67): the snow rim, the shade on lower ground and the bank of the ice come from the style-2 ladders of snow and ice.
+  // The desert (0.68): the sandstone rim and its drop shade and the shade on the desert sand come from the style-2 ladders of sandstone and sand.
   static readonly Color32 GrassShade=new Color32(0x37,0x5a,0x3c,255),GrassLit=new Color32(0x6c,0x94,0x52,255),EarthDark=new Color32(0x4a,0x38,0x30,255),EarthDeep=new Color32(0x6a,0x50,0x40,255),
    WaterDeep=new Color32(0x1c,0x3f,0x66,255),WaterMid=new Color32(0x28,0x5f,0x8c,255),WaterClear=new Color32(0x3d,0x86,0xb0,255),WaterPale=new Color32(0x79,0xbf,0xd8,255),WaterFoam=new Color32(0xd8,0xf0,0xf4,255),
    RockDark=new Color32(0x1c,0x18,0x22,255),RockDeep=new Color32(0x2a,0x25,0x30,255),RockMid=new Color32(0x94,0x92,0x9c,255),RockLit=new Color32(0xa4,0x9a,0x82,255),SandShade=new Color32(0xa0,0x84,0x62,255),Surf=new Color32(0xd8,0xf0,0xf4,255),
    CliffDark=new Color32(0x2c,0x28,0x34,255),CliffLit=new Color32(0xb2,0xa6,0x8c,255),
-   SnowShade=new Color32(0xc6,0xd5,0xea,255),SnowEdge=new Color32(0xfb,0xfc,0xf8,255),IceShade=new Color32(0x5f,0x98,0xc8,255),IceDeep=new Color32(0x3e,0x6c,0xa6,255),SandLit=new Color32(0xae,0x94,0x68,255),EarthMid=new Color32(0x8c,0x70,0x58,255),BogLeaf=new Color32(0x4c,0x7a,0x36,255),BogMoss=new Color32(0x35,0x60,0x2f,255);
+   SnowShade=new Color32(0xc6,0xd5,0xea,255),SnowEdge=new Color32(0xfb,0xfc,0xf8,255),IceShade=new Color32(0x5f,0x98,0xc8,255),IceDeep=new Color32(0x3e,0x6c,0xa6,255),SandstoneDark=new Color32(0x6a,0x46,0x28,255),SandstoneLit=new Color32(0xdc,0xb0,0x78,255),SandstoneDeep=new Color32(0x7c,0x5a,0x36,255),SandstoneMid=new Color32(0xb0,0x88,0x50,255),DesertShade=new Color32(0xb0,0x88,0x50,255),DesertShadeMid=new Color32(0xd4,0xac,0x66,255),SandLit=new Color32(0xae,0x94,0x68,255),EarthMid=new Color32(0x8c,0x70,0x58,255),BogLeaf=new Color32(0x4c,0x7a,0x36,255),BogMoss=new Color32(0x35,0x60,0x2f,255);
   // The kinds of ground from low to high; a kind grows into every lower kind beside it. Noise is the picture that makes the edges ragged.
   // Sixteen kinds: the ring of neighbours holds four bits for each, so this is the most there can be.
   const int Sea=0,Shore=1,Water=2,Bog=3,Ice=4,Mud=5,Sand=6,Path=7,Dune=8,Desert=9,Grass=10,Snow=11,Cliff=12,Sandstone=13,Cave=14,Rock=15,Noise=16;
@@ -335,7 +336,7 @@ namespace BlueMapMigration.Completion
     if(other>=0)
     {
      float reach=rank==Path?4+10*n:3+7*n;
-     if(best<reach){colour=art.At(other,gx,gy);if(best>=reach-2f){if(other==Grass)colour=lit?GrassShade:GrassLit;else if(other==Cliff)colour=lit?CliffDark:CliffLit;else if(other==Rock)colour=lit?RockDark:RockMid;else if(other==Sandstone)colour=lit?EarthDark:SandLit;else if(other==Snow)colour=lit?SnowShade:SnowEdge;else if(other==Ice)colour=lit?IceShade:SnowEdge;}}
+     if(best<reach){colour=art.At(other,gx,gy);if(best>=reach-2f){if(other==Grass)colour=lit?GrassShade:GrassLit;else if(other==Cliff)colour=lit?CliffDark:CliffLit;else if(other==Rock)colour=lit?RockDark:RockMid;else if(other==Sandstone)colour=lit?SandstoneDark:SandstoneLit;else if(other==Snow)colour=lit?SnowShade:SnowEdge;else if(other==Ice)colour=lit?IceShade:SnowEdge;}}
      else if(rank==Path){if(best<reach+(lit?4f:2f))colour=best<reach+2f?EarthDark:EarthDeep;}
      else if(rank==Water)
      {
@@ -356,11 +357,11 @@ namespace BlueMapMigration.Completion
       else if(rank==Sea&&best<reach+10+6*n)colour=WaterMid;
      }
      // Sandstone stands high: a deep shade below and right of it.
-     else if(other==Sandstone){if(best<reach+(lit?6f:2f))colour=best<reach+(lit?4f:2f)?EarthDeep:EarthMid;}
+     else if(other==Sandstone){if(best<reach+(lit?6f:2f))colour=best<reach+(lit?4f:2f)?SandstoneDeep:SandstoneMid;}
      // The cave floor lies in the shade of the rock above and left of it.
      else if(rank==Cave){if(best<reach+(lit?6f:2f))colour=best<reach+(lit?4f:2f)?RockDark:RockDeep;}
      // Beach, dune, grass, ice and snow: the shade of the higher ground beside them.
-     else if(best<reach+(lit?4f:2f))colour=rank==Grass?GrassShade:rank==Mud?EarthDark:rank==Ice?IceShade:rank==Snow?SnowShade:SandShade;
+     else if(best<reach+(lit?4f:2f))colour=rank==Grass?GrassShade:rank==Mud?EarthDark:rank==Ice?IceShade:rank==Snow?SnowShade:rank==Desert?(best<reach+2f?DesertShade:DesertShadeMid):SandShade;
     }
     colour.a=255;int top=(bottom+Tile-1-py)*stride+left+px;page[top]=page[top+1]=page[top-stride]=page[top-stride+1]=colour;
    }
