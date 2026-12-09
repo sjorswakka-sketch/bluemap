@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.65](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase69-preview-8b1ac5d9), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.66](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase70-preview-9e21026e), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -414,6 +414,14 @@ De vijf kustgronden (zee, ondiep water, strand, duin, klif) en de vlonder zijn o
 Nog niet goed: de strooitekentjes van de kustkaarten (golfboogjes, grasspikkels, sporen) zijn nog origineel; de andere gebieden volgen.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase69-preview-8b1ac5d9), versie 0.65.0-phase69. ZIP `BlueMapUnityPreview-phase-69-8b1ac5d9-Windows-x64.zip`: 79,388,764 bytes, SHA256 `e3b1a11999b9c766248ef9116f6dea0771839db374bea46f63dc50b979a078b7`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.66: de grot in stijl 2
+
+De grotvloer en de rots (naadloze tegels van 128 bij 128 op 1x), de kristallen en stalagmieten en alle 15 losse tekeningen van de grot en de prismamijn (lichtstraalpuzzel, kristalsokkels, echokristallen, kist, fakkel, erts) zijn opnieuw getekend met de stijl-2-bouwdoos (scripts in `pixel-art/style2/cave/`, naast de repo). `apply_cave.py` zet ze twee keer zo groot in `cave.bytes` en `loose-cave.bytes` en zet de randkleuren van de rots (RockDark, RockDeep, RockMid) in `PixelTerrain.cs`. `area_preview.py` tekent nu ook de grot en de prismamijn.
+
+Nog niet goed: de andere gebieden zijn nog de oude look.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase70-preview-9e21026e), versie 0.66.0-phase70. ZIP `BlueMapUnityPreview-phase-70-9e21026e-Windows-x64.zip`: 79,361,982 bytes, SHA256 `79de8527996feebdb9edc59d3143b9ad756d07d2805a984feeaee1d75d7b21c2`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
