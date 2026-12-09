@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "De hele game krijgt stijl 2, de nieuwe pixel-art look: na de held, het dorp, de bewoners, de wezens, het bos, de kust, de grot, de sneeuw en de woestijn volgen het moeras en de andere gebieden, de wapens en effecten en tot slot de menu's, een groot stuk per update. Zet de nieuwe look aan in het spel via Instellingen.",
-    "en": "The whole game is getting style 2, the new pixel-art look: after the hero, the village, the villagers, the creatures, the forest, the coast, the cave, the snow and the desert come the marsh and the other areas, the weapons and effects and finally the menus, one big piece per update. Turn the new look on in the game under Settings."
+    "nl": "De hele game krijgt stijl 2, de nieuwe pixel-art look: na de held, het dorp, de bewoners, de wezens, het bos, de kust, de grot, de sneeuw, de woestijn en het moeras volgen de ruïnes, de tempel en de andere gebieden, de wapens en effecten en tot slot de menu's, een groot stuk per update. Zet de nieuwe look aan in het spel via Instellingen.",
+    "en": "The whole game is getting style 2, the new pixel-art look: after the hero, the village, the villagers, the creatures, the forest, the coast, the cave, the snow, the desert and the marsh come the ruins, the temple and the other areas, the weapons and effects and finally the menus, one big piece per update. Turn the new look on in the game under Settings."
   },
   "updates": [
+    {
+      "version": "0.69",
+      "date": "9 dec 2026",
+      "text": {
+        "nl": "Het moeras in stijl 2: het moeraswater, de modder, het riet, de treurwilgen, de moeraspuzzel en de moerasplanten zijn nieuw getekend.",
+        "en": "The marsh in style 2: the bog water, the mud, the reed, the willows, the marsh puzzle and the marsh plants are newly drawn."
+      }
+    },
     {
       "version": "0.68",
       "date": "9 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De kust in stijl 2: de zee, het strand, de duinen, de kliffen, de vuurtorens, het havenhuis, de steigers met bootjes en alles om te verzamelen zijn nieuw getekend.",
         "en": "The coast in style 2: the sea, the beach, the dunes, the cliffs, the lighthouses, the harbour house, the docks with boats and everything to gather are newly drawn."
-      }
-    },
-    {
-      "version": "0.64",
-      "date": "9 dec 2026",
-      "text": {
-        "nl": "Het bos in stijl 2: planten, bessen, paddenstoelen, de waterval, de kist, de poorten, de ruïne en de grotingang zijn nieuw getekend.",
-        "en": "The forest in style 2: plants, berries, mushrooms, the waterfall, the chest, the gates, the ruins and the cave mouth are newly drawn."
       }
     }
   ]

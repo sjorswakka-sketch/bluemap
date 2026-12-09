@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.68](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase72-preview-e8de96d3), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.69](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase73-preview-3e106d3d), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -438,6 +438,14 @@ Het woestijnzand en de zandsteen (naadloze tegels van 128 bij 128 op 1x, in de k
 Nog niet goed: de grote overkappingen van de Zonnebron en de andere gebieden zijn nog de oude look.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase72-preview-e8de96d3), versie 0.68.0-phase72. ZIP `BlueMapUnityPreview-phase-72-e8de96d3-Windows-x64.zip`: 79,299,670 bytes, SHA256 `88b0c0851630765ed77ee1fd97373c6abc0da8b2211891edb6df5d76d77697ca`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.69: het moeras in stijl 2
+
+Het moeraswater en de modder (naadloze tegels van 128 bij 128 op 1x, in de kleuren van de Godot-tegels), de sprieten, het riet, de treurwilgen en alle 12 losse tekeningen van het Kruipmoeras zijn opnieuw getekend met de stijl-2-bouwdoos (scripts in `pixel-art/style2/marsh/`, naast de repo). `apply_marsh.py` zet ze twee keer zo groot in `marsh.bytes` en `loose-marsh.bytes`, geeft in `PixelTerrain.cs` de oever, het eendenkroos en de modder eigen kleuren (BogLeaf, BogMoss, BogBank, BogBankDeep, MudShade) en zet een kei, kist, put of dode boom zonder gras ernaast op de grond eromheen.
+
+Nog niet goed: het moerasgras gebruikt nog het dorpsgras; de andere gebieden zijn nog de oude look.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase73-preview-3e106d3d), versie 0.69.0-phase73. ZIP `BlueMapUnityPreview-phase-73-3e106d3d-Windows-x64.zip`: 79,242,301 bytes, SHA256 `8b9b1466389a6bc235738e3124e858f60f5f518f60d8c40690f6fed141b2b595`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
