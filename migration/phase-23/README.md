@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.67](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase71-preview-25db47bf), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.68](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase72-preview-e8de96d3), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -430,6 +430,14 @@ De sneeuw en het ijs (naadloze tegels van 128 bij 128 op 1x), de sneeuwsprieten,
 Nog niet goed: de andere gebieden zijn nog de oude look.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase71-preview-25db47bf), versie 0.67.0-phase71. ZIP `BlueMapUnityPreview-phase-71-25db47bf-Windows-x64.zip`: 79,331,608 bytes, SHA256 `61a4aea29e2f5293566fe51e4f98d33799e32097ce7decf72c1befe5a72c64a0`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.68: de woestijn in stijl 2
+
+Het woestijnzand en de zandsteen (naadloze tegels van 128 bij 128 op 1x, in de kleuren van de Godot-tegels), de sprieten, de cactussen en alle 9 losse tekeningen van de Dorstvallei en de Zonnebron zijn opnieuw getekend met de stijl-2-bouwdoos (scripts in `pixel-art/style2/desert/`, naast de repo). `apply_desert.py` zet ze twee keer zo groot in `desert.bytes` en `loose-desert.bytes` en geeft in `PixelTerrain.cs` de zandsteen eigen randkleuren (SandstoneDark, SandstoneLit, SandstoneDeep, SandstoneMid) en het woestijnzand een eigen schaduw (DesertShade, DesertShadeMid).
+
+Nog niet goed: de grote overkappingen van de Zonnebron en de andere gebieden zijn nog de oude look.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase72-preview-e8de96d3), versie 0.68.0-phase72. ZIP `BlueMapUnityPreview-phase-72-e8de96d3-Windows-x64.zip`: 79,299,670 bytes, SHA256 `88b0c0851630765ed77ee1fd97373c6abc0da8b2211891edb6df5d76d77697ca`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 

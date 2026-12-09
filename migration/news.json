@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "De hele game krijgt stijl 2, de nieuwe pixel-art look: na de held, het dorp, de bewoners, de wezens, het bos, de kust, de grot en de sneeuw volgen de woestijn, het moeras en de andere gebieden, de wapens en effecten en tot slot de menu's, een groot stuk per update. Zet de nieuwe look aan in het spel via Instellingen.",
-    "en": "The whole game is getting style 2, the new pixel-art look: after the hero, the village, the villagers, the creatures, the forest, the coast, the cave and the snow come the desert, the marsh and the other areas, the weapons and effects and finally the menus, one big piece per update. Turn the new look on in the game under Settings."
+    "nl": "De hele game krijgt stijl 2, de nieuwe pixel-art look: na de held, het dorp, de bewoners, de wezens, het bos, de kust, de grot, de sneeuw en de woestijn volgen het moeras en de andere gebieden, de wapens en effecten en tot slot de menu's, een groot stuk per update. Zet de nieuwe look aan in het spel via Instellingen.",
+    "en": "The whole game is getting style 2, the new pixel-art look: after the hero, the village, the villagers, the creatures, the forest, the coast, the cave, the snow and the desert come the marsh and the other areas, the weapons and effects and finally the menus, one big piece per update. Turn the new look on in the game under Settings."
   },
   "updates": [
+    {
+      "version": "0.68",
+      "date": "9 dec 2026",
+      "text": {
+        "nl": "De woestijn in stijl 2: het woestijnzand, de zandsteen, de cactussen, de Zonnebron en de woestijnplanten zijn nieuw getekend.",
+        "en": "The desert in style 2: the desert sand, the sandstone, the cacti, the Sun well and the desert plants are newly drawn."
+      }
+    },
     {
       "version": "0.67",
       "date": "9 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "Het bos in stijl 2: planten, bessen, paddenstoelen, de waterval, de kist, de poorten, de ruïne en de grotingang zijn nieuw getekend.",
         "en": "The forest in style 2: plants, berries, mushrooms, the waterfall, the chest, the gates, the ruins and the cave mouth are newly drawn."
-      }
-    },
-    {
-      "version": "0.63",
-      "date": "9 dec 2026",
-      "text": {
-        "nl": "Dieren en vijanden in stijl 2: alle 35 wezens zijn nieuw, van slijmen, hazen en vossen tot de skeletten, de golems, de slijmkoning en de bewaker.",
-        "en": "Animals and foes in style 2: all 35 creatures are new, from slimes, hares and foxes to the skeletons, the golems, the slime king and the guardian."
       }
     }
   ]
