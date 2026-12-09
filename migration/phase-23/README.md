@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.66](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase70-preview-9e21026e), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.67](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase71-preview-25db47bf), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -422,6 +422,14 @@ De grotvloer en de rots (naadloze tegels van 128 bij 128 op 1x), de kristallen e
 Nog niet goed: de andere gebieden zijn nog de oude look.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase70-preview-9e21026e), versie 0.66.0-phase70. ZIP `BlueMapUnityPreview-phase-70-9e21026e-Windows-x64.zip`: 79,361,982 bytes, SHA256 `79de8527996feebdb9edc59d3143b9ad756d07d2805a984feeaee1d75d7b21c2`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.67: de sneeuw in stijl 2
+
+De sneeuw en het ijs (naadloze tegels van 128 bij 128 op 1x), de sneeuwsprieten, de dennen, de besneeuwde struiken en keien, de rotswanden en trappen van de stoompiek en alle 33 losse tekeningen van het ijsdal, de bergpas en de stoompiek zijn opnieuw getekend met de stijl-2-bouwdoos (scripts in `pixel-art/style2/snow/`, naast de repo). `apply_snow.py` zet ze twee keer zo groot in `snow.bytes`, `peak.bytes` en `loose-snow.bytes` en zet de randkleuren van sneeuw en ijs (SnowShade, SnowEdge, IceShade, IceDeep) in `PixelTerrain.cs`. `area_preview.py` tekent nu ook de sneeuwkaarten met hun terraswanden.
+
+Nog niet goed: de andere gebieden zijn nog de oude look.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase71-preview-25db47bf), versie 0.67.0-phase71. ZIP `BlueMapUnityPreview-phase-71-25db47bf-Windows-x64.zip`: 79,331,608 bytes, SHA256 `61a4aea29e2f5293566fe51e4f98d33799e32097ce7decf72c1befe5a72c64a0`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
