@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "De hele game krijgt stijl 2, de nieuwe pixel-art look: na de held, het dorp, de bewoners, de wezens en het bos volgen de andere gebieden, de wapens en effecten en tot slot de menu's, een groot stuk per update. Zet de nieuwe look aan in het spel via Instellingen.",
-    "en": "The whole game is getting style 2, the new pixel-art look: after the hero, the village, the villagers, the creatures and the forest come the other areas, the weapons and effects and finally the menus, one big piece per update. Turn the new look on in the game under Settings."
+    "nl": "De hele game krijgt stijl 2, de nieuwe pixel-art look: na de held, het dorp, de bewoners, de wezens, het bos en de kust volgen de grot, de sneeuw, de woestijn en de andere gebieden, de wapens en effecten en tot slot de menu's, een groot stuk per update. Zet de nieuwe look aan in het spel via Instellingen.",
+    "en": "The whole game is getting style 2, the new pixel-art look: after the hero, the village, the villagers, the creatures, the forest and the coast come the cave, the snow, the desert and the other areas, the weapons and effects and finally the menus, one big piece per update. Turn the new look on in the game under Settings."
   },
   "updates": [
+    {
+      "version": "0.65",
+      "date": "9 dec 2026",
+      "text": {
+        "nl": "De kust in stijl 2: de zee, het strand, de duinen, de kliffen, de vuurtorens, het havenhuis, de steigers met bootjes en alles om te verzamelen zijn nieuw getekend.",
+        "en": "The coast in style 2: the sea, the beach, the dunes, the cliffs, the lighthouses, the harbour house, the docks with boats and everything to gather are newly drawn."
+      }
+    },
     {
       "version": "0.64",
       "date": "9 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "Het dorp in stijl 2: nieuw gras, nieuwe paden en water, huizen met pannendaken en luiken, ronde bomen, de gebouwen langs het plein, lantaarns, de fontein en de bewaarsteen.",
         "en": "The village in style 2: new grass, paths and water, houses with tiled roofs and shutters, round trees, the buildings by the square, lanterns, the fountain and the save stone."
-      }
-    },
-    {
-      "version": "0.60",
-      "date": "7 dec 2026",
-      "text": {
-        "nl": "De nieuwe look begint opnieuw, in stijl 2: je held is helemaal nieuw getekend, met ogen, handen en schaduw, in al je kleren, kapsels en hoeden.",
-        "en": "The new look starts over, in style 2: your hero is drawn completely anew, with eyes, hands and shading, in all your clothes, hairstyles and hats."
       }
     }
   ]

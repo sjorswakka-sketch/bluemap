@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.64](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase68-preview-c4f6f776), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.65](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase69-preview-8b1ac5d9), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -406,6 +406,14 @@ Alle 27 losse tekeningen van het bos en de bosrand (planten, struiken, bessen, p
 Nog niet goed: de andere gebieden zijn nog de oude look.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase68-preview-c4f6f776), versie 0.64.0-phase68. ZIP `BlueMapUnityPreview-phase-68-c4f6f776-Windows-x64.zip`: 79,476,264 bytes, SHA256 `a6d440e0e66cdb42afc2578d6a646d0cd1d134a4a5ccbd9d6edfec2aee64b9b7`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.65: de kust in stijl 2
+
+De vijf kustgronden (zee, ondiep water, strand, duin, klif) en de vlonder zijn opnieuw getekend als naadloze tegels van 128 bij 128 op 1x, en alle 47 losse tekeningen van de kustkaarten (vuurtorens, havenhuis, netschuur, steigers met bootjes, getijdenposten, planten, drijfhout, schelpen, borden) met de stijl-2-bouwdoos (scripts in `pixel-art/style2/coast/`, naast de repo). `apply_coast.py` zet ze twee keer zo groot in `coast.bytes` en `loose-coast.bytes` en zet de randkleuren van de kust in `PixelTerrain.cs`: de klif heeft een eigen rand (CliffDark, CliffLit), het strand een eigen schaduw, en de naad tussen diepe en ondiepe zee is een zachte stap. `area_preview.py` tekent nu ook de kustkaarten.
+
+Nog niet goed: de strooitekentjes van de kustkaarten (golfboogjes, grasspikkels, sporen) zijn nog origineel; de andere gebieden volgen.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase69-preview-8b1ac5d9), versie 0.65.0-phase69. ZIP `BlueMapUnityPreview-phase-69-8b1ac5d9-Windows-x64.zip`: 79,388,764 bytes, SHA256 `e3b1a11999b9c766248ef9116f6dea0771839db374bea46f63dc50b979a078b7`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
