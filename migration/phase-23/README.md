@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.69](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase73-preview-3e106d3d), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.70](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase74-preview-47ee80a9), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -446,6 +446,14 @@ Het moeraswater en de modder (naadloze tegels van 128 bij 128 op 1x, in de kleur
 Nog niet goed: het moerasgras gebruikt nog het dorpsgras; de andere gebieden zijn nog de oude look.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase73-preview-3e106d3d), versie 0.69.0-phase73. ZIP `BlueMapUnityPreview-phase-73-3e106d3d-Windows-x64.zip`: 79,242,301 bytes, SHA256 `8b9b1466389a6bc235738e3124e858f60f5f518f60d8c40690f6fed141b2b595`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.70: de kluis en de ruïnes in stijl 2
+
+De vloer (vier naadloze tegels van 128 bij 128 op 1x: zonder schaduw, met de schaduw van de muur erboven, ernaast en allebei, in de kleuren van de Godot-tegels), de muur van boven en van voren, de scheuren, de zuilen en alle 9 losse tekeningen van De Vergeten Ruïne en de kluis onder het moeras zijn opnieuw getekend met de stijl-2-bouwdoos (scripts in `pixel-art/style2/vault/`, naast de repo). `apply_vault.py` zet ze twee keer zo groot in `vault.bytes` en `loose-vault.bytes`.
+
+Nog niet goed: de andere gebieden zijn nog de oude look.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase74-preview-47ee80a9), versie 0.70.0-phase74. ZIP `BlueMapUnityPreview-phase-74-47ee80a9-Windows-x64.zip`: 79,203,602 bytes, SHA256 `ae6cd79d04e598c82478b64440e6fc406e3e4eb004fd983689c98afff65e224f`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 

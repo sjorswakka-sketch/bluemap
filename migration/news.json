@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "De hele game krijgt stijl 2, de nieuwe pixel-art look: na de held, het dorp, de bewoners, de wezens, het bos, de kust, de grot, de sneeuw, de woestijn en het moeras volgen de ruïnes, de tempel en de andere gebieden, de wapens en effecten en tot slot de menu's, een groot stuk per update. Zet de nieuwe look aan in het spel via Instellingen.",
-    "en": "The whole game is getting style 2, the new pixel-art look: after the hero, the village, the villagers, the creatures, the forest, the coast, the cave, the snow, the desert and the marsh come the ruins, the temple and the other areas, the weapons and effects and finally the menus, one big piece per update. Turn the new look on in the game under Settings."
+    "nl": "De hele game krijgt stijl 2, de nieuwe pixel-art look: na de held, het dorp, de bewoners, de wezens, het bos, de kust, de grot, de sneeuw, de woestijn, het moeras en de ruïnes volgen de tempel en de andere gebieden, de wapens en effecten en tot slot de menu's, een groot stuk per update. Zet de nieuwe look aan in het spel via Instellingen.",
+    "en": "The whole game is getting style 2, the new pixel-art look: after the hero, the village, the villagers, the creatures, the forest, the coast, the cave, the snow, the desert, the marsh and the ruins come the temple and the other areas, the weapons and effects and finally the menus, one big piece per update. Turn the new look on in the game under Settings."
   },
   "updates": [
+    {
+      "version": "0.70",
+      "date": "9 dec 2026",
+      "text": {
+        "nl": "De kluis en de ruïnes in stijl 2: de vloer, de muren, de zuilen, de archiefkasten, de platen, de schietschijven en de gedenksteen zijn nieuw getekend.",
+        "en": "The vault and the ruins in style 2: the floor, the walls, the pillars, the archive shelves, the plates, the targets and the memorial are newly drawn."
+      }
+    },
     {
       "version": "0.69",
       "date": "9 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De grot in stijl 2: de grotvloer, de rotswanden, de kristallen, de lichtstraalpuzzel van de prismamijn, de schatkist en de fakkel zijn nieuw getekend.",
         "en": "The cave in style 2: the cave floor, the rock walls, the crystals, the light-beam puzzle of the prism mine, the treasure chest and the torch are newly drawn."
-      }
-    },
-    {
-      "version": "0.65",
-      "date": "9 dec 2026",
-      "text": {
-        "nl": "De kust in stijl 2: de zee, het strand, de duinen, de kliffen, de vuurtorens, het havenhuis, de steigers met bootjes en alles om te verzamelen zijn nieuw getekend.",
-        "en": "The coast in style 2: the sea, the beach, the dunes, the cliffs, the lighthouses, the harbour house, the docks with boats and everything to gather are newly drawn."
       }
     }
   ]
