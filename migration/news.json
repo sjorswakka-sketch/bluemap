@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "De hele game krijgt stijl 2, de nieuwe pixel-art look: na de held, het dorp, de bewoners, de wezens, het bos, de kust, de grot, de sneeuw, de woestijn, het moeras en de ruïnes volgen de tempel en de andere gebieden, de wapens en effecten en tot slot de menu's, een groot stuk per update. Zet de nieuwe look aan in het spel via Instellingen.",
-    "en": "The whole game is getting style 2, the new pixel-art look: after the hero, the village, the villagers, the creatures, the forest, the coast, the cave, the snow, the desert, the marsh and the ruins come the temple and the other areas, the weapons and effects and finally the menus, one big piece per update. Turn the new look on in the game under Settings."
+    "nl": "De hele wereld heeft nu stijl 2, de nieuwe pixel-art look. Daarna volgen de menu's, vensters en de rest van de UI, en tot slot wordt de nieuwe look de standaard. Zet de nieuwe look aan in het spel via Instellingen.",
+    "en": "The whole world now has style 2, the new pixel-art look. Next come the menus, windows and the rest of the UI, and finally the new look becomes the default. Turn the new look on in the game under Settings."
   },
   "updates": [
+    {
+      "version": "0.71",
+      "date": "10 dec 2026",
+      "text": {
+        "nl": "De rest van de wereld in stijl 2: de tempel, de arena, de dieptes, de getijdenholte, alle kamers, het meer, alle losse tekeningen, de pijlen, de wapens in de hand en alle iconen zijn nieuw getekend.",
+        "en": "The rest of the world in style 2: the temple, the arena, the depths, the tidal hollow, all rooms, the lake, all loose drawings, the arrows, the held weapons and all item icons are newly drawn."
+      }
+    },
     {
       "version": "0.70",
       "date": "9 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De sneeuw in stijl 2: de sneeuw, het ijs, de dennen, de rotswanden van de stoompiek, de tenten, de lantaarns en alle bergplanten zijn nieuw getekend.",
         "en": "The snow in style 2: the snow, the ice, the pines, the rock faces of the steam peak, the tents, the lanterns and all mountain plants are newly drawn."
-      }
-    },
-    {
-      "version": "0.66",
-      "date": "9 dec 2026",
-      "text": {
-        "nl": "De grot in stijl 2: de grotvloer, de rotswanden, de kristallen, de lichtstraalpuzzel van de prismamijn, de schatkist en de fakkel zijn nieuw getekend.",
-        "en": "The cave in style 2: the cave floor, the rock walls, the crystals, the light-beam puzzle of the prism mine, the treasure chest and the torch are newly drawn."
       }
     }
   ]
