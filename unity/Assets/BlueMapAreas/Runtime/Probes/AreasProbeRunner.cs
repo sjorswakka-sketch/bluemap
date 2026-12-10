@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using BlueMapMigration.Combat;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Farm;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Inventory;
@@ -296,7 +297,9 @@ namespace BlueMapMigration.Areas
             var record = Seek(t => t.Kind == "coastal_adventure" && Role(t) == "record", "harbor");
             bool mistake = Reach(record) && route.GardenMenu.Choose("deduce:no") && !state.Flag("ad_message_done") && route.Modal == "garden_menu";
             bool marked = route.GardenMenu.Choose("deduce:yes") && state.Flag("ad_message_done") && state.QuestState("ad_message") == "done";
-            yield return new WaitForEndOfFrame(); bool menuFits = route.GardenMenu.LayoutFits && route.GardenMenu.BodyFits; Capture("coast"); route.CloseModal();
+            int fallbacks = PixelUi.FallbackCalls, missing = PixelUi.MissingPieces;
+            yield return new WaitForEndOfFrame(); bool menuFits = route.GardenMenu.LayoutFits && route.GardenMenu.BodyFits;
+            bool coastPixels = FarmProbeRunner.PixelUiDrawn(fallbacks, missing, route.GardenMenu.ShownText, out string coastWhy) && route.GardenMenu.LabelsFit; Capture("coast"); route.CloseModal();
             if (!(logRead && noted && mistake && marked && menuFits)) Detail("message", ("log", log != null), ("splinter", splinter != null), ("silt", silt != null), ("record", record != null), ("read", logRead), ("noted", noted), ("mistake", mistake), ("marked", marked), ("fits", menuFits));
             check("areas_native_coast_log_evidence_and_deduction", logRead && noted && mistake && marked && menuFits);
 
@@ -346,7 +349,11 @@ namespace BlueMapMigration.Areas
             bool ferry = route.OpenNearestVoyage() && route.Modal == "boat" && route.VoyageRoutes.Count > 0; route.CloseModal();
             bool atlas = route.OpenCoastAtlas() && route.Modal == "garden_menu" && route.GardenMenu.Body.Contains(route.Translate("Je bent hier: %s.").Split('%')[0]);
             route.Tick(0); bool stays = route.Modal == "garden_menu";
-            yield return new WaitForEndOfFrame(); bool atlasFits = route.GardenMenu.LayoutFits && route.GardenMenu.BodyFits; route.CloseModal();
+            fallbacks = PixelUi.FallbackCalls; missing = PixelUi.MissingPieces;
+            yield return new WaitForEndOfFrame(); bool atlasFits = route.GardenMenu.LayoutFits && route.GardenMenu.BodyFits;
+            bool atlasPixels = FarmProbeRunner.PixelUiDrawn(fallbacks, missing, route.GardenMenu.ShownText, out string atlasWhy) && route.GardenMenu.LabelsFit; route.CloseModal();
+            if (!(coastPixels && atlasPixels)) Detail("style2", ("coast", coastPixels), ("coastWhy", coastWhy), ("atlas", atlasPixels), ("atlasWhy", atlasWhy));
+            check("areas_ui_style2_coast_menus", coastPixels && atlasPixels);
             if (!(ferry && atlas && stays && atlasFits)) Detail("services", ("ferry", ferry), ("atlas", atlas), ("stays", stays), ("fits", atlasFits));
             check("areas_native_ferry_and_coast_overview", ferry && atlas && stays && atlasFits);
 

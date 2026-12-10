@@ -16,7 +16,9 @@
    "atmosphere_native_shared_state_and_profile",
    "atmosphere_native_three_rendered_captures",
    "atmosphere_native_weather_follows_map_and_clock",
-   "atmosphere_no_personal_saves_used"
+   "atmosphere_no_personal_saves_used",
+   "atmosphere_ui_style2_atlas_pixel_grid",
+   "atmosphere_ui_style2_records_pixel_grid"
   ],
   "regions": 19,
   "sources": 20
@@ -51,7 +53,7 @@
  "unityAssets": {
   "unity/Assets/BlueMapAtmosphere/Runtime.meta": "e075c46a53daca91ec55dac043f863f8516427a25beae493ba30233966200164",
   "unity/Assets/BlueMapAtmosphere/Runtime/Probes.meta": "ec1235ac1d93c9c5e2c0fa296ab35fd9eee1ee5f1564ea72df09111f7bf99e2d",
-  "unity/Assets/BlueMapAtmosphere/Runtime/Probes/AtmosphereProbeRunner.cs": "c630e425b41c3127e0b03ac1568050b20b228e227393aa01ed6f81bab3b35705",
+  "unity/Assets/BlueMapAtmosphere/Runtime/Probes/AtmosphereProbeRunner.cs": "0304f714eaa3e6a9b540bdb0e7807f254e835da8d3ca6ab41e4a6843eafcf329",
   "unity/Assets/BlueMapAtmosphere/Runtime/Probes/AtmosphereProbeRunner.cs.meta": "fbcf0a346bd543b5d93e68239577358c5a43891dad614c6773df36a8a502a77a",
   "unity/Assets/BlueMapAtmosphere/Runtime/Resources.meta": "8a6dc802005ebe0f6c98dbd2bd1d34cfd7727c725684bac1d44ee4356aec588b",
   "unity/Assets/BlueMapAtmosphere/Runtime/Resources/BlueMapAchievements.json": "934cc4d11911c2208e4f9cc84a118bccc83d6ab0a0cb1cc905e33525288d5f48",
@@ -61,9 +63,9 @@
   "unity/Assets/BlueMapAtmosphere/Runtime/Resources/BlueMapMultiply.shader": "9b6a3cd1128c3e7eb47c76c705e559ae7699bd55949481f2ddc342ac8443b362",
   "unity/Assets/BlueMapAtmosphere/Runtime/Resources/BlueMapMultiply.shader.meta": "94677531246c931db06b42c4c0cecbd0c9d94a1a84789a956e3f843641d0fa2e",
   "unity/Assets/BlueMapAtmosphere/Runtime/UI.meta": "81e03ad24c69ee2f47743cdc3e86170f2842084c317101dd01939c5fc712fdfd",
-  "unity/Assets/BlueMapAtmosphere/Runtime/UI/RecordsPanel.cs": "022fef416ffa112144b9085af3c732508e52ffd478646ddd7a55643b2a33c9ba",
+  "unity/Assets/BlueMapAtmosphere/Runtime/UI/RecordsPanel.cs": "8684f4e7518bb9ada9b56d1f06de7be17f58c77bcbdbfaabbef8a2a872fcf4ce",
   "unity/Assets/BlueMapAtmosphere/Runtime/UI/RecordsPanel.cs.meta": "c38db0339abfbe75770f32f04537b96b2c78298ed1e379359ce0b4142ae5b1cb",
-  "unity/Assets/BlueMapAtmosphere/Runtime/UI/WorldMapPanel.cs": "522f8599b1e5f41736310dd9e4dcd327f31689889058f2f0bf9bd2bdcded8704",
+  "unity/Assets/BlueMapAtmosphere/Runtime/UI/WorldMapPanel.cs": "5b45c675dd5a2b928c31a45e438df1cdfb00bf0cef6608ae3ad5b42b6e3f17c3",
   "unity/Assets/BlueMapAtmosphere/Runtime/UI/WorldMapPanel.cs.meta": "31a11d4e79304139fe80c8a3ceb561f44f6d4c1ee3a4b2e016d19d9eb6d3402a",
   "unity/Assets/BlueMapRoute/Runtime/Session/AtmosphereRouteController.cs": "ecb913cd9410528c210d94c66bd352fbf91a3bc279f57ad6dc7ed1a6c7a93a9c",
   "unity/Assets/BlueMapRoute/Runtime/Session/AtmosphereRouteController.cs.meta": "99b8599ce94e9c92695d5b5db6c76e54cdc03e8a6aa2215a2175343b0e62adda",

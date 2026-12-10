@@ -30,7 +30,8 @@
    "areas_native_winch_repairs_the_bridge",
    "areas_native_windy_pass_rope_and_chart",
    "areas_native_workshop_furniture_and_shore_line",
-   "areas_no_personal_saves_used"
+   "areas_no_personal_saves_used",
+   "areas_ui_style2_coast_menus"
   ],
   "sources": 33,
   "targetKinds": [
@@ -84,7 +85,7 @@
  "unityAssets": {
   "unity/Assets/BlueMapAreas/Runtime.meta": "5412de4c11409653316716eed98bd887fb72ae030cbb3bea268aa29aeda2a1f2",
   "unity/Assets/BlueMapAreas/Runtime/Probes.meta": "1db41847541e5feba6fc1f53d91bf0f8344e1bcbf31f9d8f9e08dfa22b3e574c",
-  "unity/Assets/BlueMapAreas/Runtime/Probes/AreasProbeRunner.cs": "1bd3a0c8c53b2f04a003739f451e4ef8e213531a09df3006b64490d62f21a607",
+  "unity/Assets/BlueMapAreas/Runtime/Probes/AreasProbeRunner.cs": "7058667380df88667d14d50563276471a64fc2842a9ccd2c242492a4e209416c",
   "unity/Assets/BlueMapAreas/Runtime/Probes/AreasProbeRunner.cs.meta": "01b12700cb0d6c199865042f3a540dd1b0cad6a8416c1f9fb631233999f1d3d3",
   "unity/Assets/BlueMapRoute/Runtime/Session/AreasRouteController.cs": "55b6ba303705c8389edf131a1d563e882a24c555bc5e36dd2c748c15a829ef01",
   "unity/Assets/BlueMapRoute/Runtime/Session/AreasRouteController.cs.meta": "5ef5c9135ce0ea4d68a15a5dde3780a644b1fc479524aa0bdab2eb8d2aef05ca",

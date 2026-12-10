@@ -7,6 +7,10 @@ using BlueMapMigration.Route;
 using BlueMapMigration.WorldAccess;
 using BlueMapMigration.Combat;
 using UnityEngine;
+using PixelUi = BlueMapMigration.Completion.PixelUi;
+using PixelText = BlueMapMigration.Completion.PixelText;
+using TextTier = BlueMapMigration.Completion.TextTier;
+using UiTones = BlueMapMigration.Completion.UiTones;
 
 namespace BlueMapMigration.Player
 {
@@ -490,44 +494,43 @@ namespace BlueMapMigration.Player
         {
             if(!initialized)return;
             Matrix4x4 old=GUI.matrix;GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1152f,Screen.height/648f,1));
-            GUI.skin.font=catalog.originalFont;
             if(controls.IsOpen)
             {
-                GUI.color=new Color(0,0,0,.58f);GUI.DrawTexture(new Rect(0,0,1152,648),Texture2D.whiteTexture);
-                GUI.color=new Color(.075f,.12f,.13f,1);GUI.DrawTexture(new Rect(196,80,760,480),Texture2D.whiteTexture);
-                GUI.color=Color.white;controls.Draw(new Rect(196,80,760,480));GUI.matrix=old;return;
+                // The controls window lies over the dimmed world; the panel draws its own wooden window.
+                PixelUi.Dim();controls.Draw(new Rect(196,80,760,480));GUI.matrix=old;return;
             }
             if(RouteMode){GUI.matrix=old;return;}
-            var label=new GUIStyle(GUI.skin.label){fontSize=15,normal={textColor=new Color(.91f,.94f,.86f)}};
-            GUI.Box(new Rect(16,14,510,80),"");GUI.Label(new Rect(28,22,480,24),"BlueMap Quest  /  Unity: loopproef",label);
-            GUI.Label(new Rect(28,45,480,24),"Oorspronkelijk terrein • "+Snapshot.MapId+" • objectfuncties volgen",label);
-            GUI.Box(new Rect(16,548,660,84),"");
-            GUI.Label(new Rect(28,555,636,23),ControllerActive?"Linker stick lopen • L3 rennen • B rollen • rechter stick richten":"WASD / pijlen lopen • Ctrl rennen • Shift / K rollen • muis richten",label);
-            GUI.Label(new Rect(28,578,636,23),"F1 Dorp   F2 Bos   F3 Grot   P / Start pauze   9 Opslag",label);
-            GUI.Label(new Rect(28,601,636,23),Session.State.Paused?"Gepauzeerd — geen persoonlijke opslag":"Losse bewegingsproef — geen persoonlijke opslag",label);
-            GUI.Box(new Rect(872,14,264,54),"");
-            GUI.Label(new Rect(884,20,242,22),"Stamina "+Math.Ceiling(Motor.Stamina.Stamina)+" / "+Motor.Stamina.Capacity,label);
-            GUI.color=Motor.Stamina.Exhausted?new Color(.83f,.49f,.32f):new Color(.39f,.75f,.62f);
-            GUI.DrawTexture(new Rect(884,47,240*(float)(Motor.Stamina.Stamina/Motor.Stamina.Capacity),7),Texture2D.whiteTexture);GUI.color=Color.white;
+            // Dev movement-preview HUD: wooden HUD plaques with cream text (ink on wood), shrinking to Small when Body does not fit.
+            HudCard(new Rect(16,14,620,80),"BlueMap Quest  /  Unity: loopproef","Oorspronkelijk terrein • "+Snapshot.MapId+" • objectfuncties volgen");
+            HudCard(new Rect(16,548,660,84),ControllerActive?"Linker stick lopen • L3 rennen • B rollen • rechter stick richten":"WASD / pijlen lopen • Ctrl rennen • Shift / K rollen • muis richten",
+                "F1 Dorp   F2 Bos   F3 Grot   P / Start pauze   9 Opslag",Session.State.Paused?"Gepauzeerd — geen persoonlijke opslag":"Losse bewegingsproef — geen persoonlijke opslag");
+            var stamina=new Rect(872,14,264,62);PixelUi.Frame("hud_card",stamina);var inner=PixelUi.Inset("hud_card",stamina);
+            string staminaText="Stamina "+Math.Ceiling(Motor.Stamina.Stamina)+" / "+Motor.Stamina.Capacity;
+            PixelText.DrawAuto(new Rect(inner.x,inner.y,inner.width,PixelText.LineHeight(TextTier.Body)),staminaText,PixelText.Advance(staminaText,TextTier.Body)<=inner.width?TextTier.Body:TextTier.Small,UiTones.InkOnWood,TextAnchor.UpperLeft,false);
+            float barHeight=7*PixelUi.UiPx.y;
+            PixelUi.Bar(new Rect(inner.x,inner.yMax-barHeight,inner.width,barHeight),(float)(Motor.Stamina.Stamina/Motor.Stamina.Capacity),Motor.Stamina.Exhausted?"fill_stamina_tired":"fill_stamina");
             if(CrosshairVisible)
             {
                 Vector3 screen=cameraView.WorldToScreenPoint(FoundationCoordinates.ToUnity(Aim.Position));
                 Vector2 at=new Vector2(Mathf.Clamp(screen.x*1152/Screen.width,10,1142),Mathf.Clamp((Screen.height-screen.y)*648/Screen.height,10,638));
-                foreach(Vector2 axis in new[]{Vector2.right,Vector2.up})
-                foreach(float sign in new[]{-1f,1f})
-                {
-                    Vector2 center=at+axis*sign*7;GUI.color=Color.black;
-                    GUI.DrawTexture(new Rect(center.x-(axis.x!=0?3:2),center.y-(axis.y!=0?3:2),axis.x!=0?6:4,axis.y!=0?6:4),Texture2D.whiteTexture);
-                    GUI.color=new Color(.85f,.96f,1,.95f);
-                    GUI.DrawTexture(new Rect(center.x-(axis.x!=0?2:1),center.y-(axis.y!=0?2:1),axis.x!=0?4:2,axis.y!=0?4:2),Texture2D.whiteTexture);
-                }
-                GUI.color=Color.white;
+                PixelUi.Sprite("crosshair",at);
             }
-            bool enabled=GUI.enabled;GUI.enabled=enabled&&!ControllerActive&&!controls.BlocksShortcuts;
-            if(GUI.Button(new Rect(872,78,264,28),"F9 / Select  Bediening aanpassen"))controls.Toggle();
-            GUI.enabled=enabled;
+            string open=ControllerActive?"Select  Bediening aanpassen":"F9  Bediening aanpassen";var openRect=new Rect(872,82,264,36);
+            var openFace=PixelUi.Inset("button_normal",openRect);
+            // Body only when the label fits the face both ways (at 960x540 the 36-high button has a 9-ui-px face: Small).
+            var openTier=PixelText.Advance(open,TextTier.Body)<=openFace.width&&PixelText.LineHeight(TextTier.Body)<=openFace.height+.01f?TextTier.Body:TextTier.Small;
+            if(PixelUi.Button(openRect,open,false,!ControllerActive&&!controls.BlocksShortcuts,openTier))controls.Toggle();
             controls.Draw(new Rect(196,80,760,480));
             GUI.matrix=old;
+        }
+        /// <summary>A HUD plaque with up to three lines in ink on wood; Body when every line fits, else Small.</summary>
+        private static void HudCard(Rect rect,params string[] lines)
+        {
+            PixelUi.Frame("hud_card",rect);var inner=PixelUi.Inset("hud_card",rect);
+            var tier=TextTier.Body;
+            while(tier>TextTier.Small&&(lines.Length*PixelText.LineHeight(tier)>inner.height+.01f||lines.Any(line=>PixelText.Advance(line,tier)>inner.width)))tier--;
+            float lineHeight=PixelText.LineHeight(tier),y=inner.y+Mathf.Max(0,(inner.height-lines.Length*lineHeight)/2);
+            foreach(var line in lines){PixelText.DrawAuto(new Rect(inner.x,y,inner.width,lineHeight),line,tier,UiTones.InkOnWood,TextAnchor.UpperLeft,false);y+=lineHeight;}
         }
         public void PlayRouteMusic(string id){if(!Frozen)stepAudio.PlayMusic(id);}
         /// <summary>The quiet background loop of a climate and part of the day; silent in automated runs.</summary>

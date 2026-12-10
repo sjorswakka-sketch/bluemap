@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Phase6;
 using BlueMapMigration.Player;
@@ -8,7 +9,8 @@ using UnityEngine;
 
 namespace BlueMapMigration.Progression
 {
-    /// <summary>Source-backed character ledger. Browsing is pure; gear actions are explicit and appearance choices are immediate.</summary>
+    /// <summary>Source-backed character ledger. Browsing is pure; gear actions are explicit and appearance choices are immediate.
+    /// Drawn in style 2, variant B (parchment window in a wood frame, ink text, gold focus arrow) with PixelUi and PixelText.</summary>
     public sealed class ProgressionPanel
     {
         public static readonly Rect PanelRect = new Rect(76,68,1000,556);
@@ -21,7 +23,9 @@ namespace BlueMapMigration.Progression
         readonly Func<string,string,string> bilingual;
         readonly Dictionary<string,Texture2D> textures = new Dictionary<string,Texture2D>(StringComparer.Ordinal);
         readonly string[] tabs = {"overview","equipment","appearance","upgrade"};
-        GUIStyle text,small,title,wrap,button;
+        static readonly HashSet<string> glyphChecked=new HashSet<string>(StringComparer.Ordinal);
+        static string missingGlyphs="";
+        int overflows;
         InputFrame lastHandled;
         float stickWait,repeatWait,detailScroll,maxDetailsScroll;
         int selectedSlot,selectedCandidate,selectedOverview,selectedAppearance,selectedUpgrade,zone,action;
@@ -43,6 +47,20 @@ namespace BlueMapMigration.Progression
         public float MaxDetailsScroll => maxDetailsScroll;
         public int PreviewDraws {get;private set;}
         public Rect RenderedSelectedBounds {get;private set;}
+        /// <summary>Pieces (frames) the panel drew in its last Repaint.</summary>
+        public int PixelFrames {get;private set;}
+        /// <summary>Glyph quads the panel drew in its last Repaint.</summary>
+        public int PixelGlyphs {get;private set;}
+        /// <summary>The window frame of the last Repaint in screen px (edges on the ui-px grid).</summary>
+        public Rect WindowScreenRect {get;private set;}
+        /// <summary>Characters of text drawn by any character panel that the pixel font does not cover (cumulative).</summary>
+        public string MissingGlyphText => missingGlyphs;
+        /// <summary>True when every label of the last Repaint fit its rect (after shrinking to the Small tier).</summary>
+        public bool TextFits {get;private set;}
+        /// <summary>The selected tab stands 14 ui px above the window (tab_selected is 20 ui px high, tab_normal 16).</summary>
+        public static Rect TabRect(int index,bool selected){var ui=PixelUi.UiPx;return new Rect(410+index*154,PanelRect.y-14*ui.y,146,(selected?20:16)*ui.y);}
+        /// <summary>The controls hint lies on the bottom wood band of the window frame.</summary>
+        public static Rect FooterRect{get{var ui=PixelUi.UiPx;return new Rect(98,PanelRect.yMax-9*ui.y,956,9*ui.y);}}
         public Rect ViewportRect => Tab=="equipment"?(zone==1?CandidatesRect:GearSlotsRect):Tab=="appearance"?AppearanceRect:Tab=="overview"?new Rect(98,260,244,330):new Rect(98,180,244,352);
         public Rect SelectedScreenRect => Tab=="equipment"?(zone==1?CandidateRect(selectedCandidate):SlotRect(selectedSlot)):Tab=="appearance"?AppearanceRowRect(selectedAppearance):Tab=="overview"?OverviewRowRect(selectedOverview):UpgradeRowRect(selectedUpgrade);
         public bool SelectionVisible => Contains(ViewportRect,SelectedScreenRect);
@@ -69,7 +87,7 @@ namespace BlueMapMigration.Progression
         string Name(string id)=>id==""?T("Leeg","Empty"):model.Inventory.ItemName(id);
         static bool Contains(Rect outer,Rect inner)=>inner.xMin>=outer.xMin-.5f&&inner.yMin>=outer.yMin-.5f&&inner.xMax<=outer.xMax+.5f&&inner.yMax<=outer.yMax+.5f;
         static int Mod(int value,int count)=>count<=0?0:(value%count+count)%count;
-        public IReadOnlyList<Rect> LayoutRects()=>new[]{PanelRect,new Rect(98,82,170,34),new Rect(280,84,114,30),new Rect(410,84,608,30),new Rect(98,150,956,96),new Rect(98,260,244,330),new Rect(358,260,696,330),new Rect(98,180,240,352),GearSlotsRect,CandidatesRect,new Rect(586,308,468,224),AppearanceRect,new Rect(586,544,468,38),new Rect(98,598,956,18)};
+        public IReadOnlyList<Rect> LayoutRects()=>new[]{PanelRect,new Rect(98,92,170,26),new Rect(280,92,114,26),new Rect(410,TabRect(0,true).y,608,TabRect(0,true).height),PixelUi.CloseRect(PanelRect),new Rect(98,122,956,22),new Rect(98,150,956,96),new Rect(98,260,244,330),new Rect(358,260,696,330),new Rect(98,180,240,352),GearSlotsRect,CandidatesRect,new Rect(586,308,468,224),AppearanceRect,new Rect(586,544,468,38),FooterRect};
         public void Open(string tab="overview")
         {if(!tabs.Contains(tab))throw new ArgumentOutOfRangeException(nameof(tab));IsOpen=true;Tab=tab;zone=action=0;dyeMode=false;pendingKind="";message="";detailScroll=0;stickWait=repeatWait=0;lastHandled=null;SelectSlot(selectedSlot);}
         public void Close(){if(!IsOpen)return;IsOpen=false;dyeMode=false;pendingKind="";Closed?.Invoke();}
@@ -154,99 +172,116 @@ namespace BlueMapMigration.Progression
         public void ConfirmUpgrade()
         {if(pendingKind=="")return;bool changed=pendingKind=="weapon"?model.UpgradeWeapon(pendingId):model.UpgradeGear(pendingId);pendingKind="";message=changed?T("Verbetering voltooid.","Upgrade complete."):Tr(model.LastMessage);Refresh();}
 
-        void Styles()
+        static bool Repaint=>Event.current!=null&&Event.current.type==EventType.Repaint;
+        bool Allow()=>GUI.enabled&&!controller;
+        /// <summary>A left click (MouseUp inside) while the panel takes pointer input; the event is used like GUI.Button did.</summary>
+        bool Pointer(Rect rect){if(!Allow()||!PixelUi.Clicked(rect))return false;Event.current.Use();return true;}
+        void Note(string value)
+        {if(string.IsNullOrEmpty(value)||glyphChecked.Contains(value))return;if(glyphChecked.Count>2048)glyphChecked.Clear();glyphChecked.Add(value);foreach(char c in PixelText.MissingGlyphs(value))if(missingGlyphs.IndexOf(c)<0)missingGlyphs+=c;}
+        static bool Fits(Rect rect,string value,TextTier tier,bool wrap){var size=PixelText.Measure(value,tier,wrap?rect.width:0);return size.x<=rect.width+.5f&&size.y<=rect.height+3f;}
+        /// <summary>Bitmap text in the rect; the tier shrinks until the text fits (Small at the least), shadow by the ink colour.</summary>
+        void Label(Rect rect,string value,TextTier tier,Color ink,TextAnchor align=TextAnchor.UpperLeft,bool wrap=false)
         {
-            text=new GUIStyle(GUI.skin.label){font=catalog!=null?catalog.originalFont:GUI.skin.font,fontSize=16,padding=new RectOffset(0,0,0,0),normal={textColor=new Color(.91f,.94f,.88f)}};
-            small=new GUIStyle(text){fontSize=13,normal={textColor=new Color(.70f,.80f,.78f)}};title=new GUIStyle(text){fontSize=23,fontStyle=FontStyle.Bold};wrap=new GUIStyle(text){wordWrap=true};button=new GUIStyle(text){alignment=TextAnchor.MiddleCenter};
+            if(!Repaint||string.IsNullOrEmpty(value))return;while(tier>TextTier.Small&&!Fits(rect,value,tier,wrap))tier--;
+            if(!Fits(rect,value,tier,wrap))overflows++;Note(value);PixelText.Draw(rect,value,tier,ink,UiTones.ShadowFor(ink),align,wrap);
         }
-        static void Fill(Rect rect,Color color){var old=GUI.color;GUI.color=color;GUI.DrawTexture(rect,Texture2D.whiteTexture);GUI.color=old;}
-        static void Border(Rect rect,Color color,float thick=1){Fill(new Rect(rect.x,rect.y,rect.width,thick),color);Fill(new Rect(rect.x,rect.yMax-thick,rect.width,thick),color);Fill(new Rect(rect.x,rect.y,thick,rect.height),color);Fill(new Rect(rect.xMax-thick,rect.y,thick,rect.height),color);}
-        static Color Gold=>new Color(.93f,.82f,.56f);
-        static Color Blue=>new Color(.51f,.76f,.85f);
-        void Card(Rect rect,bool chosen=false){Fill(rect,new Color(.035f,.075f,.09f,.99f));Border(rect,chosen?Gold:new Color(.22f,.36f,.39f),chosen?2:1);}
-        void Label(Rect rect,string value,GUIStyle style=null,bool fit=false)
-        {var used=new GUIStyle(style??text);if(fit)while(used.fontSize>11&&used.CalcSize(new GUIContent(value)).x>rect.width)used.fontSize--;GUI.BeginGroup(rect);GUI.Label(new Rect(0,0,rect.width,rect.height),value,used);GUI.EndGroup();}
+        /// <summary>A button face with its label (Body when the face holds a Body line plus 5 ui px of rims, else Small) and the focus arrow.</summary>
         bool Button(Rect rect,string label,bool selected=false,bool enabled=true)
-        {Fill(rect,enabled?(selected?new Color(.19f,.35f,.33f):new Color(.08f,.16f,.19f)):new Color(.06f,.10f,.12f));Border(rect,selected?Gold:new Color(.27f,.40f,.43f),selected?2:1);var style=new GUIStyle(button);style.normal.textColor=enabled?text.normal.textColor:new Color(.40f,.48f,.48f);Label(rect,label,style,true);bool old=GUI.enabled;GUI.enabled=old&&enabled&&!controller;bool clicked=GUI.Button(rect,GUIContent.none,GUIStyle.none);GUI.enabled=old;return clicked;}
+        {
+            var ui=PixelUi.UiPx;var tier=rect.height>=PixelText.LineHeight(TextTier.Body)+5*ui.y&&PixelText.Measure(label,TextTier.Body).x<=rect.width-10*ui.x?TextTier.Body:TextTier.Small;
+            if(Repaint){Note(label);if(PixelText.Measure(label,tier).x>rect.width-6*ui.x+.5f)overflows++;}
+            PixelUi.ButtonFace(rect,label,selected,enabled,tier);return enabled&&Pointer(rect);
+        }
+        /// <summary>A tab label (Body, never shrinks) must fit the snapped tab between its side rims (il+ir ui px).</summary>
+        void TabFit(Rect rect,string label,int rims){Note(label);if(PixelText.Measure(label,TextTier.Body).x>PixelUi.Snap(rect).width-rims*PixelUi.UiPx.x+.5f)overflows++;}
+        /// <summary>A detail card or ledger (window_inner); a focused card gets the gold arrow on its left.</summary>
+        static void Card(Rect rect,bool chosen=false){PixelUi.Frame("window_inner",rect);if(chosen)PixelUi.FocusArrow(rect);}
         void Icon(string id,Rect rect)
         {
             if(id=="")return;if(ItemIcon!=null){ItemIcon(id,rect);return;}
-            if(BlueMapMigration.Completion.PixelIcons.Draw(model.Inventory.ItemSheet(id),model.Inventory.ItemIcon(id),rect))return;
-            string sheet=model.Inventory.ItemSheet(id),key=sheet=="items_equipment"?"generated:equipment-icons":"png:assets/"+sheet+".png";
-            if(!textures.TryGetValue(key,out var texture)){texture=catalog.textures.FirstOrDefault(t=>t.definition.id==key)?.texture;textures[key]=texture;}
+            if(PixelIcons.Draw(model.Inventory.ItemSheet(id),model.Inventory.ItemIcon(id),rect))return;
+            if(!Repaint)return;string sheet=model.Inventory.ItemSheet(id),key=sheet=="items_equipment"?"generated:equipment-icons":"png:assets/"+sheet+".png";
+            if(!textures.TryGetValue(key,out var texture)){texture=catalog?.textures.FirstOrDefault(t=>t.definition.id==key)?.texture;textures[key]=texture;}
             if(texture==null)return;float left=model.Inventory.ItemIcon(id)*16;if(left+16>texture.width)return;
-            GUI.DrawTextureWithTexCoords(rect,texture,new Rect(left/texture.width,(texture.height-16f)/texture.height,16f/texture.width,16f/texture.height));
+            GUI.DrawTextureWithTexCoords(PixelUi.Snap(rect),texture,new Rect(left/texture.width,(texture.height-16f)/texture.height,16f/texture.width,16f/texture.height));
         }
         void Preview(Rect rect,string direction){if(AvatarPreview==null)return;AvatarPreview(rect,direction);PreviewDraws++;}
         public void Draw()
         {
             if(!IsOpen)return;if(controller&&(Event.current.isMouse||Event.current.type==EventType.ScrollWheel))Event.current.Use();
             if(!controller&&Event.current.type==EventType.MouseDown&&Event.current.button==1){if(pendingKind!="")pendingKind="";else if(dyeMode)dyeMode=false;else Close();Event.current.Use();if(!IsOpen)return;}
-            Styles();PreviewDraws=0;RenderedSelectedBounds=Rect.zero;Fill(new Rect(0,0,1152,648),new Color(.01f,.025f,.035f,.80f));Card(PanelRect);Fill(new Rect(78,70,996,4),Blue);
+            bool paint=Repaint;PreviewDraws=0;RenderedSelectedBounds=Rect.zero;if(paint)overflows=0;
+            PixelUi.Dim();int frames0=PixelUi.Frames,glyphs0=PixelText.Glyphs;
             bool oldEnabled=GUI.enabled;GUI.enabled=oldEnabled&&!dyeMode&&pendingKind=="";
-            Label(new Rect(98,82,170,34),T("Je held","Your hero"),title);
-            if(Button(new Rect(280,84,114,30),T("Naar tas","Backpack")))InventoryRequested?.Invoke();
             string[] labels={T("Overzicht","Overview"),T("Uitrusting","Equipment"),T("Uiterlijk","Appearance"),T("Verbeteren","Upgrades")};
-            for(int i=0;i<tabs.Length;i++)if(Button(new Rect(410+i*154,84,146,30),labels[i],Tab==tabs[i]))ChangeTab(tabs[i]);
-            if(Button(new Rect(1034,84,20,30),"×"))Close();
-            Label(new Rect(98,120,956,22),Tab=="equipment"?T("Bladeren verandert niets. Kies uitrusten of afdoen om je gedragen set te wijzigen.","Browsing changes nothing. Choose Equip or Remove to change your worn set."):Tab=="appearance"?T("Uiterlijk verandert direct; kleding is zichtbaar over je uitrusting en geeft geen bonussen.","Appearance choices apply immediately; clothes cover equipment and give no bonuses."):Tab=="upgrade"?T("Originele kosten en locaties. Verbeteren kan alleen bij de juiste persoon of werkbank.","Original costs and locations. Upgrades require the right person or workbench."):T("Ervaring, je gedragen set en duidelijke routes naar de volgende verbetering.","Experience, your worn set, and clear routes to your next upgrade."),small,true);
+            int chosen=Math.Max(0,Array.IndexOf(tabs,Tab));
+            // Unselected tabs stand behind the window top band; the selected one is drawn after the window and runs into it.
+            for(int i=0;i<tabs.Length;i++)if(i!=chosen){var r=TabRect(i,false);if(paint)TabFit(r,labels[i],8);PixelUi.Tab(r,labels[i],false);if(Pointer(r))ChangeTab(tabs[i]);}
+            PixelUi.Frame("window",PanelRect);if(paint)WindowScreenRect=PixelUi.LastFrameScreen;
+            if(paint)TabFit(TabRect(chosen,true),labels[chosen],10);PixelUi.Tab(TabRect(chosen,true),labels[chosen],true);
+            PixelUi.Close(PanelRect);if(Pointer(PixelUi.CloseRect(PanelRect)))Close();
+            Label(new Rect(98,92,170,26),T("Je held","Your hero"),TextTier.Large,UiTones.Ink,TextAnchor.MiddleLeft);
+            if(Button(new Rect(280,92,114,26),T("Naar tas","Backpack")))InventoryRequested?.Invoke();
+            Label(new Rect(98,122,956,22),Tab=="equipment"?T("Bladeren verandert niets. Kies uitrusten of afdoen om je gedragen set te wijzigen.","Browsing changes nothing. Choose Equip or Remove to change your worn set."):Tab=="appearance"?T("Uiterlijk verandert direct; kleding is zichtbaar over je uitrusting en geeft geen bonussen.","Appearance choices apply immediately; clothes cover equipment and give no bonuses."):Tab=="upgrade"?T("Originele kosten en locaties. Verbeteren kan alleen bij de juiste persoon of werkbank.","Original costs and locations. Upgrades require the right person or workbench."):T("Ervaring, je gedragen set en duidelijke routes naar de volgende verbetering.","Experience, your worn set, and clear routes to your next upgrade."),TextTier.Small,UiTones.InkQuiet,TextAnchor.MiddleLeft);
             if(Tab=="overview")DrawOverview();else if(Tab=="equipment")DrawGear();else if(Tab=="appearance")DrawAppearance();else DrawUpgrade();
-            Label(new Rect(98,598,956,18),message!=""?message:controller?T("LB / RB: tabblad · rechterstick: bladeren · A: kiezen · B: stap terug","LB / RB: tab · right stick: browse · A: select · B: back"):T("PageUp / PageDown: tabblad · pijlen: kiezen · Enter: bevestigen · Esc: stap terug","PageUp / PageDown: tab · arrows: select · Enter: confirm · Esc: back"),small,true);
+            Label(FooterRect,message!=""?message:controller?T("LB / RB: tabblad · rechterstick: bladeren · A: kiezen · B: stap terug","LB / RB: tab · right stick: browse · A: select · B: back"):T("PageUp / PageDown: tabblad · pijlen: kiezen · Enter: bevestigen · Esc: stap terug","PageUp / PageDown: tab · arrows: select · Enter: confirm · Esc: back"),TextTier.Small,message!=""?UiTones.GoldFocus:UiTones.InkOnWood,TextAnchor.MiddleCenter);
             GUI.enabled=oldEnabled;if(dyeMode)DrawDyes();if(pendingKind!="")DrawConfirmation();
+            if(paint){PixelFrames=PixelUi.Frames-frames0;PixelGlyphs=PixelText.Glyphs-glyphs0;TextFits=overflows==0;}
         }
         void DrawOverview()
         {
-            var progress=model.Progress;Card(new Rect(98,150,956,96));Label(new Rect(114,162,230,32),T("Held · niveau ","Hero · level ")+progress.Level,title);
-            Label(new Rect(360,166,420,24),progress.AtMax?T("Alle heldlevels behaald","All hero levels reached"):progress.Current+" / "+progress.Needed+" XP",text);
-            Fill(new Rect(360,196,420,8),new Color(.08f,.13f,.15f));Fill(new Rect(360,196,420*(progress.AtMax?1:Mathf.Clamp01((float)progress.Current/Math.Max(1,progress.Needed))),8),Blue);
-            Label(new Rect(800,163,150,43),progress.AtMax?T("Maximaal niveau","Maximum level"):T("Volgend niveau\n+","Next level\n+")+progress.NextReward+T(" munten"," coins"),small);
-            Label(new Rect(114,218,820,22),T("XP uit opdrachten en gevechten buiten de arena; levels geven munten, geen gratis gear.","XP comes from quests and fights outside the arena; levels award coins, not free gear."),small,true);Preview(new Rect(968,159,64,70),"down");
+            var progress=model.Progress;Card(new Rect(98,150,956,96));Label(new Rect(114,162,230,32),T("Held · niveau ","Hero · level ")+progress.Level,TextTier.Large,UiTones.Ink,TextAnchor.MiddleLeft);
+            Label(new Rect(360,164,420,24),progress.AtMax?T("Alle heldlevels behaald","All hero levels reached"):progress.Current+" / "+progress.Needed+" XP",TextTier.Body,UiTones.Ink);
+            PixelUi.Bar(new Rect(360,190,420,18),progress.AtMax?1:Mathf.Clamp01((float)progress.Current/Math.Max(1,progress.Needed)),"fill_xp");
+            Label(new Rect(800,163,150,43),progress.AtMax?T("Maximaal niveau","Maximum level"):T("Volgend niveau\n+","Next level\n+")+progress.NextReward+T(" munten"," coins"),TextTier.Small,UiTones.GoldOnParchment);
+            Label(new Rect(114,216,820,20),T("XP uit opdrachten en gevechten buiten de arena; levels geven munten, geen gratis gear.","XP comes from quests and fights outside the arena; levels award coins, not free gear."),TextTier.Small,UiTones.InkQuiet);Preview(new Rect(968,159,64,70),"down");
             string[] baseLabels={T("Zwaard & upgrades","Sword & upgrades"),T("Laarzen & snelheid","Boots & speed"),T("Hartjes & overleven","Hearts & survival"),T("Gereedschap & boog","Tools & bow")};
             int total=4+SkillIds.Count;
             for(int i=0;i<total;i++)
             {Rect rect=OverviewRowRect(i);string label=i<4?baseLabels[i]:Tr(Text(Get(Cat("skills"),SkillIds[i-4]),"name",SkillIds[i-4]));if(Button(rect,label,i==selectedOverview))SelectOverview(i);if(i==selectedOverview)RenderedSelectedBounds=rect;}
-            Card(new Rect(358,260,696,330),zone==3);Label(new Rect(376,274,660,30),selectedOverview<4?baseLabels[selectedOverview]:Tr(Text(Get(Cat("skills"),SkillIds[selectedOverview-4]),"name")),new GUIStyle(title){fontSize=21},true);
+            Card(new Rect(358,260,696,330),zone==3);Label(new Rect(376,274,660,30),selectedOverview<4?baseLabels[selectedOverview]:Tr(Text(Get(Cat("skills"),SkillIds[selectedOverview-4]),"name")),TextTier.Large,UiTones.Ink);
             Description(new Rect(376,316,660,254),OverviewText(selectedOverview));
         }
         void DrawPreviewCard()
         {
-            Card(new Rect(98,180,240,352));Label(new Rect(112,194,212,26),T("Je gedragen uiterlijk","Your worn appearance"),new GUIStyle(text){fontStyle=FontStyle.Bold},true);
+            Card(new Rect(98,180,240,352));Label(new Rect(112,194,212,26),T("Je gedragen uiterlijk","Your worn appearance"),TextTier.Body,UiTones.Ink);
             string[] directions={"down","up","right"};string[] names={T("Voor","Front"),T("Achter","Back"),T("Zij","Side")};
-            for(int i=0;i<3;i++){Preview(new Rect(108+i*74,242,72,112),directions[i]);Label(new Rect(108+i*74,358,72,20),names[i],new GUIStyle(small){alignment=TextAnchor.MiddleCenter});}
-            string stats=T("Pantser ","Armor ")+model.Bonus("armor")+"   ·   "+(100+model.Bonus("stamina_max"))+T(" stamina"," stamina")+"\n"+T("Set-snelheid ","Set speed ")+((model.State.Count("boots")>0?ProgressionModel.SourceBootsMultiplier:1)*(1+model.Bonus("move_speed"))*100).ToString("0")+"%\n"+T("Oppakbereik ","Pickup range ")+(54+model.Bonus("magnet_range"));
-            Label(new Rect(112,398,212,76),stats,new GUIStyle(wrap){fontSize=14});
-            Label(new Rect(112,484,212,38),T("Kleding kan harnas bedekken; de echte bonus blijft actief.","Clothes can cover armor; its actual bonus remains active."),new GUIStyle(small){wordWrap=true});
+            for(int i=0;i<3;i++){Preview(new Rect(108+i*74,242,72,112),directions[i]);Label(new Rect(108+i*74,358,72,20),names[i],TextTier.Small,UiTones.InkQuiet,TextAnchor.UpperCenter);}
+            string stats=T("Pantser ","Armor ")+model.Bonus("armor")+" · "+(100+model.Bonus("stamina_max"))+T(" stamina"," stamina")+"\n"+T("Set-snelheid ","Set speed ")+((model.State.Count("boots")>0?ProgressionModel.SourceBootsMultiplier:1)*(1+model.Bonus("move_speed"))*100).ToString("0")+"%\n"+T("Oppakbereik ","Pickup range ")+(54+model.Bonus("magnet_range"));
+            Label(new Rect(112,396,212,74),stats,TextTier.Body,UiTones.Ink,TextAnchor.UpperLeft,true);
+            Label(new Rect(112,474,212,48),T("Kleding kan harnas bedekken; de echte bonus blijft actief.","Clothes can cover armor; its actual bonus remains active."),TextTier.Small,UiTones.InkQuiet,TextAnchor.UpperLeft,true);
         }
         void DrawGear()
         {
             DrawPreviewCard();Card(GearSlotsRect);
             for(int i=0;i<GearSlots.Count;i++)
             {
-                string slot=GearSlots[i],item=model.CurrentItem(slot);Rect rect=SlotRect(i);Card(rect,i==selectedSlot);Icon(item,new Rect(rect.x+7,rect.y+8,28,28));
-                Label(new Rect(rect.x+43,rect.y+4,151,18),SlotName(slot),small,true);Label(new Rect(rect.x+43,rect.y+22,151,18),Name(item),new GUIStyle(text){fontSize=13},true);
+                string slot=GearSlots[i],item=model.CurrentItem(slot);Rect rect=SlotRect(i);PixelUi.Frame("slot",rect,i==selectedSlot?UiState.Selected:UiState.Normal);Icon(item,new Rect(rect.x+6,rect.y+5,32,32));
+                Label(new Rect(rect.x+44,rect.y+3,150,17),SlotName(slot),TextTier.Small,UiTones.InkQuiet);Label(new Rect(rect.x+44,rect.y+19,150,22),Name(item),TextTier.Body,UiTones.Ink);
                 if(Pointer(rect))SelectSlot(i);if(i==selectedSlot&&zone!=1)RenderedSelectedBounds=rect;
             }
             var alternatives=Alternatives;
             if(alternatives.Count==0)
-            {Card(CandidatesRect);Label(new Rect(602,194,436,30),T("Automatisch actief","Automatically active"),new GUIStyle(title){fontSize=20});Label(new Rect(602,236,436,48),T("Deze plek volgt je verdiende of gekochte verbetering.","This slot follows your earned or purchased upgrade."),wrap);}
+            {Card(CandidatesRect);Label(new Rect(602,194,436,30),T("Automatisch actief","Automatically active"),TextTier.Large,UiTones.Ink);Label(new Rect(602,232,436,52),T("Deze plek volgt je verdiende of gekochte verbetering.","This slot follows your earned or purchased upgrade."),TextTier.Body,UiTones.Ink,TextAnchor.UpperLeft,true);}
             else
             {
-                Label(new Rect(586,153,328,23),T("Alternatieven · ","Alternatives · ")+((selectedCandidate/2)+1)+" / "+((alternatives.Count+1)/2),small);
-                if(Button(new Rect(956,150,44,26),"‹",false,selectedCandidate>=2))SelectCandidate(selectedCandidate-2);
-                if(Button(new Rect(1010,150,44,26),"›",false,selectedCandidate/2*2+2<alternatives.Count))SelectCandidate(Math.Min(alternatives.Count-1,selectedCandidate+2));
+                Label(new Rect(586,153,328,23),T("Alternatieven · ","Alternatives · ")+((selectedCandidate/2)+1)+" / "+((alternatives.Count+1)/2),TextTier.Small,UiTones.InkQuiet,TextAnchor.MiddleLeft);
+                Rect previous=new Rect(956,150,44,26),next=new Rect(1010,150,44,26);
+                if(selectedCandidate>=2){PixelUi.Step(previous,false);if(Pointer(previous))SelectCandidate(selectedCandidate-2);}
+                if(selectedCandidate/2*2+2<alternatives.Count){PixelUi.Step(next,true);if(Pointer(next))SelectCandidate(Math.Min(alternatives.Count-1,selectedCandidate+2));}
                 for(int i=selectedCandidate/2*2;i<Math.Min(selectedCandidate/2*2+2,alternatives.Count);i++)
                 {
-                    string id=alternatives[i];Rect rect=CandidateRect(i);Card(rect,i==selectedCandidate);Icon(id,new Rect(rect.x+8,rect.y+7,32,32));
-                    Label(new Rect(rect.x+50,rect.y+5,250,23),Name(id),new GUIStyle(text){fontStyle=FontStyle.Bold,fontSize=15},true);
-                    Label(new Rect(rect.x+50,rect.y+29,380,16),Tr(model.StatsText(id)),new GUIStyle(small){fontSize=12},true);
-                    string status=model.Equipped(SlotId)==id?T("Uitgerust","Equipped"):model.State.Count(id)>0?T("In bezit","Owned"):T("Niet in bezit","Not owned");
-                    Label(new Rect(rect.x+304,rect.y+6,136,20),status,new GUIStyle(small){alignment=TextAnchor.MiddleRight,normal={textColor=model.State.Count(id)>0?Gold:small.normal.textColor}},true);
+                    string id=alternatives[i];Rect rect=CandidateRect(i);PixelUi.Frame("slot",rect,i==selectedCandidate?UiState.Selected:UiState.Normal);Icon(id,new Rect(rect.x+8,rect.y+7,32,32));
+                    Label(new Rect(rect.x+50,rect.y+4,250,24),Name(id),TextTier.Body,UiTones.Ink);
+                    Label(new Rect(rect.x+50,rect.y+27,380,17),Tr(model.StatsText(id)),TextTier.Small,UiTones.InkQuiet);
+                    bool equipped=model.Equipped(SlotId)==id,owned=model.State.Count(id)>0;string status=equipped?T("Uitgerust","Equipped"):owned?T("In bezit","Owned"):T("Niet in bezit","Not owned");
+                    Label(new Rect(rect.x+304,rect.y+6,136,20),status,TextTier.Small,equipped?UiTones.Good:owned?UiTones.GoldOnParchment:UiTones.InkQuiet,TextAnchor.MiddleRight);
                     if(Pointer(rect))SelectCandidate(i);if(i==selectedCandidate&&zone==1)RenderedSelectedBounds=rect;
                 }
             }
             Card(new Rect(586,308,468,224),zone==3);Description(new Rect(602,322,436,196),GearDetail());
-            if(Button(new Rect(586,544,230,38),T("Uitrusten","Equip"),zone==2&&action==0,CanEquip))ApplyGearAction(0);
-            if(Button(new Rect(824,544,230,38),T("Afdoen","Remove"),zone==2&&action==1,CanRemove))ApplyGearAction(1);
+            if(Button(new Rect(586,544,224,38),T("Uitrusten","Equip"),zone==2&&action==0,CanEquip))ApplyGearAction(0);
+            if(Button(new Rect(830,544,224,38),T("Afdoen","Remove"),zone==2&&action==1,CanRemove))ApplyGearAction(1);
         }
         string SlotName(string slot)=>slot=="weapon"?T("Zwaard","Sword"):slot=="boots"?T("Laarzen","Boots"):Tr(Text(Get(Cat("gearSlots"),slot),"name",slot));
         string GearDetail()
@@ -259,18 +294,19 @@ namespace BlueMapMigration.Progression
         }
         void DrawAppearance()
         {
-            DrawPreviewCard();Label(new Rect(360,151,694,24),T("Pijlen veranderen deze keuze direct; bevestigen op kleding opent verf.","Arrows apply this choice immediately; confirm on clothing opens dyes."),small,true);
+            DrawPreviewCard();Label(new Rect(360,151,694,24),T("Pijlen veranderen deze keuze direct; bevestigen op kleding opent verf.","Arrows apply this choice immediately; confirm on clothing opens dyes."),TextTier.Small,UiTones.InkQuiet,TextAnchor.MiddleLeft);
             for(int i=0;i<5+model.ClothingSlotIds.Count;i++)
             {
-                Rect rect=AppearanceRowRect(i);Card(rect,i==selectedAppearance);
-                Label(new Rect(rect.x+12,rect.y+7,150,22),AppearanceLabel(i),new GUIStyle(small){fontSize=14},true);
-                Label(new Rect(rect.x+170,rect.y+7,414,22),AppearanceValue(i),new GUIStyle(text){fontSize=15},true);
-                if(Button(new Rect(rect.xMax-82,rect.y+3,32,28),"‹",i==selectedAppearance)){SelectAppearanceRow(i);CycleAppearance(-1);}
-                if(Button(new Rect(rect.xMax-38,rect.y+3,32,28),"›",i==selectedAppearance)){SelectAppearanceRow(i);CycleAppearance(1);}
-                if(Pointer(new Rect(rect.x,rect.y,rect.width-92,rect.height))){bool twice=Event.current.clickCount>1;SelectAppearanceRow(i);if(twice)ConfirmSelection();}
-                if(i==selectedAppearance)RenderedSelectedBounds=rect;
+                Rect rect=AppearanceRowRect(i);bool chosen=i==selectedAppearance;PixelUi.Frame(chosen?"slot_selected":"window_inner",rect);
+                Label(new Rect(rect.x+12,rect.y+5,150,24),AppearanceLabel(i),TextTier.Body,UiTones.InkQuiet,TextAnchor.MiddleLeft);
+                Label(new Rect(rect.x+170,rect.y+5,414,24),AppearanceValue(i),TextTier.Body,chosen?UiTones.GoldOnParchment:UiTones.Ink,TextAnchor.MiddleLeft);
+                Rect left=new Rect(rect.xMax-82,rect.y+3,32,28),right=new Rect(rect.xMax-38,rect.y+3,32,28);
+                PixelUi.Step(left,false,chosen);if(Pointer(left)){SelectAppearanceRow(i);CycleAppearance(-1);}
+                PixelUi.Step(right,true,chosen);if(Pointer(right)){SelectAppearanceRow(i);CycleAppearance(1);}
+                if(Allow()&&Event.current.type==EventType.MouseUp&&Event.current.button==0&&new Rect(rect.x,rect.y,rect.width-92,rect.height).Contains(Event.current.mousePosition)){bool twice=Event.current.clickCount>1;Event.current.Use();SelectAppearanceRow(i);if(twice)ConfirmSelection();}
+                if(chosen)RenderedSelectedBounds=rect;
             }
-            Label(new Rect(360,566,694,22),T("90 haarstijlen · 24 kledingstukken · vijf aparte kledingvakken.","90 hairstyles · 24 clothes · five separate clothing slots."),small,true);
+            Label(new Rect(360,566,694,22),T("90 haarstijlen · 24 kledingstukken · vijf aparte kledingvakken.","90 hairstyles · 24 clothes · five separate clothing slots."),TextTier.Small,UiTones.InkQuiet,TextAnchor.MiddleLeft);
         }
         string AppearanceLabel(int row)
         {string[] nl={"Geslacht","Haarstijl","Haarkleur","Oogstijl","Oogkleur"},en={"Gender","Hairstyle","Hair color","Eye style","Eye color"};return row<5?T(nl[row],en[row]):Tr(Text(Get(Cat("clothingSlots"),model.ClothingSlotIds[row-5]),"name"));}
@@ -295,19 +331,19 @@ namespace BlueMapMigration.Progression
         }
         void DrawDyes()
         {
-            Fill(new Rect(0,0,1152,648),new Color(0,0,0,.60f));int count=Cat("dyeColors").Items.Count;int lines=(count+9)/10;
-            Rect box=new Rect(450,218,548,112+lines*48);Card(box,true);Label(new Rect(470,234,508,28),T("Verf voor ","Dye for ")+Tr(Text(Get(Cat("clothingSlots"),model.ClothingSlotIds[selectedAppearance-5]),"name")),new GUIStyle(title){fontSize=20});
+            PixelUi.Dim();int count=Cat("dyeColors").Items.Count;int lines=(count+9)/10;
+            Rect box=new Rect(450,218,548,112+lines*48);PixelUi.Frame("confirm",box);Label(new Rect(474,242,500,28),T("Verf voor ","Dye for ")+Tr(Text(Get(Cat("clothingSlots"),model.ClothingSlotIds[selectedAppearance-5]),"name")),TextTier.Large,UiTones.Ink);
             string slot=model.ClothingSlotIds[selectedAppearance-5];int current=(int)Number(model.Worn(slot),"dye");
-            for(int i=0;i<count;i++){Rect swatch=new Rect(474+i%10*50,278+i/10*48,34,32);Fill(swatch,ColorValue("dyeColors",i));Border(swatch,i==current?Gold:new Color(.5f,.6f,.6f),i==current?3:1);if(Pointer(swatch))model.Dye(slot,i);}
-            Label(new Rect(474,280+lines*48,370,24),ColorName("dyeColors",current),text,true);if(Button(new Rect(866,278+lines*48,108,30),T("Klaar","Done"),true))dyeMode=false;
+            for(int i=0;i<count;i++){Rect swatch=new Rect(474+i%10*50,278+i/10*48,34,32);var colour=ColorValue("dyeColors",i);colour.a=1;PixelUi.Swatch(swatch,colour,i==current);if(Pointer(swatch))model.Dye(slot,i);}
+            Label(new Rect(474,280+lines*48,370,24),ColorName("dyeColors",current),TextTier.Body,UiTones.Ink,TextAnchor.MiddleLeft);if(Button(new Rect(866,278+lines*48,108,30),T("Klaar","Done"),true))dyeMode=false;
         }
         void DrawUpgrade()
         {
-            Label(new Rect(98,150,956,24),T("Lees wat je nodig hebt; de wereld bepaalt waar een verbetering beschikbaar is.","Read what you need; the world determines where an upgrade is available."),small,true);
+            Label(new Rect(98,150,956,24),T("Lees wat je nodig hebt; de wereld bepaalt waar een verbetering beschikbaar is.","Read what you need; the world determines where an upgrade is available."),TextTier.Small,UiTones.InkQuiet,TextAnchor.MiddleLeft);
             var ids=UpgradeIds;for(int i=0;i<=ids.Count;i++){Rect rect=UpgradeRowRect(i);string label=i==0?T("Zwaard bij Greta","Sword with Greta"):Name(Text(Get(Cat("upgradeRecipes"),ids[i-1]),"output",ids[i-1]));if(Button(rect,label,i==selectedUpgrade))SelectUpgrade(i);if(i==selectedUpgrade)RenderedSelectedBounds=rect;}
-            Card(new Rect(358,180,696,352),zone==3);Label(new Rect(376,194,660,32),UpgradeId==""?T("Hoogste niveau bereikt","Highest tier reached"):selectedUpgrade==0?Name(Text(Get(Cat("weapons"),UpgradeId),"item",UpgradeId)):Name(Text(UpgradeRecord,"output",UpgradeId)),new GUIStyle(title){fontSize=21},true);
+            Card(new Rect(358,180,696,352),zone==3);Label(new Rect(376,194,660,32),UpgradeId==""?T("Hoogste niveau bereikt","Highest tier reached"):selectedUpgrade==0?Name(Text(Get(Cat("weapons"),UpgradeId),"item",UpgradeId)):Name(Text(UpgradeRecord,"output",UpgradeId)),TextTier.Large,UiTones.Ink);
             Description(new Rect(376,244,660,268),UpgradeText());
-            string reason=UpgradeReason;Label(new Rect(98,544,476,42),reason==""?T("De materialen en de juiste werkplek zijn beschikbaar.","The materials and correct workplace are available."):Tr(reason),new GUIStyle(small){wordWrap=true});
+            string reason=UpgradeReason;Label(new Rect(98,544,476,42),reason==""?T("De materialen en de juiste werkplek zijn beschikbaar.","The materials and correct workplace are available."):Tr(reason),TextTier.Small,reason==""?UiTones.Good:UiTones.Warn,TextAnchor.UpperLeft,true);
             if(Button(new Rect(586,544,468,38),T("Deze verbetering uitvoeren","Make this upgrade"),zone==2,reason==""))RequestUpgrade();
         }
         string UpgradeText()
@@ -349,19 +385,27 @@ namespace BlueMapMigration.Progression
             string skill=SkillIds[Mathf.Clamp(index-4,0,SkillIds.Count-1)];var info=Get(Cat("skills"),skill);long xp=(long)Number(Get(model.State.Get("professions"),"xp"),skill);int level=1;while(level<10&&xp>=15*level*(level+1))level++;
             return T("Niveau ","Level ")+level+" / 10\n"+(level==10?T("Meester · maximaal niveau","Master · maximum level"):(xp-15*(level-1)*level)+" / "+(30*level)+" XP")+"\n\n"+Tr(Text(info,"desc"))+"\n\n"+T("Beroepen stijgen door verzamelen, vissen en maken. Hun eigen recepten en materialen blijven gekoppeld aan de bestaande wereld en werkbanken.","Professions grow through gathering, fishing and crafting. Their recipes and materials stay tied to the existing world and workbenches.");
         }
-        bool Pointer(Rect rect)
-        {bool old=GUI.enabled;GUI.enabled=old&&!controller;bool result=GUI.Button(rect,GUIContent.none,GUIStyle.none);GUI.enabled=old;return result;}
+        /// <summary>Scrolled detail text (Body) with the pixel rail at its right; wheel and thumb drag scroll it, only visible lines are drawn.</summary>
         void Description(Rect rect,string value)
-        {var style=new GUIStyle(wrap){fontSize=15};float height=Math.Max(rect.height,style.CalcHeight(new GUIContent(value),rect.width-18));maxDetailsScroll=height-rect.height;detailScroll=Mathf.Clamp(detailScroll,0,maxDetailsScroll);bool old=GUI.enabled;GUI.enabled=old&&!controller;Vector2 next=GUI.BeginScrollView(rect,new Vector2(0,detailScroll),new Rect(0,0,rect.width-18,height),false,height>rect.height);GUI.enabled=old;detailScroll=next.y;Label(new Rect(0,0,rect.width-18,height),value,style);GUI.EndScrollView();}
+        {
+            var view=new Rect(rect.x,rect.y,rect.width-18,rect.height);var lines=PixelText.Wrap(value,TextTier.Body,view.width);float line=PixelText.LineHeight(TextTier.Body),height=Math.Max(rect.height,lines.Count*line);
+            maxDetailsScroll=height-rect.height;detailScroll=Mathf.Clamp(detailScroll,0,maxDetailsScroll);var e=Event.current;
+            if(Allow()&&e!=null&&e.type==EventType.ScrollWheel&&rect.Contains(e.mousePosition)){detailScroll=Mathf.Clamp(detailScroll+e.delta.y*line/3,0,maxDetailsScroll);e.Use();}
+            if(Allow())detailScroll=PixelUi.Rail(view,detailScroll,height);else PixelUi.RailFace(view,detailScroll,height);
+            if(!Repaint)return;Note(value);GUI.BeginGroup(view);
+            int first=Math.Max(0,(int)(detailScroll/line)),last=Math.Min(lines.Count,(int)((detailScroll+view.height)/line)+1);
+            for(int i=first;i<last;i++)PixelText.Draw(new Rect(0,i*line-detailScroll,view.width,line),lines[i],TextTier.Body,UiTones.Ink,null,TextAnchor.UpperLeft,false);
+            GUI.EndGroup();
+        }
         void DrawConfirmation()
         {
-            Fill(new Rect(0,0,1152,648),new Color(0,0,0,.70f));Card(new Rect(304,204,544,320),true);
-            Label(new Rect(328,224,496,32),T("Verbetering bevestigen","Confirm upgrade"),new GUIStyle(title){fontSize=21});
+            PixelUi.Dim();PixelUi.Frame("confirm",new Rect(304,204,544,320));
+            Label(new Rect(328,230,496,32),T("Verbetering bevestigen","Confirm upgrade"),TextTier.Large,UiTones.Ink);
             var record=pendingKind=="weapon"?Get(Cat("weaponUpgrades"),pendingId):Get(Cat("upgradeRecipes"),pendingId);
             string item=pendingKind=="weapon"?Text(Get(Cat("weapons"),pendingId),"item",pendingId):Text(record,"output",pendingId);
             string costs=pendingKind=="weapon"?T("Munten: ","Coins: ")+Number(record,"coins")+"\n"+string.Join("\n",Get(record,"materials").Entries.Select(row=>Name(row.Key.AsString())+" ×"+row.Value.AsInt64())):string.Join("\n",Get(record,"inputs").Entries.Select(row=>Name(row.Key.AsString())+" ×"+row.Value.AsInt64()));
             string body=Name(item)+"\n\n"+T("Dit wordt verbruikt:\n","These costs are consumed:\n")+costs;
-            Label(new Rect(328,270,496,176),body,new GUIStyle(wrap){fontSize=15});
+            Label(new Rect(328,270,496,180),body,TextTier.Body,UiTones.Ink,TextAnchor.UpperLeft,true);
             if(Button(new Rect(328,464,238,38),T("Verbeteren","Upgrade"),pendingConfirm))ConfirmUpgrade();
             if(Button(new Rect(586,464,238,38),T("Annuleren","Cancel"),!pendingConfirm))pendingKind="";
         }

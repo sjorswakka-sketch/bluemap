@@ -7801,6 +7801,127 @@
    "frames": 16,
    "pivotX": 0.5,
    "pivotY": 0.5
+  },
+  {
+   "id": "ui:frames",
+   "file": "ui-frames",
+   "x": 0,
+   "y": 0,
+   "width": 320,
+   "height": 136,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "ui:buttons",
+   "file": "ui-buttons",
+   "x": 0,
+   "y": 0,
+   "width": 256,
+   "height": 108,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "ui:widgets",
+   "file": "ui-widgets",
+   "x": 0,
+   "y": 0,
+   "width": 320,
+   "height": 104,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "ui:hud",
+   "file": "ui-hud",
+   "x": 0,
+   "y": 0,
+   "width": 544,
+   "height": 220,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "ui:font_body",
+   "file": "ui-font-body",
+   "x": 0,
+   "y": 0,
+   "width": 288,
+   "height": 312,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "ui:font_small",
+   "file": "ui-font-small",
+   "x": 0,
+   "y": 0,
+   "width": 256,
+   "height": 216,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "ui:title",
+   "file": "ui-title",
+   "x": 0,
+   "y": 0,
+   "width": 1280,
+   "height": 720,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "ui:loading_bg",
+   "file": "ui-loading-bg",
+   "x": 0,
+   "y": 0,
+   "width": 1280,
+   "height": 720,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "ui:loading_card",
+   "file": "ui-loading-card",
+   "x": 0,
+   "y": 0,
+   "width": 440,
+   "height": 248,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "ui:loading_bar",
+   "file": "ui-loading-bar",
+   "x": 0,
+   "y": 0,
+   "width": 320,
+   "height": 24,
+   "frames": 1,
+   "pivotX": 0.5,
+   "pivotY": 0.5
+  },
+  {
+   "id": "ui:loading_anim",
+   "file": "ui-loading-anim",
+   "x": 0,
+   "y": 0,
+   "width": 48,
+   "height": 48,
+   "frames": 4,
+   "pivotX": 0.5,
+   "pivotY": 0.5
   }
  ]
 }

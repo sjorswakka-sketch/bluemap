@@ -1,17 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Phase6;
 using BlueMapMigration.Player;
 using BlueMapMigration.Story;
 using UnityEngine;
 namespace BlueMapMigration.Professions
 {
- /// <summary>Native view of an original shop: the same rows, prices, one-time purchases and refusals.</summary>
+ /// <summary>Native view of an original shop: the same rows, prices, one-time purchases and refusals. Drawn in style 2: a parchment
+ /// window in a wooden frame, paper row buttons with the gold focus arrow and the bitmap font.</summary>
  public sealed class ShopPanel
  {
   readonly Phase6Catalog catalog;readonly ProfessionsModel model;readonly Func<string,string,string> bilingual;readonly Func<string,string> binding;
-  InputFrame lastHandled,openingFrame;bool controller;int selected,pressed=-1,openedFrame=-1;float scroll;double repeatWait;IReadOnlyList<ShopRow> rows=Array.Empty<ShopRow>();GUIStyle heading,coins,text,small,row;
+  InputFrame lastHandled,openingFrame;bool controller;int selected,pressed=-1,openedFrame=-1;float scroll;double repeatWait;IReadOnlyList<ShopRow> rows=Array.Empty<ShopRow>();
   public const float RowHeight=44;
   public static readonly Rect PanelRect=new Rect(276,54,600,540),ListRect=new Rect(296,146,560,280),DescriptionRect=new Rect(296,436,560,62),CloseRect=new Rect(296,534,560,40),HintRect=new Rect(296,506,560,22);
   public bool IsOpen {get;private set;} public string ShopId {get;private set;}="";
@@ -65,39 +67,51 @@ namespace BlueMapMigration.Professions
    if(frame.Pressed("ui_accept")||frame.Pressed("interact"))ActivateSelected();
   }
   public string Description=>selected<rows.Count?Tr(model.Inventory.ItemDescription(rows[selected].Item)):rows.All(r=>r.Owned)&&rows.Count>0?Tr("Je hebt alles gekocht!"):"";
-  void Styles(){heading=StoryUi.Text(catalog,30);heading.normal.textColor=new Color(.6f,.88f,1);coins=StoryUi.Text(catalog,24);coins.normal.textColor=new Color(1,.9f,.4f);text=StoryUi.Text(catalog,18,true);small=StoryUi.Text(catalog,16);small.normal.textColor=StoryUi.Quiet;row=StoryUi.Text(catalog,21);}
   public void Draw()
   {
-   if(!IsOpen)return;Styles();var e=Event.current;
+   if(!IsOpen)return;var e=Event.current;
    if(controller&&(e.isMouse||e.type==EventType.ScrollWheel)){e.Use();return;}
    if(!controller&&e.type==EventType.ScrollWheel){scroll=Mathf.Clamp(scroll+e.delta.y*20,0,Math.Max(0,rows.Count*RowHeight-ListRect.height));e.Use();return;}
    if(!controller&&(e.type==EventType.MouseDown||e.type==EventType.MouseUp))
    {
-    int hit=-1;if(ListRect.Contains(e.mousePosition)){hit=(int)((e.mousePosition.y-ListRect.y+scroll)/RowHeight);if(hit>=rows.Count)hit=-1;}else if(CloseRect.Contains(e.mousePosition))hit=rows.Count;
+    int hit=-1;if(ListRect.Contains(e.mousePosition)){hit=(int)((e.mousePosition.y-ListRect.y+scroll)/RowHeight);if(hit>=rows.Count)hit=-1;}else if(CloseRect.Contains(e.mousePosition)||PixelUi.CloseRect(PanelRect).Contains(e.mousePosition))hit=rows.Count;
     if(e.type==EventType.MouseDown){pressed=-1;if(e.button==1){e.Use();CloseRequested?.Invoke();return;}if(e.button==0&&hit>=0&&Selectable(hit)&&openedFrame!=Time.frameCount){pressed=hit;selected=hit;}}
     else{bool activate=e.button==0&&hit>=0&&hit==pressed;pressed=-1;if(activate){selected=hit;ActivateSelected();}}
     e.Use();if(!IsOpen)return;
    }
-   StoryUi.Fill(new Rect(0,0,1152,648),new Color(0,0,0,.6f));StoryUi.Panel(PanelRect);StoryUi.Border(PanelRect,new Color(.45f,.75f,1),3);
-   GUI.Label(new Rect(296,66,560,38),model.ShopName(ShopId),heading);GUI.Label(new Rect(296,106,560,30),ProfessionsModel.Fill(Tr("Munten: %d"),model.State.Coins),coins);
+   // Room for the gold focus arrow (8 ui px left of a control) inside the parchment.
+   var ui=PixelUi.UiPx;float arrow=9*ui.x;
+   PixelUi.Dim();PixelUi.Frame("window",PanelRect);PixelUi.Close(PanelRect,selected==rows.Count);var content=PixelUi.Inset("window",PanelRect);
+   // Title on the left, the purse (coin and count) on the same line at the right.
+   string name=model.ShopName(ShopId),purse=ProfessionsModel.Fill(Tr("Munten: %d"),model.State.Coins);var coin=PixelUi.LogicalSize("coin");
+   float head=Math.Max(PixelText.LineHeight(TextTier.Body),Math.Min(PixelText.LineHeight(TextTier.Large),ListRect.y-4-content.y)),purseWidth=PixelText.Advance(purse,TextTier.Body);
+   float titleWidth=Math.Max(0,content.width-purseWidth-coin.x-12*ui.x);var titleTier=PixelText.LineHeight(TextTier.Large)<=head&&PixelText.Advance(name,TextTier.Large)<=titleWidth?TextTier.Large:TextTier.Body;
+   PixelText.Draw(new Rect(content.x,content.y,titleWidth,head),name,titleTier,UiTones.Ink,null,TextAnchor.MiddleLeft,false);
+   float line=PixelText.LineHeight(TextTier.Body),lineY=content.y+(head-line)/2;
+   PixelUi.SpriteAt("coin",new Vector2(content.xMax-purseWidth-coin.x-3*ui.x,lineY+(line-coin.y)/2));
+   PixelText.Draw(new Rect(content.xMax-purseWidth-2*ui.x,lineY,purseWidth+2*ui.x,line),purse,TextTier.Body,UiTones.GoldOnParchment,null,TextAnchor.UpperRight,false);
+   // Paper row buttons; owned rows are greyed out.
+   float rowWidth=ListRect.width-28-arrow;
    GUI.BeginGroup(ListRect);
    for(int i=0;i<rows.Count;i++)
    {
-    var r=new Rect(0,i*RowHeight-scroll,ListRect.width-14,RowHeight-6);if(r.yMax<0||r.y>ListRect.height)continue;var style=new GUIStyle(row);style.fontSize=20;if(rows[i].Owned)style.normal.textColor=new Color(.42f,.5f,.56f);
-    while(style.fontSize>15&&style.CalcSize(new GUIContent(rows[i].Text)).x>r.width-24)style.fontSize--;
-    StoryUi.Button(r,rows[i].Text,style,true,selected==i,!rows[i].Owned);if(selected==i)RenderedSelectedBounds=new Rect(ListRect.x+r.x,ListRect.y+r.y,r.width,r.height);
+    var r=new Rect(arrow,i*RowHeight-scroll,rowWidth,RowHeight-6);if(r.yMax<0||r.y>ListRect.height)continue;
+    var tier=PixelText.Advance(rows[i].Text,TextTier.Body)<=PixelUi.Inset("button_normal",r).width?TextTier.Body:TextTier.Small;
+    PixelUi.ButtonFace(r,rows[i].Text,selected==i,!rows[i].Owned,tier);if(selected==i)RenderedSelectedBounds=new Rect(ListRect.x+r.x,ListRect.y+r.y,r.width,r.height);
    }
-   GUI.EndGroup();StoryUi.Rail(new Rect(ListRect.x,ListRect.y,ListRect.width-10,ListRect.height),scroll,rows.Count*RowHeight);
-   GUI.Label(DescriptionRect,Description,text);
-   GUI.Label(HintRect,ProfessionsModel.Fill(Tr("↑ ↓ kiezen  ·  %s kopen  ·  %s sluiten"),binding("ui_accept"),binding("ui_cancel")),small);
-   StoryUi.Button(CloseRect,Tr("Sluiten"),row,true,selected==rows.Count);if(selected==rows.Count)RenderedSelectedBounds=CloseRect;
+   GUI.EndGroup();PixelUi.RailFace(new Rect(ListRect.x,ListRect.y,ListRect.width-24,ListRect.height),scroll,rows.Count*RowHeight);
+   string description=Description;var descriptionTier=PixelText.Height(description,TextTier.Body,DescriptionRect.width)<=DescriptionRect.height?TextTier.Body:TextTier.Small;
+   PixelText.Draw(DescriptionRect,description,descriptionTier,UiTones.Ink);
+   PixelText.Draw(HintRect,ProfessionsModel.Fill(Tr("↑ ↓ kiezen  ·  %s kopen  ·  %s sluiten"),binding("ui_accept"),binding("ui_cancel")),TextTier.Small,UiTones.InkQuiet,null,TextAnchor.MiddleLeft,false);
+   PixelUi.ButtonFace(new Rect(CloseRect.x+arrow,CloseRect.y,CloseRect.width-2*arrow,Math.Min(CloseRect.height,content.yMax-CloseRect.y)),Tr("Sluiten"),selected==rows.Count);if(selected==rows.Count)RenderedSelectedBounds=CloseRect;
   }
  }
- /// <summary>Native view of the original lake fishing: the line, the bite, the reel bar and the result card.</summary>
+ /// <summary>Native view of the original lake fishing: the line, the bite, the reel bar and the result card, in style 2 (fishing_bar
+ /// track, fishing_zone, fishing_marker, the rising fill_fishing_progress bar and parchment cards).</summary>
  public sealed class FishingView
  {
   readonly Phase6Catalog catalog;readonly ProfessionsModel model;readonly Func<string,string,string> bilingual;readonly Func<string,string> binding;
-  InputFrame lastHandled,openingFrame;bool controller,mouseHeld;GUIStyle heading,text,small;
+  InputFrame lastHandled,openingFrame;bool controller,mouseHeld;
   public static readonly Rect ReelPanel=new Rect(826,120,270,400),Bar=new Rect(872,190,64,280),ProgressBar=new Rect(962,190,26,280),StatusPanel=new Rect(326,468,500,70),ResultCard=new Rect(346,150,460,300);
   public FishingSession Session {get;private set;}
   public bool IsOpen=>Session!=null&&Session.Active;public bool Holding {get;set;}
@@ -147,31 +161,48 @@ namespace BlueMapMigration.Professions
     return cancel+T(" stoppen"," stop");
    }
   }
-  void Styles(){heading=StoryUi.Text(catalog,24);text=StoryUi.Text(catalog,20,true);small=StoryUi.Text(catalog,16,true);small.normal.textColor=StoryUi.Quiet;}
   public void Draw()
   {
-   if(!IsOpen)return;Styles();var e=Event.current;
+   if(!IsOpen)return;var e=Event.current;
    if(e.type==EventType.MouseDown||e.type==EventType.MouseUp)
    {
     if(!controller){if(e.button==0){mouseHeld=e.type==EventType.MouseDown;if(e.type==EventType.MouseDown)Session.Press();}else if(e.button==1&&e.type==EventType.MouseDown){e.Use();CloseRequested?.Invoke();return;}}
     e.Use();if(!IsOpen)return;
    }
-   StoryUi.Panel(StatusPanel);GUI.Label(new Rect(StatusPanel.x+16,StatusPanel.y+8,StatusPanel.width-32,28),StatusLine,text);GUI.Label(new Rect(StatusPanel.x+16,StatusPanel.y+40,StatusPanel.width-32,22),HintLine,small);
-   if(Session.Phase=="bite"){float left=Mathf.Clamp01(1f-(float)(Session.PhaseTime/Session.BiteWindow));StoryUi.Fill(new Rect(StatusPanel.x,StatusPanel.y-8,StatusPanel.width*left,4),StoryUi.Gold);}
+   var ui=PixelUi.UiPx;float bodyLine=PixelText.LineHeight(TextTier.Body);
+   // Status strip: the line in ink, the key hint quieter below it.
+   PixelUi.Frame("toast",StatusPanel);var status=PixelUi.Inset("toast",StatusPanel);var statusText=new Rect(status.x+3*ui.x,status.y,Math.Max(0,status.width-6*ui.x),status.height);
+   PixelText.Draw(new Rect(statusText.x,statusText.y,statusText.width,bodyLine),StatusLine,TextTier.Body,UiTones.Ink,null,TextAnchor.UpperLeft,false);
+   PixelText.Draw(new Rect(statusText.x,statusText.y+bodyLine,statusText.width,Math.Max(0,statusText.height-bodyLine)),HintLine,TextTier.Small,UiTones.InkQuiet);
+   if(Session.Phase=="bite"){float left=Mathf.Clamp01(1f-(float)(Session.PhaseTime/Session.BiteWindow)),h=7*ui.y;PixelUi.Bar(new Rect(StatusPanel.x,StatusPanel.y-h-2,StatusPanel.width,h),left,"fill_work");}
    var reel=Session.Reel;
    if(Session.Phase=="reel"&&reel!=null)
    {
-    StoryUi.Panel(ReelPanel);GUI.Label(new Rect(ReelPanel.x+16,ReelPanel.y+14,ReelPanel.width-32,30),model.ItemName(Session.CatchId),heading);
-    StoryUi.Fill(Bar,new Color(.07f,.14f,.24f));StoryUi.Border(Bar,new Color(.45f,.75f,1),1);
-    float zoneHeight=Bar.height*(float)reel.ZoneSize,zoneY=Bar.yMax-Bar.height*(float)reel.ZonePos-zoneHeight/2;StoryUi.Fill(new Rect(Bar.x+2,zoneY,Bar.width-4,zoneHeight),reel.InZone?new Color(.45f,.85f,.5f,.85f):new Color(.3f,.6f,.36f,.7f));
-    float fishY=Bar.yMax-Bar.height*(float)reel.FishPos;StoryUi.Fill(new Rect(Bar.x+10,fishY-6,Bar.width-20,12),StoryUi.Gold);
-    StoryUi.Fill(ProgressBar,new Color(.07f,.14f,.24f));StoryUi.Border(ProgressBar,new Color(.45f,.75f,1),1);float fill=ProgressBar.height*(float)reel.Progress;StoryUi.Fill(new Rect(ProgressBar.x+2,ProgressBar.yMax-fill,ProgressBar.width-4,fill),new Color(.55f,.85f,1));
+    PixelUi.Frame("window",ReelPanel);var inner=PixelUi.Inset("window",ReelPanel);string fish=model.ItemName(Session.CatchId);float room=Bar.y-2-inner.y;
+    var tier=PixelText.LineHeight(TextTier.Large)<=room&&PixelText.Advance(fish,TextTier.Large)<=inner.width?TextTier.Large:TextTier.Body;
+    PixelText.Draw(new Rect(inner.x,inner.y,inner.width,Math.Max(room,PixelText.LineHeight(tier))),fish,tier,UiTones.Ink,null,TextAnchor.UpperCenter,false);
+    // The water track, the green zone (lit while the fish is inside), the fish marker and the catch progress rising beside it.
+    PixelUi.Frame("fishing_bar",Bar);var track=PixelUi.Inset("fishing_bar",Bar);
+    float zoneHeight=track.height*(float)reel.ZoneSize,zoneCentre=track.yMax-track.height*(float)reel.ZonePos;
+    float zoneTop=Mathf.Clamp(zoneCentre-zoneHeight/2,track.y,track.yMax),zoneBottom=Mathf.Clamp(zoneCentre+zoneHeight/2,track.y,track.yMax);
+    PixelUi.Frame("fishing_zone",new Rect(track.x,zoneTop,track.width,zoneBottom-zoneTop),reel.InZone?UiState.Selected:UiState.Normal);
+    float fishY=track.yMax-track.height*(float)reel.FishPos,marker=Math.Min(13*ui.y,track.height);
+    PixelUi.Icon("fishing_marker",new Rect(track.x,Mathf.Clamp(fishY-marker/2,track.y,track.yMax-marker),track.width,marker));
+    PixelUi.VerticalBar(ProgressBar,(float)reel.Progress);
    }
    if(Session.Phase=="result")
    {
-    StoryUi.Panel(ResultCard,Session.Outcome=="gevangen");GUI.Label(new Rect(ResultCard.x+24,ResultCard.y+22,ResultCard.width-48,34),StatusLine,heading);
-    if(Session.Outcome=="gevangen")GUI.Label(new Rect(ResultCard.x+24,ResultCard.y+70,ResultCard.width-48,150),Tr(model.Inventory.ItemDescription(Session.CatchId))+"\n\n"+ProfessionsModel.Fill(T("Vissen: niveau %d","Fishing: level %d"),model.Level("fishing")),text);
-    GUI.Label(new Rect(ResultCard.x+24,ResultCard.yMax-40,ResultCard.width-48,24),HintLine,small);
+    bool caught=Session.Outcome=="gevangen";string piece=caught?"confirm":"window";PixelUi.Frame(piece,ResultCard);var card=PixelUi.Inset(piece,ResultCard);
+    var titleTier=PixelText.Advance(StatusLine,TextTier.Large)<=card.width?TextTier.Large:TextTier.Body;float titleHeight=PixelText.LineHeight(titleTier);
+    PixelText.Draw(new Rect(card.x,card.y,card.width,titleHeight),StatusLine,titleTier,UiTones.Ink,null,TextAnchor.UpperLeft,false);
+    string hint=HintLine;float hintHeight=Math.Min(PixelText.Height(hint,TextTier.Small,card.width),2*PixelText.LineHeight(TextTier.Small));
+    PixelText.Draw(new Rect(card.x,card.yMax-hintHeight,card.width,hintHeight),hint,TextTier.Small,UiTones.InkQuiet);
+    if(caught)
+    {
+     string body=Tr(model.Inventory.ItemDescription(Session.CatchId))+"\n\n"+ProfessionsModel.Fill(T("Vissen: niveau %d","Fishing: level %d"),model.Level("fishing"));
+     var area=new Rect(card.x,card.y+titleHeight+4*ui.y,card.width,Math.Max(0,card.yMax-hintHeight-4*ui.y-(card.y+titleHeight+4*ui.y)));
+     PixelText.Draw(area,body,PixelText.Height(body,TextTier.Body,area.width)<=area.height?TextTier.Body:TextTier.Small,UiTones.Ink);
+    }
    }
   }
  }

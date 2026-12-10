@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Persistence;
 using BlueMapMigration.Phase6;
@@ -92,6 +93,21 @@ namespace BlueMapMigration.Professions
             .Where(row => (row.Value.Kind == "int" || row.Value.Kind == "float") && row.Value.AsDouble() != 0)
             .ToDictionary(row => row.Key.AsString(), row => row.Value.AsDouble(), StringComparer.Ordinal);
 
+        /// <summary>
+        /// Style-2 pixel grid after a rendered frame: pieces and glyphs were drawn this frame and the last frame piece lies on the
+        /// ui-px grid of the screen (every edge a multiple of PixelUi.U).
+        /// </summary>
+        static bool PixelGrid()
+        {
+            int u = PixelUi.U; var r = PixelUi.LastFrameScreen;
+            bool OnGrid(float v) => Mathf.Abs(v / u - Mathf.Round(v / u)) < .01f;
+            return PixelUi.CountedFrame == Time.frameCount && PixelUi.Frames > 0 && PixelText.Glyphs > 0
+                && r.width > 0 && r.height > 0 && OnGrid(r.x) && OnGrid(r.y) && OnGrid(r.width) && OnGrid(r.height);
+        }
+
+        /// <summary>Frames draw inward: the snapped rect of a panel never leaves the panel rect.</summary>
+        static bool Inward(Rect panel) => StoryUi.Contains(panel, PixelUi.Snap(panel));
+
         static IEnumerator Resolution(int width, int height)
         {
             Screen.SetResolution(width, height, FullScreenMode.Windowed);
@@ -142,6 +158,10 @@ namespace BlueMapMigration.Professions
                 finally { UnityEngine.Object.Destroy(image); }
             }
             int captures = 0;
+            // Style-2 UI: grid, skin and glyph proofs gathered at each rendered capture.
+            bool grid = true; int fallbackStart = PixelUi.FallbackCalls, missingPieceStart = PixelUi.MissingPieces, missingFontStart = PixelText.MissingFont;
+            var missingGlyphs = new System.Text.StringBuilder();
+            void Glyphs(string text) { if (!string.IsNullOrEmpty(text)) missingGlyphs.Append(PixelText.MissingGlyphs(text)); }
 
             // --- Timed harvest, cooldown and interruption in the village ---
             var twigs = Node("branches");
@@ -180,7 +200,11 @@ namespace BlueMapMigration.Professions
             var panel = route.ProfessionsPanel;
             bool opened = route.Modal == "professions" && panel.IsOpen && panel.SelectedSkill == "mining" && panel.Current != null && panel.Current.Id == "stone_pickaxe";
             panel.MoveColumn(1); bool goalSet = panel.Column == 2 && panel.ToggleGoal() && model.Goal == "stone_pickaxe"; panel.MoveColumn(-1);
-            yield return new WaitForEndOfFrame(); Capture("book"); captures++;
+            yield return new WaitForEndOfFrame(); grid &= PixelGrid() && Inward(ProfessionsPanel.PanelRect) && panel.RenderedSelectedBounds.width > 0
+                && StoryUi.Contains(ProfessionsPanel.PanelRect, panel.RenderedSelectedBounds); Capture("book"); captures++;
+            foreach (string skill in model.SkillIds) { Glyphs(model.Title(skill)); Glyphs(model.Intro(skill)); Glyphs(model.SkillDescription(skill)); }
+            foreach (var entry in panel.Entries) { Glyphs(entry.Title); Glyphs(entry.Status); }
+            Glyphs(panel.DetailText()); Glyphs(panel.GoalLabel);
             bool crafted = panel.ActivateSelected() && state.Count("prof_pickaxe") == 1 && model.Goal == "" && model.Xp("mining") > 0;
             bool onceOnly = !panel.ActivateSelected() && state.Count("prof_pickaxe") == 1 && panel.LastSound == "error";
             panel.ToggleSupplies(); bool supplies = panel.Supplies && panel.Entries.All(entry => entry.Kind == "use");
@@ -213,7 +237,9 @@ namespace BlueMapMigration.Professions
             bool shopOpened = route.OpenShop("tobias") && route.Modal == "shop" && route.ShopPanel.IsOpen;
             var shop = route.ShopPanel;
             bool sameRows = shop.Rows.Select(row => row.Text).SequenceEqual(model.ShopRows("tobias").Select(row => row.Text)) && shop.Rows.Count > 3;
-            yield return new WaitForEndOfFrame(); Capture("shop"); captures++;
+            yield return new WaitForEndOfFrame(); grid &= PixelGrid() && Inward(ShopPanel.PanelRect) && shop.RenderedSelectedBounds.width > 0
+                && StoryUi.Contains(ShopPanel.PanelRect, shop.RenderedSelectedBounds); Capture("shop"); captures++;
+            Glyphs(model.ShopName("tobias")); Glyphs(shop.Description); foreach (var row in shop.Rows) Glyphs(row.Text);
             long potions = state.Count("potion");
             bool boughtPotion = shop.Selected == 0 && shop.ActivateSelected() && state.Count("potion") == potions + 1 && state.Coins == 200 - shop.Rows[0].Price;
             int boots = shop.Rows.ToList().FindIndex(row => row.Item == "boots");
@@ -246,7 +272,11 @@ namespace BlueMapMigration.Professions
             for (int guard = 0; route.Fishing.Phase == "reel" && guard < 3600; guard++)
             {
                 route.FishingView.Holding = route.Fishing.Reel.FishPos > route.Fishing.Reel.ZonePos; route.Tick(1.0 / 60);
-                if (!pictured && guard == 120 && route.Fishing.Phase == "reel") { yield return new WaitForEndOfFrame(); Capture("fishing"); captures++; pictured = true; }
+                if (!pictured && guard == 120 && route.Fishing.Phase == "reel")
+                {
+                    yield return new WaitForEndOfFrame(); grid &= PixelGrid() && Inward(FishingView.ReelPanel) && Inward(FishingView.Bar) && Inward(FishingView.ProgressBar);
+                    Capture("fishing"); captures++; pictured = true; Glyphs(route.FishingView.StatusLine); Glyphs(route.FishingView.HintLine);
+                }
             }
             bool caught = route.Fishing.Phase == "result" && route.Fishing.Outcome == "gevangen" && state.Count(fish) == 1
                 && model.Xp("fishing") > fishingBefore && state.Get("meer").Require("gevangen").AsInt64() == caughtBefore + 1;
@@ -254,7 +284,12 @@ namespace BlueMapMigration.Professions
             bool again2 = route.Fishing.Press() && route.Fishing.Phase == "cast" && state.Count(fish) == 1;
             route.CloseModal();
             bool released = route.Modal == "" && !state.InputLocked && !route.Fishing.Active;
+            Glyphs(route.FishingView.StatusLine); Glyphs(route.FishingView.HintLine);
             check("professions_native_fishing_catch_once", cast && bite && hooked && pictured && caught && again2 && released);
+            check("professions_ui_style2_pixel_grid", grid && pictured);
+            check("professions_ui_style2_no_default_skin", PixelUi.FallbackCalls == fallbackStart && PixelUi.MissingPieces == missingPieceStart && PixelText.MissingFont == missingFontStart);
+            if (missingGlyphs.Length > 0) Debug.Log("Professions missing glyphs: " + missingGlyphs);
+            check("professions_ui_style2_glyph_coverage", PixelText.Ready && missingGlyphs.Length == 0);
 
             // --- A profile reload keeps skill, cooldowns and purchases without paying twice ---
             string inventoryBefore = state.Get("inventory").CanonicalJson, lakeBefore = state.Get("meer").CanonicalJson, goalBefore = model.Goal;
@@ -318,7 +353,7 @@ namespace BlueMapMigration.Professions
 
                 string privateRoot = Path.Combine(output, "private-professions-ui");
                 if (Directory.Exists(privateRoot)) throw new IOException("Fresh private professions layout directory required");
-                Directory.CreateDirectory(privateRoot); bool layouts = true; int layoutCaptures = 0;
+                Directory.CreateDirectory(privateRoot); bool layouts = true, pixelLayouts = true; int layoutCaptures = 0;
                 foreach (string language in new[] { "nl", "en" })
                 foreach (int width in new[] { 1152, 960 })
                 {
@@ -331,6 +366,9 @@ namespace BlueMapMigration.Professions
                     layouts &= panel.LayoutFits && panel.SelectionVisible && panel.RenderedSelectedBounds.width > 0
                         && StoryUi.Contains(ProfessionsPanel.PanelRect, panel.RenderedSelectedBounds)
                         && route.ShopPanel.LayoutFits && route.FishingView.LayoutFits;
+                    // Style 2 at this size: drawn on the screen grid, frames inward, the selected row's arrow on the parchment (past the 9 ui px wood).
+                    pixelLayouts &= PixelGrid() && Inward(ProfessionsPanel.PanelRect)
+                        && panel.RenderedSelectedBounds.x - 8 * PixelUi.UiPx.x >= ProfessionsPanel.PanelRect.x + 9 * PixelUi.UiPx.x - .01f;
                     var image = ScreenCapture.CaptureScreenshotAsTexture();
                     try
                     {
@@ -343,6 +381,7 @@ namespace BlueMapMigration.Professions
                 var close = KeyPress(Key.Escape);
                 bool closed = route.Modal == "" && !panel.IsOpen && (close.Pressed("ui_cancel") || close.Pressed("pause"));
                 check("professions_native_book_nl_en_responsive_layout", layouts && layoutCaptures == 4 && closed);
+                check("professions_ui_style2_book_grid_all_sizes", pixelLayouts && layoutCaptures == 4);
             }
             finally
             {

@@ -31,8 +31,8 @@ namespace BlueMapMigration.Completion
     default:return Locale()=="en"?"Language: English":"Taal: Nederlands";
    }
   }
-  public void Show(){Visible=true;Focus=Array.IndexOf(Entries,CanContinue()?"continue":"new");wasAccept=true;nextUse=Time.unscaledTime+.25f;nextMove=nextUse;}
-  public void Hide(){Visible=false;}
+  public void Show(){Visible=true;shown.Add(this);Focus=Array.IndexOf(Entries,CanContinue()?"continue":"new");wasAccept=true;nextUse=Time.unscaledTime+.25f;nextMove=nextUse;}
+  public void Hide(){Visible=false;shown.Remove(this);}
   /// <summary>Move to the next entry that can be used; the list wraps, so the language button is reachable from both ends.</summary>
   public void Move(int step)
   {for(int i=0;i<Entries.Length;i++){Focus=(Focus+step+Entries.Length)%Entries.Length;if(Enabled(Entries[Focus]))return;}}
@@ -58,25 +58,43 @@ namespace BlueMapMigration.Completion
    if(accept&&!wasAccept&&Time.unscaledTime>=nextUse){Activate(Entries[Focus]);nextUse=Time.unscaledTime+.2f;}
    wasAccept=accept;
   }
+  /// <summary>The wooden menu window round the entries (the design area 230,104,180,150 of the 640x360 title).</summary>
+  public static readonly Rect MenuRect=new Rect(358,232,436,376);
+  /// <summary>Where the logo (260x60 ui px) is centred.</summary>
+  public static readonly Rect LogoRect=new Rect(0,20,1152,132);
+  static readonly HashSet<TitlePanel> shown=new HashSet<TitlePanel>();
+  /// <summary>True while a title screen is shown, so a screen opened from it (settings) draws the title backdrop instead of a dim.</summary>
+  public static bool Showing=>shown.Any(panel=>panel.Visible);
+  public string Hint(bool controller)=>controller?bilingual("Linkerstick / D-pad kiezen  ·  A bevestigen","Left stick / D-pad select  ·  A confirm"):bilingual("W/S of pijlen kiezen  ·  Enter of E bevestigen  ·  muis werkt ook","W/S or arrows select  ·  Enter or E confirm  ·  mouse works too");
+  public string Subtitle=>bilingual("Een kleine fantasy-quest","A small fantasy quest");
+  /// <summary>Every text this screen can show in the current language (for the glyph census).</summary>
+  public IEnumerable<string> Texts=>Entries.Select(Label).Concat(new[]{Subtitle,Hint(true),Hint(false),Notice,Version});
   public void Draw(PlayerInputSource input)
   {
    if(!Visible)return;Navigate(input);if(!Visible)return;Draws++;var screen=new Rect(0,0,1152,648);bool controller=input!=null&&input.ControllerActive;
-   StoryUi.Fill(screen,new Color(.04f,.07f,.15f));StoryUi.Fill(new Rect(0,430,1152,218),new Color(.05f,.10f,.17f));
-   for(int i=0;i<9;i++)StoryUi.Fill(new Rect(96+i*124,96+(i*53)%70,3,3),new Color(.7f,.9f,1,.5f));
-   var title=StoryUi.Text(catalog,72);title.alignment=TextAnchor.MiddleCenter;title.normal.textColor=new Color(.7f,.92f,1);GUI.Label(new Rect(0,56,1152,96),"Bluemap Quest",title);
-   var subtitle=StoryUi.Text(catalog,26);subtitle.alignment=TextAnchor.MiddleCenter;subtitle.normal.textColor=new Color(.85f,.9f,1);GUI.Label(new Rect(0,156,1152,40),bilingual("Een kleine fantasy-quest","A small fantasy quest"),subtitle);
-   bool fits=true;
+   PixelUi.TitleBackdrop();PixelUi.Logo(LogoRect);
+   // Below the logo as drawn (at 960x540 the 60 ui px logo is taller than LogoRect); a notice takes the subtitle's place.
+   float below=Math.Max(LogoRect.yMax,LogoRect.center.y+PixelUi.LogicalSize("logo").y/2+PixelUi.UiPx.y)+4;
+   if(Notice=="")PixelText.DrawAuto(new Rect(0,below,1152,PixelText.LineHeight(TextTier.Body)),Subtitle,TextTier.Body,UiTones.GoldFocus,TextAnchor.UpperCenter,false);
+   PixelUi.Frame("window",MenuRect);
+   bool fits=StoryUi.Contains(screen,MenuRect);
    foreach(string id in Entries)
    {
     if(id=="new_plus"&&!CanNewGamePlus())continue;var rect=EntryRect(id);if(id=="new"&&!CanNewGamePlus())rect=new Rect(406,316,340,46);
-    fits&=StoryUi.Contains(screen,rect);var style=StoryUi.Text(catalog,id=="language"?18:22);style.alignment=TextAnchor.MiddleCenter;
-    bool enabled=Enabled(id);if(!enabled)style.normal.textColor=new Color(.5f,.56f,.64f);
-    if(StoryUi.Button(rect,Label(id),style,controller,Focus==Array.IndexOf(Entries,id),enabled))Activate(id);
+    fits&=StoryUi.Contains(screen,rect)&&(id=="language"||StoryUi.Contains(PixelUi.Inset("window",MenuRect),rect));
+    bool enabled=Enabled(id);fits&=PixelText.Measure(Label(id),TextTier.Body).x<=rect.width;
+    if(PixelUi.Button(rect,Label(id),Focus==Array.IndexOf(Entries,id),enabled)&&!controller)Activate(id);
    }
-   var small=StoryUi.Text(catalog,16);small.alignment=TextAnchor.MiddleCenter;small.normal.textColor=StoryUi.Quiet;
-   if(Notice!="")GUI.Label(new Rect(126,212,900,40),Notice,small);
-   GUI.Label(new Rect(0,600,1152,26),controller?bilingual("Linkerstick / D-pad kiezen  ·  A bevestigen","Left stick / D-pad select  ·  A confirm"):bilingual("W/S of pijlen kiezen  ·  Enter of E bevestigen  ·  muis werkt ook","W/S or arrows select  ·  Enter or E confirm  ·  mouse works too"),small);
-   var version=StoryUi.Text(catalog,14);version.alignment=TextAnchor.MiddleRight;version.normal.textColor=StoryUi.Quiet;GUI.Label(new Rect(886,620,250,22),Version,version);
+   if(Notice!="")
+   {
+    // The toast is as high as its (wrapped) text plus the toast inset and one ui px of snapping, centred between the logo and the menu.
+    var ui=PixelUi.UiPx;float room=MenuRect.y-4-below,width=800-12*ui.x;var tier=TextTier.Body;
+    while(tier>TextTier.Small&&PixelText.Height(Notice,tier,width)+10*ui.y>room)tier--;
+    float h=Math.Min(room,PixelText.Height(Notice,tier,width)+10*ui.y);var toast=new Rect(176,below+(room-h)/2,800,h);
+    PixelUi.Frame("toast",toast);PixelText.Draw(PixelUi.Inset("toast",toast),Notice,tier,UiTones.Ink,null,TextAnchor.MiddleCenter,true);
+   }
+   PixelText.DrawAuto(new Rect(0,MenuRect.yMax+4,1152,PixelText.LineHeight(TextTier.Small)),Hint(controller),TextTier.Small,UiTones.InkOnWood,TextAnchor.UpperCenter,false);
+   PixelText.DrawAuto(new Rect(886,624,250,PixelText.LineHeight(TextTier.Small)),Version,TextTier.Small,UiTones.InkQuietOnWood,TextAnchor.UpperRight,false);
    LayoutFits=fits;
   }
  }

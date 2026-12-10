@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Phase6;
 using BlueMapMigration.Player;
@@ -13,11 +14,14 @@ namespace BlueMapMigration.Inventory
     /// The route owns the input source, world lock and physical-store context. This view never opens a
     /// save, changes a world object, polls a second device, or supplies materials from a remote store.
     /// Coordinates use the route HUD's 1152 by 648 logical canvas; every interactive area is clipped.
+    /// Drawn in style 2 (wood and parchment): PixelUi pieces, PixelText bitmap text and PixelTextField search.
     /// </summary>
     public sealed class InventoryPanel
     {
         public const int Columns = 6, PageSize = 24;
         public const float RowHeight = 34f, LedgerHeight = 210f, StickRepeatSeconds = .13f;
+        // Ledger rows scroll inside the parchment of the window_inner card, clear of its wooden rim.
+        const float LedgerPad = 12f, LedgerInner = LedgerHeight - 2 * LedgerPad;
         public static readonly Rect PanelRect = new Rect(76, 68, 1000, 556);
         public static readonly Rect BagGridRect = new Rect(98, 208, 496, 328);
         public static readonly Rect BagListRect = new Rect(98, 208, 468, LedgerHeight);
@@ -38,10 +42,9 @@ namespace BlueMapMigration.Inventory
         readonly string[] categoriesEn = { "Everything", "Materials", "Farming", "Food & drink", "Tools & equipment", "Story & keys" };
         readonly string[] sortsNl = { "Gevonden", "Categorie", "Naam", "Aantal" };
         readonly string[] sortsEn = { "Found", "Category", "Name", "Quantity" };
-        GUIStyle text, title, small, wrap, button, entry, number;
         string query = "", message = "", pending = "", pendingItem = "";
         long pendingAmount;
-        bool pendingDeposit, pendingConfirm = true, controller, letters, clearSearchFocus, searchHasFocus, requestSearchFocus;
+        bool pendingDeposit, pendingConfirm = true, controller, letters, clearSearchFocus, searchHasFocus, requestSearchFocus, blocked;
         int category, focus, actionIndex, letterIndex;
         InputFrame lastHandledFrame;
         float stickWait, repeatWait, detailScroll;
@@ -64,7 +67,13 @@ namespace BlueMapMigration.Inventory
         public bool FavoritesOnly => onlyFavorites;
         public int Page => IsStorage ? 0 : SelectedIndex / PageSize;
         public int LastRowsDrawn { get; private set; }
-        public int VisibleRows => IsStorage ? (int)(LedgerHeight / RowHeight) : PageSize;
+        public int VisibleRows => IsStorage ? (int)(LedgerInner / RowHeight) : PageSize;
+        /// <summary>Style-2 pieces and glyph quads drawn by the last repaint of this panel (probe evidence).</summary>
+        public int PixelFramesDrawn { get; private set; }
+        public int GlyphsDrawn { get; private set; }
+        /// <summary>The window frame of the last repaint in screen px; every edge lies on the ui-px grid.</summary>
+        public Rect PanelScreenRect { get; private set; }
+        public int Repaints { get; private set; }
         public IReadOnlyList<string> Ids => rows[ActivePane];
         public IReadOnlyList<string> BagIds => rows[0];
         public IReadOnlyList<string> StockIds => rows[1];
@@ -85,7 +94,7 @@ namespace BlueMapMigration.Inventory
             get
             {
                 if (SelectedId == "") return Rect.zero;
-                if (IsStorage) { Rect view = ViewportRect; return new Rect(view.x, view.y + SelectedIndex * RowHeight - Scroll, view.width - 16, RowHeight); }
+                if (IsStorage) { Rect view = ViewportRect; return new Rect(view.x + LedgerPad, view.y + LedgerPad + SelectedIndex * RowHeight - Scroll, view.width - 2 * LedgerPad - 16, RowHeight); }
                 int local = SelectedIndex % PageSize; return new Rect(BagGridRect.x + local % Columns * 84, BagGridRect.y + local / Columns * 84, 76, 76);
             }
         }
@@ -120,11 +129,18 @@ namespace BlueMapMigration.Inventory
         }
         string T(string nl, string en) => bilingual(nl, en);
         string Tr(string value) => translate(value ?? "");
-        Color Accent => Kind == "home" ? new Color(.70f, .83f, .57f) : Kind == "coast" ? new Color(.45f, .78f, .85f) : new Color(.57f, .77f, .92f);
-        Color Gold => new Color(.92f, .82f, .57f);
-        Color Ink => new Color(.91f, .94f, .88f);
+        // The old per-store accents, mapped to the nearest style-2 ramp tone 3 (contract section 5).
+        Color Accent => UiTones.NearestTone3(Kind == "home" ? new Color(.70f, .83f, .57f) : Kind == "coast" ? new Color(.45f, .78f, .85f) : new Color(.57f, .77f, .92f));
+        static Color Ink => UiTones.Ink;
+        static Color Quiet => UiTones.InkQuiet;
         static bool Contains(Rect outer, Rect inner) => inner.xMin >= outer.xMin - .5f && inner.yMin >= outer.yMin - .5f && inner.xMax <= outer.xMax + .5f && inner.yMax <= outer.yMax + .5f;
-        public IReadOnlyList<Rect> LayoutRects() => new[] { PanelRect, new Rect(98, 82, 380, 36), new Rect(494, 84, 122, 30), new Rect(98, 150, 244, 30), new Rect(350, 150, 66, 30), new Rect(424, 150, 190, 30), new Rect(622, 150, 235, 30), new Rect(865, 150, 187, 30), BagGridRect, BagListRect, StockListRect, new Rect(624, 208, 430, 328), new Rect(98, 516, 956, 34), new Rect(98, 558, 956, 34), new Rect(98, 598, 956, 18) };
+        public IReadOnlyList<Rect> LayoutRects() => new[] { PanelRect, new Rect(98, 82, 380, 36), HeroRect, SearchRect, LettersRect, CategoryRect, SortRect, FavoritesRect, BagGridRect, BagListRect, StockListRect, new Rect(624, 208, 430, 328), new Rect(98, 516, 956, 34), new Rect(98, 558, 956, 34), HintRect, TabRect(0, true), TabRect(2, true), LettersBox, ConfirmBox };
+        // The overlay boxes leave the confirm frame's 11-ui-px inset clear of their content also at 960x540 (2.4 logical per ui px).
+        static readonly Rect HintRect = new Rect(98, 628, 956, 18), LettersBox = new Rect(130, 190, 892, 278), ConfirmBox = new Rect(296, 210, 560, 236);
+        // Filter row: each face fits its longest NL/EN label (Body at 1152, Small at 960); the hero button sits below the window's top band.
+        static readonly Rect HeroRect = new Rect(494, 90, 122, 28), SearchRect = new Rect(98, 150, 210, 30), LettersRect = new Rect(316, 150, 90, 30),
+            CategoryRect = new Rect(414, 150, 250, 30), SortRect = new Rect(672, 150, 205, 30), FavoritesRect = new Rect(885, 150, 167, 30);
+        static Rect TabRect(int index, bool selected) { Vector2 ui = PixelUi.UiPx; return new Rect(628 + index * 132, PanelRect.y - 14 * ui.y, 122, (selected ? 20 : 16) * ui.y); }
 
         public void Open(string kind = "bag")
         {
@@ -179,13 +195,13 @@ namespace BlueMapMigration.Inventory
             EnsureVisible();
         }
         void RememberSelection() { selected[ActivePane] = SelectedId; detailScroll = 0; }
-        float MaximumScroll(int pane) => Math.Max(0, rows[pane].Count * RowHeight - LedgerHeight);
+        float MaximumScroll(int pane) => Math.Max(0, rows[pane].Count * RowHeight - LedgerInner);
         void EnsureVisible()
         {
             if (!IsStorage) return;
             float top = indices[ActivePane] * RowHeight;
             if (top < scroll[ActivePane]) scroll[ActivePane] = top;
-            else if (top + RowHeight > scroll[ActivePane] + LedgerHeight) scroll[ActivePane] = top + RowHeight - LedgerHeight;
+            else if (top + RowHeight > scroll[ActivePane] + LedgerInner) scroll[ActivePane] = top + RowHeight - LedgerInner;
             scroll[ActivePane] = Mathf.Clamp(scroll[ActivePane], 0, MaximumScroll(ActivePane));
         }
 
@@ -349,153 +365,175 @@ namespace BlueMapMigration.Inventory
             else { letters = false; focus = 0; }
         }
 
-        void Styles()
+        /// <summary>Every NL/EN string this panel can draw in the current language, plus all item names and descriptions (glyph census).</summary>
+        public string CoverageText()
         {
-            text = new GUIStyle(GUI.skin.label) { font = catalog != null ? catalog.originalFont : GUI.skin.font, fontSize = 16, padding = new RectOffset(0, 0, 0, 0), normal = { textColor = Ink } };
-            title = new GUIStyle(text) { fontSize = 23, fontStyle = FontStyle.Bold };
-            small = new GUIStyle(text) { fontSize = 13, normal = { textColor = new Color(.70f, .79f, .76f) } };
-            wrap = new GUIStyle(text) { wordWrap = true };
-            number = new GUIStyle(small) { alignment = TextAnchor.MiddleRight, fontStyle = FontStyle.Bold, normal = { textColor = Ink } };
-            button = new GUIStyle(text) { alignment = TextAnchor.MiddleCenter, padding = new RectOffset(6, 6, 3, 3) };
-            entry = new GUIStyle(GUI.skin.textField) { font = text.font, fontSize = 15, padding = new RectOffset(10, 10, 5, 4), normal = { textColor = Ink }, focused = { textColor = Ink } };
+            var all = new System.Text.StringBuilder();
+            foreach (string s in categoriesNl.Concat(categoriesEn).Concat(sortsNl).Concat(sortsEn)) all.Append(s);
+            all.Append("Huisvoorraad Home stock Havenkist Harbor chest Je spullen Your belongings Je held Your hero Tas Backpack Huis Home Haven Harbor ★☆›‹×–→←·… 0123456789/");
+            all.Append("Alles wat je bij je draagt; geen limiet op het aantal soorten. Everything you carry; no limit on the number of item kinds.");
+            all.Append("Voorraad op afstand · loop naar de kist om voorwerpen te verplaatsen. Viewing stock remotely · walk to the chest to move items.");
+            all.Append("Binnen bereik · recepten gebruiken eerst je tas, daarna deze kist. Within reach · recipes use your backpack first, then this chest.");
+            all.Append("Rechterstick: bladeren · schouderknoppen: bediening kiezen · A: bevestigen · B: terug Right stick: browse · shoulder buttons: select a control · A: confirm · B: back");
+            all.Append("Pijlen: kiezen · E / Enter: gebruiken · PageUp / PageDown: bediening kiezen · Esc: terug Arrows: select · E / Enter: use · PageUp / PageDown: select a control · Esc: back");
+            all.Append("Zoek een voorwerp… Search for an item… Letters Volgorde: Order: Favorieten Favorites Bij je Carried soorten kinds Geselecteerd voorwerp Selected item Geen voorwerpen No items");
+            all.Append("Kies een voorwerp om de beschrijving te lezen. Select an item to read its description. Gebruiken Use Favoriet verwijderen Remove favorite Favoriet bewaren Keep as favorite");
+            all.Append("per stapel per stack verplaatsbaar movable Hele stapel Whole stack Favoriet Favorite Bestaande stapels aanvullen Top up existing stacks Grondstoffen opbergen Store materials");
+            all.Append("Kies links wat je wilt opbergen, of rechts wat je wilt meenemen. Choose items to store on the left, or items to take on the right.");
+            all.Append("Geen voorwerpen met deze filters. No items match these filters. Hier is het nog leeg. There is nothing here yet.");
+            all.Append("Zoekletters Search letters Spatie Space Wis letter Delete letter Wis zoekveld Clear search Klaar Done Pijlen: kiezen · A: letter · B: terug Directions: select · A: letter · B: back");
+            all.Append("Voorwerpen verplaatsen? Move these items? naar de kist. to the chest. naar je tas. to your backpack. voorwerpen naar de kist. Favorieten blijven bij je. items to the chest. Favorites stay with you.");
+            all.Append("Verplaatsen Move Annuleren Cancel verplaatst. moved. Niets te verplaatsen. Nothing to move. Loop naar de kist om te verplaatsen. Walk to the chest to move items.");
+            all.Append("De voorraad is veranderd. Kies de stapel opnieuw. The stock changed. Select the stack again. Favorieten zijn overgeslagen. Favorites were skipped.");
+            foreach (var item in model.Items.Entries)
+            {
+                string id = item.Key.AsString(); all.Append(Tr(model.ItemName(id))).Append(Tr(model.ItemDescription(id)));
+                string uses = ItemUses?.Invoke(id) ?? ""; if (uses != "") all.Append(Tr(uses));
+            }
+            all.Append(SummaryText); return all.ToString();
         }
-        static void Fill(Rect rect, Color color)
-        { Color previous = GUI.color; GUI.color = color; GUI.DrawTexture(rect, Texture2D.whiteTexture); GUI.color = previous; }
-        static void Border(Rect rect, Color color, float thickness = 1)
+
+        // ---- style-2 drawing helpers (variant B, wood and parchment) ----
+        bool Live => !blocked && !controller;
+        static TextTier Fit(string value, TextTier tier, float width) { while (tier > TextTier.Small && PixelText.Advance(value, tier) > width) tier--; return tier; }
+        static void Text(Rect rect, string value, TextTier tier, Color ink, TextAnchor align = TextAnchor.UpperLeft, bool wrap = false, bool fit = false)
         {
-            Fill(new Rect(rect.x, rect.y, rect.width, thickness), color); Fill(new Rect(rect.x, rect.yMax - thickness, rect.width, thickness), color);
-            Fill(new Rect(rect.x, rect.y, thickness, rect.height), color); Fill(new Rect(rect.xMax - thickness, rect.y, thickness, rect.height), color);
+            value = value ?? "";
+            if (fit && !wrap) tier = Fit(value, tier, rect.width);
+            else if (fit) while (tier > TextTier.Small && PixelText.Height(value, tier, rect.width) > rect.height) tier--;
+            PixelText.DrawAuto(rect, value, tier, ink, align, wrap);
         }
-        void Card(Rect rect, bool strong = false)
-        { Fill(rect, new Color(.035f, .071f, .080f, .98f)); Border(rect, strong ? Accent : new Color(.21f, .34f, .34f), strong ? 2 : 1); }
-        void Label(Rect rect, string value, GUIStyle style = null, bool fit = false)
-        {
-            GUIStyle used = new GUIStyle(style ?? text);
-            if (fit) while (used.fontSize > 11 && used.CalcSize(new GUIContent(value)).x > rect.width) used.fontSize--;
-            GUI.BeginGroup(rect); GUI.Label(new Rect(0, 0, rect.width, rect.height), value, used); GUI.EndGroup();
-        }
+        static TextTier ButtonTier(Rect rect, string label) => Fit(label, rect.height / PixelUi.UiPx.y >= 14 ? TextTier.Body : TextTier.Small, rect.width - 10 * PixelUi.UiPx.x);
         bool Button(Rect rect, string label, bool focused = false, bool enabled = true)
-        {
-            Fill(rect, enabled ? (focused ? new Color(.18f, .36f, .33f) : new Color(.08f, .16f, .18f)) : new Color(.055f, .09f, .10f));
-            Border(rect, focused ? Gold : enabled ? new Color(.25f, .39f, .39f) : new Color(.13f, .20f, .20f), focused ? 2 : 1);
-            var style = new GUIStyle(button); style.normal.textColor = enabled ? Ink : new Color(.40f, .48f, .46f);
-            while (style.fontSize > 11 && style.CalcSize(new GUIContent(label)).x > rect.width - 12) style.fontSize--;
-            Label(rect, label, style);
-            bool previous = GUI.enabled; GUI.enabled = previous && enabled && !controller;
-            bool clicked = GUI.Button(rect, GUIContent.none, GUIStyle.none); GUI.enabled = previous; if (clicked) GUI.FocusControl(""); return clicked;
-        }
+        { PixelUi.ButtonFace(rect, label, focused, enabled, ButtonTier(rect, label)); return enabled && Live && PixelUi.Clicked(rect); }
         public void Draw()
         {
             if (!IsOpen) return;
-            if (clearSearchFocus) { GUI.FocusControl(""); clearSearchFocus = false; searchHasFocus = false; }
+            Event e = Event.current;
+            if (clearSearchFocus) { clearSearchFocus = false; searchHasFocus = false; }
             // The input source decides device ownership before OnGUI. Residual pointer events cannot
             // operate a scrollbar or focused text field while the controller still owns the menu.
-            if (controller && (Event.current.isMouse || Event.current.type == EventType.ScrollWheel)) Event.current.Use();
-            if (!controller && Event.current.type == EventType.MouseDown && Event.current.button == 1)
+            if (controller && (e.isMouse || e.type == EventType.ScrollWheel)) e.Use();
+            if (!controller && e.type == EventType.MouseDown && e.button == 1)
             {
                 if (pending != "") pending = "";
                 else if (letters) letters = false;
                 else Close();
-                Event.current.Use(); if (!IsOpen) return;
+                e.Use(); if (!IsOpen) return;
             }
-            if (!controller && !IsStorage && !letters && pending == "" && Event.current.type == EventType.ScrollWheel && Event.current.delta.y != 0 && BagGridRect.Contains(Event.current.mousePosition))
-            { if (lastHandledFrame == null || lastHandledFrame.UiScroll.y == 0) MoveSelection((Event.current.delta.y > 0 ? 1 : -1) * Columns); Event.current.Use(); }
-            Styles(); LastRowsDrawn = 0; RenderedSelectedBounds = Rect.zero;
-            bool underlyingEnabled = GUI.enabled; GUI.enabled = underlyingEnabled && !letters && pending == "";
-            Fill(new Rect(0, 0, 1152, 648), new Color(.01f, .025f, .035f, .78f));
-            Fill(new Rect(PanelRect.x + 6, PanelRect.y + 6, PanelRect.width, PanelRect.height), new Color(0, 0, 0, .3f));
-            Card(PanelRect, true); Fill(new Rect(PanelRect.x + 2, PanelRect.y + 2, PanelRect.width - 4, 4), Accent);
-            Label(new Rect(98, 82, 380, 34), Kind == "home" ? T("Huisvoorraad", "Home stock") : Kind == "coast" ? T("Havenkist", "Harbor chest") : T("Je spullen", "Your belongings"), title);
-            if(Button(new Rect(494,84,122,30),T("Je held","Your hero"),focus==10&&controller))CharacterRequested?.Invoke();
+            if (!controller && !IsStorage && !letters && pending == "" && e.type == EventType.ScrollWheel && e.delta.y != 0 && BagGridRect.Contains(e.mousePosition))
+            { if (lastHandledFrame == null || lastHandledFrame.UiScroll.y == 0) MoveSelection((e.delta.y > 0 ? 1 : -1) * Columns); e.Use(); }
+            bool repaint = e.type == EventType.Repaint; int countedBefore = PixelUi.CountedFrame, framesBefore = PixelUi.Frames, glyphsBefore = PixelText.Glyphs;
+            LastRowsDrawn = 0; RenderedSelectedBounds = Rect.zero; blocked = letters || pending != "";
+            PixelUi.Dim();
             string[] destinations = { "bag", "home", "coast" };
             string[] destinationNames = { T("Tas", "Backpack"), T("Huis", "Home"), T("Haven", "Harbor") };
-            for (int i = 0; i < 3; i++) if (Button(new Rect(628 + i * 132, 84, 122, 30), destinationNames[i], Kind == destinations[i])) ChangeKind(destinations[i]);
-            if (Button(new Rect(1034, 84, 20, 30), "×", focus == 9 && controller)) Close();
+            int current = Math.Max(0, Array.IndexOf(destinations, Kind));
+            // Unselected tabs stand behind the window; the selected tab runs over its top band into the parchment.
+            for (int i = 0; i < 3; i++) if (i != current) PixelUi.Tab(TabRect(i, false), destinationNames[i], false);
+            PixelUi.Frame("window", PanelRect); if (repaint) PanelScreenRect = PixelUi.LastFrameScreen;
+            PixelUi.Tab(TabRect(current, true), destinationNames[current], true);
+            if (focus == 8 && controller) PixelUi.FocusArrow(TabRect(current, false));
+            string heading = Kind == "home" ? T("Huisvoorraad", "Home stock") : Kind == "coast" ? T("Havenkist", "Harbor chest") : T("Je spullen", "Your belongings");
+            TextTier headingTier = Fit(heading, PixelText.FitTier(36), 380);
+            Text(new Rect(98, 82, 380, 34), heading, headingTier, Ink, TextAnchor.MiddleLeft);
+            Vector2 ui = PixelUi.UiPx; PixelUi.Fill(new Rect(98, 116, Math.Min(380, PixelText.Advance(heading, headingTier)), 2 * ui.y), Accent);
+            if (Button(HeroRect, T("Je held", "Your hero"), focus == 10 && controller)) CharacterRequested?.Invoke();
             string subtitle = !IsStorage ? T("Alles wat je bij je draagt; geen limiet op het aantal soorten.", "Everything you carry; no limit on the number of item kinds.")
                 : IsReadOnly ? T("Voorraad op afstand · loop naar de kist om voorwerpen te verplaatsen.", "Viewing stock remotely · walk to the chest to move items.")
                 : T("Binnen bereik · recepten gebruiken eerst je tas, daarna deze kist.", "Within reach · recipes use your backpack first, then this chest.");
-            Label(new Rect(98, 119, 956, 22), subtitle, small, true);
+            Text(new Rect(98, 121, 956, 20), subtitle, TextTier.Small, Quiet, TextAnchor.MiddleLeft);
             DrawFilters();
             if (IsStorage) DrawLedger(); else DrawBag();
-            Label(new Rect(98, 598, 956, 18), message != "" ? message : controller
+            // The hint line sits on the dimmed ground under the window: cream ink with its wood shadow.
+            Text(HintRect, message != "" ? message : controller
                 ? T("Rechterstick: bladeren · schouderknoppen: bediening kiezen · A: bevestigen · B: terug", "Right stick: browse · shoulder buttons: select a control · A: confirm · B: back")
-                : T("Pijlen: kiezen · E / Enter: gebruiken · PageUp / PageDown: bediening kiezen · Esc: terug", "Arrows: select · E / Enter: use · PageUp / PageDown: select a control · Esc: back"), small, true);
-            GUI.enabled = underlyingEnabled;
+                : T("Pijlen: kiezen · E / Enter: gebruiken · PageUp / PageDown: bediening kiezen · Esc: terug", "Arrows: select · E / Enter: use · PageUp / PageDown: select a control · Esc: back"), TextTier.Small, message != "" ? UiTones.GoldFocus : UiTones.InkOnWood, TextAnchor.MiddleLeft);
+            if (!blocked) for (int i = 0; i < 3; i++) if (i != current && Live && PixelUi.Clicked(TabRect(i, false))) { ChangeKind(destinations[i]); break; }
+            bool closeClicked = PixelUi.Close(PanelRect, focus == 9 && controller) && Live;
+            blocked = false;
             if (letters) DrawLetters();
             if (pending != "") DrawConfirmation();
-            if (controller && GUI.GetNameOfFocusedControl() == "BlueMapInventorySearch") GUI.FocusControl("");
+            if (repaint)
+            {
+                bool fresh = PixelUi.CountedFrame != countedBefore; Repaints++;
+                PixelFramesDrawn = fresh ? PixelUi.Frames : PixelUi.Frames - framesBefore; GlyphsDrawn = fresh ? PixelText.Glyphs : PixelText.Glyphs - glyphsBefore;
+            }
+            if (closeClicked) Close();
         }
         void DrawFilters()
         {
-            Rect searchRect = new Rect(98, 150, 244, 30); Fill(searchRect, new Color(.04f, .09f, .10f)); Border(searchRect, focus == 1 && controller ? Gold : new Color(.25f, .39f, .39f), focus == 1 && controller ? 2 : 1);
-            bool previous = GUI.enabled; GUI.enabled = previous && !controller;
-            GUI.SetNextControlName("BlueMapInventorySearch"); string next = GUI.TextField(searchRect, query, entry);
-            GUI.enabled = previous;
-            if (requestSearchFocus && !controller && GUI.enabled) { GUI.FocusControl("BlueMapInventorySearch"); requestSearchFocus = false; }
-            if (next != query) SetQuery(next);
+            Rect searchRect = SearchRect;
+            if (controller) searchHasFocus = false;
+            if (requestSearchFocus && !controller && !blocked) { searchHasFocus = true; requestSearchFocus = false; }
             bool wasSearchFocused = searchHasFocus;
-            searchHasFocus = !controller && GUI.GetNameOfFocusedControl() == "BlueMapInventorySearch";
+            if (Live) { string next = PixelTextField.Draw(searchRect, query, ref searchHasFocus, 40); if (next != query) SetQuery(next); }
+            // Under an overlay or while the controller owns the menu the field is only drawn: it must not take a click or a key.
+            else if (Event.current.type == EventType.Repaint) { bool idle = false; PixelTextField.Draw(searchRect, query, ref idle, 40); }
             if (searchHasFocus) focus = 1;
             else if (focus == 1 && wasSearchFocused) focus = 0;
-            if (query == "" && GUI.GetNameOfFocusedControl() != "BlueMapInventorySearch") Label(new Rect(109, 155, 221, 22), T("Zoek een voorwerp…", "Search for an item…"), small);
-            if (Button(new Rect(350, 150, 66, 30), T("Letters", "Letters"), focus == 1 && controller)) { letters = true; letterIndex = 0; }
+            if (query == "" && !searchHasFocus) Text(PixelUi.Inset("text_field", searchRect), T("Zoek een voorwerp…", "Search for an item…"), TextTier.Small, Quiet, TextAnchor.MiddleLeft);
+            if (focus == 1 && controller) PixelUi.FocusArrow(searchRect);
+            if (Button(LettersRect, T("Letters", "Letters"), focus == 1 && controller)) { letters = true; letterIndex = 0; }
             string categoryLabel = T(categoriesNl[category], categoriesEn[category]);
-            if (Button(new Rect(424, 150, 190, 30), categoryLabel + "  ›", focus == 2 && controller)) { SetCategory((category + 1) % 6); focus = 2; }
-            if (Button(new Rect(622, 150, 235, 30), T("Volgorde: ", "Order: ") + T(sortsNl[model.Sort], sortsEn[model.Sort]) + "  ›", focus == 3 && controller)) { SetSort((model.Sort + 1) % 4); focus = 3; }
-            if (Button(new Rect(865, 150, 187, 30), (onlyFavorites ? "★ " : "☆ ") + T("Favorieten", "Favorites"), focus == 4 && controller)) { SetFavoritesOnly(!onlyFavorites); focus = 4; }
+            if (Button(CategoryRect, categoryLabel + " ›", focus == 2 && controller)) { SetCategory((category + 1) % 6); focus = 2; }
+            if (Button(SortRect, T("Volgorde: ", "Order: ") + T(sortsNl[model.Sort], sortsEn[model.Sort]) + " ›", focus == 3 && controller)) { SetSort((model.Sort + 1) % 4); focus = 3; }
+            if (Button(FavoritesRect, (onlyFavorites ? "★ " : "☆ ") + T("Favorieten", "Favorites"), focus == 4 && controller)) { SetFavoritesOnly(!onlyFavorites); focus = 4; }
         }
         void DrawBag()
         {
-            Label(new Rect(98, 184, 496, 20), T("Bij je", "Carried") + " · " + rows[0].Count + T(" soorten", " kinds"), small);
-            Label(new Rect(624, 184, 430, 20), T("Geselecteerd voorwerp", "Selected item"), small);
+            Text(new Rect(98, 186, 496, 18), T("Bij je", "Carried") + " · " + rows[0].Count + T(" soorten", " kinds"), TextTier.Small, focus == 0 ? UiTones.GoldOnParchment : Quiet, TextAnchor.MiddleLeft);
+            Text(new Rect(624, 186, 430, 18), T("Geselecteerd voorwerp", "Selected item"), TextTier.Small, focus == 7 ? UiTones.GoldOnParchment : Quiet, TextAnchor.MiddleLeft);
             int first = Page * PageSize, last = Math.Min(first + PageSize, rows[0].Count);
+            float countLine = PixelText.LineHeight(TextTier.Small); Vector2 ui = PixelUi.UiPx;
             for (int i = first; i < first + PageSize; i++)
             {
                 int local = i - first; Rect rect = new Rect(98 + local % Columns * 84, 208 + local / Columns * 84, 76, 76);
-                bool occupied = i < last, chosen = occupied && i == SelectedIndex;
-                Fill(rect, chosen ? new Color(.13f, .26f, .31f) : new Color(.035f, .085f, .11f)); Border(rect, chosen ? Gold : new Color(.20f, .32f, .38f), chosen ? 2 : 1);
-                if (!occupied) { Fill(new Rect(rect.x + 34, rect.y + 35, 8, 2), new Color(.12f, .22f, .26f)); continue; }
-                string id = rows[0][i]; DrawIcon(id, new Rect(rect.x + 14, rect.y + 10, 48, 48));
-                if (model.Favorite(id)) Label(new Rect(rect.x + 4, rect.y + 2, 18, 20), "★", new GUIStyle(small) { normal = { textColor = Gold } });
-                Label(new Rect(rect.x + 3, rect.y + 55, 67, 18), "×" + model.State.Count(id), number, true);
-                bool previous = GUI.enabled; GUI.enabled = previous && !controller;
-                if (GUI.Button(rect, GUIContent.none, GUIStyle.none)) { SwitchPane(0); SelectedIndex = i; if (Event.current.clickCount > 1) UseSelected(); GUI.FocusControl(""); }
-                GUI.enabled = previous; LastRowsDrawn++; if (chosen) RenderedSelectedBounds = rect;
+                bool occupied = i < last, chosen = occupied && i == SelectedIndex; string id = occupied ? rows[0][i] : "";
+                PixelUi.Slot(rect, chosen, occupied && model.Favorite(id));
+                if (!occupied) continue;
+                Rect inner = PixelUi.SlotInset(rect);
+                DrawIcon(id, new Rect(inner.x, inner.y, inner.width, Math.Max(inner.height - countLine, 16 * ui.y)));
+                Text(new Rect(inner.x, inner.yMax - countLine, inner.width - ui.x, countLine), "×" + model.State.Count(id), TextTier.Small, Ink, TextAnchor.MiddleRight);
+                if (Live && PixelUi.Clicked(rect)) { SwitchPane(0); SelectedIndex = i; if (Event.current.clickCount > 1) UseSelected(); }
+                LastRowsDrawn++; if (chosen) RenderedSelectedBounds = rect;
             }
-            if (rows[0].Count == 0) { Card(new Rect(119, 334, 454, 54)); Label(new Rect(133, 345, 426, 34), EmptyText(), new GUIStyle(wrap) { alignment = TextAnchor.MiddleCenter }); }
+            if (rows[0].Count == 0) { Rect empty = new Rect(119, 334, 454, 54); PixelUi.Frame("window_inner", empty); Text(PixelUi.Inset("window_inner", empty), EmptyText(), TextTier.Body, Ink, TextAnchor.MiddleCenter, true, true); }
             DrawBagDetail();
-            if (Button(new Rect(98, 548, 74, 34), "‹", false, Page > 0)) SelectedIndex = Math.Max(0, first - PageSize);
-            Label(new Rect(184, 555, 322, 22), rows[0].Count == 0 ? T("Geen voorwerpen", "No items") : (first + 1) + "–" + last + " / " + rows[0].Count, new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
-            if (Button(new Rect(520, 548, 74, 34), "›", false, last < rows[0].Count)) SelectedIndex = Math.Min(rows[0].Count - 1, first + PageSize);
-            Label(new Rect(624, 547, 430, 37), SummaryText, new GUIStyle(small) { wordWrap = true });
+            if (Page > 0) { if (PixelUi.Step(new Rect(98, 548, 74, 34), false) && Live) SelectedIndex = Math.Max(0, first - PageSize); }
+            Text(new Rect(184, 553, 322, 24), rows[0].Count == 0 ? T("Geen voorwerpen", "No items") : (first + 1) + "–" + last + " / " + rows[0].Count, TextTier.Body, Ink, TextAnchor.MiddleCenter, false, true);
+            if (last < rows[0].Count) { if (PixelUi.Step(new Rect(520, 548, 74, 34), true) && Live) SelectedIndex = Math.Min(rows[0].Count - 1, first + PageSize); }
+            Text(new Rect(624, 547, 430, 37), SummaryText, TextTier.Small, Quiet, TextAnchor.UpperLeft, true);
         }
         void DrawBagDetail()
         {
-            Rect card = new Rect(624, 208, 430, 328); Card(card, focus == 7 && controller);
+            Rect card = new Rect(624, 208, 430, 328); PixelUi.Frame("window_inner", card);
+            if (focus == 7 && controller) PixelUi.FocusArrow(card);
             string id = SelectedId;
-            if (id == "") { Label(new Rect(646, 230, 386, 80), T("Kies een voorwerp om de beschrijving te lezen.", "Select an item to read its description."), wrap); return; }
-            DrawIcon(id, new Rect(644, 226, 48, 48)); Label(new Rect(707, 225, 325, 54), Tr(model.ItemName(id)), new GUIStyle(title) { fontSize = 20, wordWrap = true });
+            if (id == "") { Text(new Rect(646, 230, 386, 80), T("Kies een voorwerp om de beschrijving te lezen.", "Select an item to read its description."), TextTier.Body, Quiet, TextAnchor.UpperLeft, true); return; }
+            DrawIcon(id, new Rect(640, 224, 64, 64)); Text(new Rect(716, 226, 316, 58), Tr(model.ItemName(id)), TextTier.Body, Ink, TextAnchor.MiddleLeft, true, true);
             string body = Tr(model.ItemDescription(id)); string uses = ItemUses?.Invoke(id) ?? "";
             if (uses != "") body += "\n\n" + Tr(uses);
-            DrawDescription(new Rect(646, 290, 386, 142), body);
+            DrawDescription(new Rect(646, 296, 386, 140), body, TextTier.Body);
             bool usable = CanUse != null && CanUse(id);
             if (Button(new Rect(646, 448, 386, 34), consumables.Contains(id) ? T("Gebruiken", "Use") : T("Bij je · ", "Carried · ") + model.State.Count(id), focus == 5 && actionIndex == 0 && controller, usable)) UseSelected();
             if (Button(new Rect(646, 490, 386, 30), model.Favorite(id) ? T("★ Favoriet verwijderen", "★ Remove favorite") : T("☆ Favoriet bewaren", "☆ Keep as favorite"), focus == 5 && actionIndex == 1 && controller)) ToggleFavorite();
         }
         void DrawLedger()
         {
-            Label(new Rect(98, 184, 468, 20), T("Bij je", "Carried") + " · " + rows[0].Count + T(" soorten", " kinds"), small);
+            Text(new Rect(98, 186, 468, 18), T("Bij je", "Carried") + " · " + rows[0].Count + T(" soorten", " kinds"), TextTier.Small, focus == 0 && ActivePane == 0 ? UiTones.GoldOnParchment : Quiet, TextAnchor.MiddleLeft, false, true);
             int count = model.Stock(Kind).Entries.Count();
-            Label(new Rect(586, 184, 468, 20), (Kind == "home" ? T("Huis", "Home") : T("Haven", "Harbor")) + " · " + count + (Kind == "home" ? "/144" : "/12") + T(" soorten · ", " kinds · ") + (Kind == "home" ? "999" : "99") + T(" per stapel", " per stack"), small, true);
+            Text(new Rect(586, 186, 468, 18), (Kind == "home" ? T("Huis", "Home") : T("Haven", "Harbor")) + " · " + count + (Kind == "home" ? "/144" : "/12") + T(" soorten · ", " kinds · ") + (Kind == "home" ? "999" : "99") + T(" per stapel", " per stack"), TextTier.Small, focus == 0 && ActivePane == 1 ? UiTones.GoldOnParchment : Quiet, TextAnchor.MiddleLeft, false, true);
             DrawList(0, BagListRect); DrawList(1, StockListRect);
-            Rect detail = new Rect(98, 430, 956, 76); Card(detail, focus == 7 && controller);
+            Rect detail = new Rect(98, 430, 956, 76); PixelUi.Frame("window_inner", detail);
+            if (focus == 7 && controller) PixelUi.FocusArrow(detail);
             string id = SelectedId;
-            if (id == "") Label(new Rect(112, 445, 927, 46), T("Kies links wat je wilt opbergen, of rechts wat je wilt meenemen.", "Choose items to store on the left, or items to take on the right."), wrap);
+            if (id == "") Text(new Rect(112, 444, 927, 48), T("Kies links wat je wilt opbergen, of rechts wat je wilt meenemen.", "Choose items to store on the left, or items to take on the right."), TextTier.Body, Quiet, TextAnchor.MiddleLeft, true, true);
             else
             {
-                DrawIcon(id, new Rect(112, 448, 32, 32)); Label(new Rect(156, 438, 880, 24), Tr(model.ItemName(id)), new GUIStyle(text) { fontStyle = FontStyle.Bold }, true);
+                DrawIcon(id, new Rect(110, 446, 34, 34)); Text(new Rect(154, 438, 884, 24), Tr(model.ItemName(id)), TextTier.Body, Ink, TextAnchor.MiddleLeft, false, true);
                 string body = Tr(model.ItemDescription(id)); string uses = ItemUses?.Invoke(id) ?? ""; if (uses != "") body += "\n" + Tr(uses);
-                DrawDescription(new Rect(156, 464, 880, 33), body);
+                DrawDescription(new Rect(154, 462, 886, 34), body, TextTier.Small);
             }
             long movable = id == "" ? 0 : model.Movable(id, ActivePane == 0, Kind);
             string arrow = ActivePane == 0 ? " →" : " ←";
@@ -503,47 +541,54 @@ namespace BlueMapMigration.Inventory
             if (Button(new Rect(236, 516, 142, 34), "10" + arrow, focus == 5 && actionIndex == 1 && controller, movable >= 10)) ActivateTransfer(10);
             if (Button(new Rect(386, 516, 218, 34), T("Hele stapel", "Whole stack") + arrow, focus == 5 && actionIndex == 2 && controller, movable >= 1)) ActivateTransfer(0);
             if (Button(new Rect(612, 516, 218, 34), id != "" && model.Favorite(id) ? T("★ Favoriet", "★ Favorite") : T("☆ Favoriet", "☆ Favorite"), focus == 5 && actionIndex == 3 && controller, id != "")) ToggleFavorite();
-            Label(new Rect(842, 523, 212, 22), movable + T(" verplaatsbaar", " movable"), small, true);
+            Text(new Rect(842, 521, 212, 26), movable + T(" verplaatsbaar", " movable"), TextTier.Body, Quiet, TextAnchor.MiddleLeft, false, true);
             if (Button(new Rect(98, 558, 468, 34), T("Bestaande stapels aanvullen", "Top up existing stacks"), focus == 6 && actionIndex == 0 && controller, !IsReadOnly)) RequestBulk(true);
             if (Button(new Rect(586, 558, 468, 34), T("Grondstoffen opbergen", "Store materials"), focus == 6 && actionIndex == 1 && controller, !IsReadOnly)) RequestBulk(false);
         }
         void DrawList(int pane, Rect view)
         {
-            Card(view, focus == 0 && ActivePane == pane);
-            bool previous = GUI.enabled; GUI.enabled = previous && !controller;
-            Vector2 next = GUI.BeginScrollView(view, new Vector2(0, scroll[pane]), new Rect(0, 0, view.width - 17, Math.Max(view.height, rows[pane].Count * RowHeight)), false, true);
-            GUI.enabled = previous;
-            scroll[pane] = Mathf.Clamp(next.y, 0, MaximumScroll(pane));
-            int first = Math.Max(0, (int)(scroll[pane] / RowHeight)), last = Math.Min(rows[pane].Count, (int)Math.Ceiling((scroll[pane] + view.height) / RowHeight));
+            PixelUi.Frame("window_inner", view);
+            Rect inner = new Rect(view.x + LedgerPad, view.y + LedgerPad, view.width - 2 * LedgerPad, LedgerInner);
+            float rowWidth = inner.width - 16, content = rows[pane].Count * RowHeight; Event e = Event.current;
+            if (Live && e.type == EventType.ScrollWheel && e.delta.y != 0 && view.Contains(e.mousePosition))
+            { scroll[pane] = Mathf.Clamp(scroll[pane] + e.delta.y * RowHeight / 3, 0, MaximumScroll(pane)); e.Use(); }
+            Rect railView = new Rect(inner.x, inner.y, rowWidth, inner.height);
+            if (Live) scroll[pane] = PixelUi.Rail(railView, scroll[pane], content); else PixelUi.RailFace(railView, scroll[pane], content);
+            scroll[pane] = Mathf.Clamp(scroll[pane], 0, MaximumScroll(pane));
+            int first = Math.Max(0, (int)(scroll[pane] / RowHeight)), last = Math.Min(rows[pane].Count, (int)Math.Ceiling((scroll[pane] + inner.height) / RowHeight));
+            GUI.BeginGroup(inner);
             for (int i = first; i < last; i++)
             {
-                Rect row = new Rect(2, i * RowHeight + 1, view.width - 21, RowHeight - 2); string id = rows[pane][i]; bool chosen = ActivePane == pane && i == indices[pane];
-                Fill(row, chosen ? new Color(.16f, .30f, .29f) : i % 2 == 0 ? new Color(.045f, .10f, .11f) : new Color(.035f, .08f, .09f));
-                if (chosen) { Border(row, Gold); RenderedSelectedBounds = new Rect(view.x + row.x, view.y + row.y - scroll[pane], row.width, row.height); }
-                DrawIcon(id, new Rect(10, row.y + 4, 24, 24));
-                Label(new Rect(43, row.y + 6, 314, 22), (model.Favorite(id) ? "★ " : "") + Tr(model.ItemName(id)), new GUIStyle(text) { fontSize = 15 }, true);
-                long amount = pane == 0 ? model.State.Count(id) : model.StockCount(id, Kind); Label(new Rect(360, row.y + 6, 73, 22), "×" + amount, number, true);
-                previous = GUI.enabled; GUI.enabled = previous && !controller;
-                if (GUI.Button(row, GUIContent.none, GUIStyle.none)) { SwitchPane(pane); SelectedIndex = i; if (Event.current.clickCount > 1) ActivateTransfer(1); GUI.FocusControl(""); }
-                GUI.enabled = previous; LastRowsDrawn++;
+                Rect row = new Rect(0, i * RowHeight - scroll[pane] + 1, rowWidth, RowHeight - 2); string id = rows[pane][i]; bool chosen = ActivePane == pane && i == indices[pane];
+                if (chosen) { PixelUi.Frame("button_focus", row); RenderedSelectedBounds = new Rect(inner.x + row.x, inner.y + row.y, row.width, row.height); }
+                else if (i % 2 == 0) PixelUi.Fill(row, UiTones.Tone("linen", 3));
+                DrawIcon(id, new Rect(4, row.y, 32, row.height));
+                Text(new Rect(42, row.y, rowWidth - 132, row.height), (model.Favorite(id) ? "★ " : "") + Tr(model.ItemName(id)), TextTier.Body, Ink, TextAnchor.MiddleLeft, false, true);
+                long amount = pane == 0 ? model.State.Count(id) : model.StockCount(id, Kind);
+                Text(new Rect(rowWidth - 86, row.y, 78, row.height), "×" + amount, TextTier.Body, Ink, TextAnchor.MiddleRight, false, true);
+                if (Live && PixelUi.Clicked(row) && e.mousePosition.y >= 0 && e.mousePosition.y <= inner.height)
+                { SwitchPane(pane); SelectedIndex = i; if (e.clickCount > 1) ActivateTransfer(1); }
+                LastRowsDrawn++;
             }
-            GUI.EndScrollView();
-            if (rows[pane].Count == 0) Label(new Rect(view.x + 16, view.y + 70, view.width - 32, 62), EmptyText(), new GUIStyle(wrap) { alignment = TextAnchor.MiddleCenter, fontSize = 15 });
+            GUI.EndGroup();
+            if (rows[pane].Count == 0) Text(new Rect(view.x + 16, view.y + 70, view.width - 32, 62), EmptyText(), TextTier.Body, Quiet, TextAnchor.MiddleCenter, true, true);
         }
         string EmptyText() => query != "" || category != 0 || onlyFavorites ? T("Geen voorwerpen met deze filters.", "No items match these filters.") : T("Hier is het nog leeg.", "There is nothing here yet.");
-        void DrawDescription(Rect rect, string body)
+        void DrawDescription(Rect rect, string body, TextTier tier)
         {
-            var style = new GUIStyle(wrap) { fontSize = 15 }; float contentHeight = Math.Max(rect.height, style.CalcHeight(new GUIContent(body), rect.width - 18));
-            detailScroll = Mathf.Clamp(detailScroll, 0, contentHeight - rect.height);
-            bool previous = GUI.enabled; GUI.enabled = previous && !controller;
-            Vector2 position = GUI.BeginScrollView(rect, new Vector2(0, detailScroll), new Rect(0, 0, rect.width - 18, contentHeight), false, contentHeight > rect.height);
-            GUI.enabled = previous; detailScroll = position.y; Label(new Rect(0, 0, rect.width - 18, contentHeight), body, style); GUI.EndScrollView();
+            float width = rect.width - 16, contentHeight = Math.Max(rect.height, PixelText.Height(body, tier, width));
+            detailScroll = Mathf.Clamp(detailScroll, 0, contentHeight - rect.height); Event e = Event.current;
+            if (Live && e.type == EventType.ScrollWheel && e.delta.y != 0 && contentHeight > rect.height && rect.Contains(e.mousePosition))
+            { detailScroll = Mathf.Clamp(detailScroll + e.delta.y * 8, 0, contentHeight - rect.height); e.Use(); }
+            Rect railView = new Rect(rect.x, rect.y, width, rect.height);
+            if (Live) detailScroll = PixelUi.Rail(railView, detailScroll, contentHeight); else PixelUi.RailFace(railView, detailScroll, contentHeight);
+            GUI.BeginGroup(rect); PixelText.Draw(new Rect(0, -detailScroll, width, contentHeight), body, tier, Ink); GUI.EndGroup();
         }
         void DrawIcon(string id, Rect rect)
         {
-            // While the new look is on, the icon of the new look comes in the place of the original one.
-            if (id != "" && BlueMapMigration.Completion.PixelIcons.Draw(model.ItemSheet(id), model.ItemIcon(id), rect)) return;
-            if (TryIcon(id, out Texture2D texture, out Rect atlasRect)) GUI.DrawTextureWithTexCoords(rect, texture, atlasRect);
+            // The style-2 icon comes first; the original sheet is only the fallback for an icon style 2 does not have.
+            if (id != "" && PixelIcons.Draw(model.ItemSheet(id), model.ItemIcon(id), rect)) return;
+            if (Event.current.type == EventType.Repaint && TryIcon(id, out Texture2D texture, out Rect atlasRect)) GUI.DrawTextureWithTexCoords(PixelUi.Snap(rect), texture, atlasRect);
         }
         public bool HasSourceIcon(string id) => TryIcon(id, out _, out _);
         bool TryIcon(string id, out Texture2D texture, out Rect atlasRect)
@@ -564,22 +609,23 @@ namespace BlueMapMigration.Inventory
         }
         void DrawLetters()
         {
-            Fill(new Rect(0, 0, 1152, 648), new Color(0, 0, 0, .65f)); Rect box = new Rect(142, 212, 868, 244); Card(box, true);
-            Label(new Rect(164, 227, 824, 28), T("Zoekletters", "Search letters") + " · " + query, new GUIStyle(title) { fontSize = 19 }, true);
+            PixelUi.Dim(); PixelUi.Frame("confirm", LettersBox);
+            Text(new Rect(164, 224, 824, 28), T("Zoekletters", "Search letters") + " · " + query, TextTier.Body, Ink, TextAnchor.MiddleLeft, false, true);
             for (int i = 0; i < 26; i++) if (Button(new Rect(164 + i % 13 * 64, 271 + i / 13 * 46, 56, 38), ((char)('A' + i)).ToString(), controller && letterIndex == i)) ActivateLetter(i);
             string[] edits = { T("Spatie", "Space"), T("Wis letter", "Delete letter"), T("Wis zoekveld", "Clear search"), T("Klaar", "Done") };
             for (int i = 0; i < 4; i++) if (Button(new Rect(164 + i * 208, 370, 200, 38), edits[i], controller && letterIndex == i + 26)) ActivateLetter(i + 26);
-            Label(new Rect(164, 424, 824, 19), T("Pijlen: kiezen · A: letter · B: terug", "Directions: select · A: letter · B: back"), small);
+            Text(new Rect(164, 420, 824, 20), T("Pijlen: kiezen · A: letter · B: terug", "Directions: select · A: letter · B: back"), TextTier.Small, Quiet, TextAnchor.MiddleLeft);
         }
         void DrawConfirmation()
         {
-            Fill(new Rect(0, 0, 1152, 648), new Color(0, 0, 0, .72f)); Rect box = new Rect(304, 218, 544, 220); Card(box, true);
-            Label(new Rect(328, 237, 496, 30), T("Voorwerpen verplaatsen?", "Move these items?"), new GUIStyle(title) { fontSize = 21 });
+            PixelUi.Dim(); PixelUi.Frame("confirm", ConfirmBox);
+            TextTier titleTier = PixelText.LineHeight(TextTier.Large) <= 48 ? TextTier.Large : TextTier.Body;
+            Text(new Rect(328, 242, 496, 48), T("Voorwerpen verplaatsen?", "Move these items?"), titleTier, Ink, TextAnchor.MiddleLeft, false, true);
             string body = pending == "stack" ? pendingAmount + " × " + Tr(model.ItemName(pendingItem)) + (pendingDeposit ? T(" naar de kist.", " to the chest.") : T(" naar je tas.", " to your backpack."))
                 : pendingAmount + T(" voorwerpen naar de kist. Favorieten blijven bij je.", " items to the chest. Favorites stay with you.");
-            Label(new Rect(328, 282, 496, 74), body, wrap);
-            if (Button(new Rect(328, 375, 238, 38), T("Verplaatsen", "Move"), controller && pendingConfirm)) ConfirmPending();
-            if (Button(new Rect(586, 375, 238, 38), T("Annuleren", "Cancel"), controller && !pendingConfirm)) pending = "";
+            Text(new Rect(328, 294, 496, 74), body, TextTier.Body, Ink, TextAnchor.UpperLeft, true, true);
+            if (Button(new Rect(344, 375, 222, 38), T("Verplaatsen", "Move"), controller && pendingConfirm)) ConfirmPending();
+            if (Button(new Rect(590, 375, 222, 38), T("Annuleren", "Cancel"), controller && !pendingConfirm)) pending = "";
         }
     }
 }

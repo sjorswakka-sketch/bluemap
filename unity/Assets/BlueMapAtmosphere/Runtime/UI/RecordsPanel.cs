@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Phase6;
 using BlueMapMigration.Player;
 using BlueMapMigration.Story;
@@ -42,38 +43,52 @@ namespace BlueMapMigration.Atmosphere
    if(frame.Pressed("ui_down"))Move(1);else if(frame.Pressed("ui_up"))Move(-1);
    if(Math.Abs(frame.UiScroll.y)>.2f)Move(frame.UiScroll.y<0?1:-1);
   }
+  /// <summary>Tabs stand on the window's top band: 16 ui px high (20 when selected) at PanelRect.y - 14 ui px.</summary>
+  public static Rect TabRect(int index,bool selected){var ui=PixelUi.UiPx;return new Rect(620+index*204,PixelUi.Snap(PanelRect).y-14*ui.y,192,(selected?20:16)*ui.y);}
+  /// <summary>List rows drawn in the last repaint.</summary>
+  public int RowsDrawn {get;private set;}
+  static TextTier FitLine(string text,float width,float height,TextTier from){var tier=from;while(tier>TextTier.Small&&(PixelText.LineHeight(tier)>height+.1f||PixelText.Measure(text,tier).x>width))tier--;return tier;}
   public void Draw()
   {
-   if(!IsOpen)return;Draws++;var heading=StoryUi.Text(catalog,26);heading.normal.textColor=new Color(.94f,.83f,.61f);var row=StoryUi.Text(catalog,17);var dim=StoryUi.Text(catalog,17);dim.normal.textColor=new Color(.55f,.62f,.68f);
-   var small=StoryUi.Text(catalog,14);small.normal.textColor=StoryUi.Quiet;var e=Event.current;var rows=Rows;if(selected>=rows.Count)selected=Math.Max(0,rows.Count-1);
+   if(!IsOpen)return;Draws++;var e=Event.current;var rows=Rows;if(selected>=rows.Count)selected=Math.Max(0,rows.Count-1);
    if(controller&&(e.isMouse||e.type==EventType.ScrollWheel)){e.Use();return;}
    if(!controller&&e.type==EventType.ScrollWheel){Move(e.delta.y>0?1:-1);e.Use();}
    if(!controller&&e.type==EventType.MouseUp)
    {
-    if(e.button==1){e.Use();CloseRequested?.Invoke();return;}
-    if(new Rect(620,56,200,36).Contains(e.mousePosition))SetTab("achievements");else if(new Rect(832,56,200,36).Contains(e.mousePosition))SetTab("bestiary");
+    if(e.button==1||e.button==0&&PixelUi.CloseRect(PanelRect).Contains(e.mousePosition)){e.Use();CloseRequested?.Invoke();return;}
+    if(TabRect(0,Tab=="achievements").Contains(e.mousePosition))SetTab("achievements");else if(TabRect(1,Tab=="bestiary").Contains(e.mousePosition))SetTab("bestiary");
     else if(ListRect.Contains(e.mousePosition)){int hit=(int)((e.mousePosition.y-ListRect.y+scroll)/RowHeight);if(hit>=0&&hit<rows.Count)selected=hit;}
     e.Use();rows=Rows;
    }
    int known=rows.Count(r=>r.Known);
-   StoryUi.Panel(PanelRect);GUI.Label(new Rect(120,52,480,40),translate(Tab=="bestiary"?"Beestenboek":"Prestaties")+"  ·  "+known+" / "+rows.Count,heading);
-   StoryUi.Button(new Rect(620,56,200,36),translate("Prestaties"),row,true,Tab=="achievements");StoryUi.Button(new Rect(832,56,200,36),translate("Beestenboek"),row,true,Tab=="bestiary");
+   string[] tabs={translate("Prestaties"),translate("Beestenboek")};int chosen=Tab=="bestiary"?1:0;
+   for(int i=0;i<2;i++)if(i!=chosen)PixelUi.Tab(TabRect(i,false),tabs[i],false);
+   PixelUi.Frame("window",PanelRect);PixelUi.Tab(TabRect(chosen,true),tabs[chosen],true);PixelUi.Close(PanelRect);
+   var content=PixelUi.Inset("window",PanelRect);string heading=tabs[chosen]+"  ·  "+known+" / "+rows.Count;float headH=ListRect.y-content.y;
+   PixelText.Draw(new Rect(ListRect.x,content.y,ListRect.width,headH),heading,FitLine(heading,ListRect.width,headH,TextTier.Large),UiTones.Ink);
+   // Rows leave room on the left for the focus arrow, which the group would clip otherwise.
+   var ui=PixelUi.UiPx;float room=9*ui.x;var tier=PixelText.LineHeight(TextTier.Body)+6*ui.y<=RowHeight-5+.1f?TextTier.Body:TextTier.Small;int drawn=0;
    GUI.BeginGroup(ListRect);
    for(int i=0;i<rows.Count;i++)
    {
-    var r=new Rect(0,i*RowHeight-scroll,ListRect.width-14,RowHeight-5);if(r.yMax<0||r.y>ListRect.height)continue;
-    StoryUi.Button(r,(rows[i].Known?"":"")+rows[i].Title,rows[i].Known?row:dim,true,selected==i);
-    if(rows[i].Mark!=""){var mark=new GUIStyle(small){alignment=TextAnchor.MiddleRight};mark.normal.textColor=StoryUi.Gold;GUI.Label(new Rect(r.x,r.y,r.width-10,r.height),rows[i].Mark,mark);}
+    var r=new Rect(room,i*RowHeight-scroll,ListRect.width-14-room,RowHeight-5);if(r.yMax<0||r.y>ListRect.height)continue;drawn++;
+    PixelUi.ButtonFace(r,"",selected==i,true);var face=PixelUi.Inset("button_normal",r);string mark=rows[i].Mark??"";float markW=mark==""?0:PixelText.Measure(mark,TextTier.Small).x+6*ui.x;
+    var label=new Rect(face.x,face.y,Math.Max(0,face.width-markW),face.height);var fit=tier;if(fit>TextTier.Small&&PixelText.Measure(rows[i].Title,fit).x>label.width)fit=TextTier.Small;
+    PixelText.Draw(label,rows[i].Title,fit,rows[i].Known?UiTones.Ink:UiTones.InkDisabled,null,TextAnchor.MiddleLeft,false);
+    if(mark!="")PixelText.Draw(face,mark,TextTier.Small,UiTones.GoldOnParchment,null,TextAnchor.MiddleRight,false);
    }
-   GUI.EndGroup();StoryUi.Rail(new Rect(ListRect.x,ListRect.y,ListRect.width-12,ListRect.height),scroll,rows.Count*RowHeight);
-   StoryUi.Panel(DetailRect);
+   GUI.EndGroup();if(e.type==EventType.Repaint)RowsDrawn=drawn;PixelUi.RailFace(new Rect(ListRect.x,ListRect.y,ListRect.width-12,ListRect.height),scroll,rows.Count*RowHeight);
+   PixelUi.Frame("window_inner",DetailRect);
    if(rows.Count>0)
    {
-    var title=StoryUi.Text(catalog,22);title.normal.textColor=rows[selected].Known?StoryUi.Gold:new Color(.6f,.66f,.72f);GUI.Label(new Rect(DetailRect.x+14,DetailRect.y+12,DetailRect.width-28,34),rows[selected].Title,title);
-    var info=StoryUi.Text(catalog,17,true);var box=new Rect(DetailRect.x+14,DetailRect.y+54,DetailRect.width-28,DetailRect.height-68);var content=new GUIContent(rows[selected].Detail);
-    while(info.fontSize>12&&info.CalcHeight(content,box.width)>box.height)info.fontSize--;DetailFits=info.CalcHeight(content,box.width)<=box.height+.5f;GUI.Label(box,rows[selected].Detail,info);
+    var card=PixelUi.Inset("window_inner",DetailRect);var row=rows[selected];float titleH=PixelText.LineHeight(TextTier.Body);
+    PixelText.Draw(new Rect(card.x,card.y,card.width,titleH),row.Title,FitLine(row.Title,card.width,titleH,TextTier.Body),row.Known?UiTones.GoldOnParchment:UiTones.InkDisabled,null,TextAnchor.UpperLeft,false);
+    float gap=titleH+6*ui.y;var box=new Rect(card.x,card.y+gap,card.width,Math.Max(0,card.height-gap));string detail=row.Detail??"";
+    var body=TextTier.Body;while(body>TextTier.Small&&PixelText.Measure(detail,body,box.width).y>box.height)body--;DetailFits=PixelText.Measure(detail,body,box.width).y<=box.height+.5f;
+    PixelText.Draw(box,detail,body,UiTones.Ink);
    }
-   GUI.Label(new Rect(120,568,912,22),binding("ui_prev_tab")+" / "+binding("ui_next_tab")+bilingual(" wisselen · "," switch · ")+binding("ui_cancel")+bilingual(" sluiten"," close"),small);
+   string hint=binding("ui_prev_tab")+" / "+binding("ui_next_tab")+bilingual(" wisselen · "," switch · ")+binding("ui_cancel")+bilingual(" sluiten"," close");
+   float small=PixelText.LineHeight(TextTier.Small);PixelText.Draw(new Rect(ListRect.x,content.yMax-small,DetailRect.xMax-ListRect.x,small),hint,TextTier.Small,UiTones.InkQuiet,null,TextAnchor.UpperLeft,false);
   }
  }
 }

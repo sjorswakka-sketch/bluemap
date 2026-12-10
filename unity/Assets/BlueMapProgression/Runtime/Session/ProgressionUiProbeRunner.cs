@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Inventory;
 using BlueMapMigration.Persistence;
@@ -29,6 +30,13 @@ namespace BlueMapMigration.Progression
         static string Json(FoundationValue value) => FoundationJson.StringifyPlain(value);
         static string Spawn(FoundationWorldSnapshot map) => map.Arrivals.FirstOrDefault(a => a.Name == "start")?.Name ?? map.Arrivals[0].Name;
         static bool Contains(Rect outer, Rect inner) => inner.width > 0 && inner.height > 0 && inner.xMin >= outer.xMin - .5f && inner.yMin >= outer.yMin - .5f && inner.xMax <= outer.xMax + .5f && inner.yMax <= outer.yMax + .5f;
+        static bool OnGrid(float px, int u) => Math.Abs(px / u - Mathf.Round(px / u)) < .01f;
+        /// <summary>The style-2 window of the last Repaint: pieces and bitmap glyphs drawn, the frame on the ui-px grid inside the screen.</summary>
+        static bool PixelGrid(ProgressionPanel panel)
+        {
+            int u = PixelUi.U; Rect r = panel.WindowScreenRect;
+            return panel.PixelFrames > 0 && panel.PixelGlyphs > 0 && r.width > 0 && r.height > 0 && OnGrid(r.x, u) && OnGrid(r.y, u) && OnGrid(r.width, u) && OnGrid(r.height, u) && r.xMin >= 0 && r.yMin >= 0 && r.xMax <= Screen.width + .5f && r.yMax <= Screen.height + .5f;
+        }
         static IEnumerator Resolution(int width, int height)
         {
             if (Screen.width == width && Screen.height == height) yield break;
@@ -52,6 +60,7 @@ namespace BlueMapMigration.Progression
             if (identity == null || world == null || route == null || catalog == null || check == null) throw new ArgumentNullException("Native character UI arguments are required.");
             if (!route.Running || route.Persistence == null) throw new InvalidOperationException("An isolated synthetic adventure is required.");
             NativeSamples = Captures = PrivateLayoutCaptures = 0;
+            int fallbacks = PixelUi.FallbackCalls, missingPieces = PixelUi.MissingPieces; bool pixelGrid = true, pixelText = true, pixelGridSmall = true;
             var originalMode = InputSystem.settings.updateMode; bool originalCursor = Cursor.visible;
             LegacyPreferences originalPreferences = route.Persistence.Preferences;
             var devices = new List<InputDevice>(); PlayerInputSource input = null;
@@ -107,6 +116,7 @@ namespace BlueMapMigration.Progression
                 check("progression_ui_character_entry", entered && backpack && route.Modal == "progression");
                 yield return new WaitForEndOfFrame();
                 var progress = model.Progress;
+                pixelGrid &= PixelGrid(panel); pixelText &= panel.TextFits;
                 check("progression_ui_stats_readable", progress.Level == 2 && progress.Current == 87 && progress.Needed == 100 && progress.NextReward == 15 && panel.SkillIds.Count == model.Catalogs.Require("skills").Entries.Count && panel.LayoutFits && Contains(panel.ViewportRect, panel.RenderedSelectedBounds) && panel.PreviewDraws == 1);
 
                 // Every selectable source alternative is read without creating ownership or altering the worn set.
@@ -210,13 +220,13 @@ namespace BlueMapMigration.Progression
 
                 // The four public pictures are the actual player UI at the main window size.
                 KeyPress(Key.DownArrow); route.OpenProgression("overview"); panel = route.ProgressionPanel; panel.SelectOverview(0);
-                yield return new WaitForEndOfFrame(); Capture(Path.Combine(output, CaptureFiles[0]), 1152, 648); Captures++;
+                yield return new WaitForEndOfFrame(); pixelGrid &= PixelGrid(panel); pixelText &= panel.TextFits; Capture(Path.Combine(output, CaptureFiles[0]), 1152, 648); Captures++;
                 KeyPress(Key.PageDown); panel.SelectSlot(panel.GearSlots.ToList().IndexOf("head")); panel.SelectCandidate(panel.Alternatives.ToList().IndexOf("gear_bronze_helm"));
-                yield return new WaitForEndOfFrame(); Capture(Path.Combine(output, CaptureFiles[1]), 1152, 648); Captures++;
+                yield return new WaitForEndOfFrame(); pixelGrid &= PixelGrid(panel); pixelText &= panel.TextFits; Capture(Path.Combine(output, CaptureFiles[1]), 1152, 648); Captures++;
                 KeyPress(Key.PageDown); model.Unwear("hat"); model.Unequip("head"); model.Wear("cloth_cape"); model.Wear("cloth_tunic"); model.Dye("top", 8); panel.SelectAppearanceRow(1);
-                yield return new WaitForEndOfFrame(); Capture(Path.Combine(output, CaptureFiles[2]), 1152, 648); Captures++;
+                yield return new WaitForEndOfFrame(); pixelGrid &= PixelGrid(panel); pixelText &= panel.TextFits; Capture(Path.Combine(output, CaptureFiles[2]), 1152, 648); Captures++;
                 KeyPress(Key.PageDown); panel.SelectUpgrade(0);
-                yield return new WaitForEndOfFrame(); Capture(Path.Combine(output, CaptureFiles[3]), 1152, 648); Captures++;
+                yield return new WaitForEndOfFrame(); pixelGrid &= PixelGrid(panel); pixelText &= panel.TextFits; Capture(Path.Combine(output, CaptureFiles[3]), 1152, 648); Captures++;
 
                 // Private visual evidence covers source-heavy pages in both languages and real window sizes.
                 string layoutFolder = Path.Combine(output, "private-progression-layout"); Directory.CreateDirectory(layoutFolder); bool layouts = true;
@@ -225,13 +235,19 @@ namespace BlueMapMigration.Progression
                     int height = width == 1152 ? 648 : 540; yield return Resolution(width, height); Preferences(locale);
                     route.OpenProgression("equipment"); panel = route.ProgressionPanel; panel.SelectSlot(panel.GearSlots.ToList().IndexOf("neck")); panel.SelectCandidate(panel.Alternatives.Count - 1);
                     yield return new WaitForEndOfFrame(); layouts &= panel.LayoutFits && panel.SelectionVisible && Contains(panel.ViewportRect, panel.RenderedSelectedBounds) && panel.PreviewDraws == 3 && Screen.width == width && Screen.height == height;
+                    pixelGridSmall &= PixelGrid(panel); pixelText &= panel.TextFits;
                     Capture(Path.Combine(layoutFolder, "equipment-" + locale + "-" + width + ".png"), width, height); PrivateLayoutCaptures++;
                     route.OpenProgression("appearance"); panel = route.ProgressionPanel; panel.SelectAppearanceRow(9);
                     yield return new WaitForEndOfFrame(); layouts &= panel.LayoutFits && panel.SelectionVisible && Contains(panel.ViewportRect, panel.RenderedSelectedBounds) && panel.PreviewDraws == 3;
+                    pixelGridSmall &= PixelGrid(panel); pixelText &= panel.TextFits;
                     Capture(Path.Combine(layoutFolder, "appearance-" + locale + "-" + width + ".png"), width, height); PrivateLayoutCaptures++;
                 }
                 check("progression_ui_responsive_layout", layouts && PrivateLayoutCaptures == 8);
                 check("progression_ui_four_native_captures", Captures == 4 && CaptureFiles.All(name => File.Exists(Path.Combine(output, name)) && new FileInfo(Path.Combine(output, name)).Length > 1000));
+                // Style 2 (variant B): pixel pieces and bitmap text on the ui-px grid at 1152x648 and 960x540, no default skin, every glyph covered.
+                check("progression_ui_style2_pixel_grid", pixelGrid && pixelGridSmall);
+                check("progression_ui_style2_no_default_skin", PixelUi.FallbackCalls == fallbacks && PixelUi.MissingPieces == missingPieces);
+                check("progression_ui_style2_text", pixelText && panel.MissingGlyphText == "");
                 route.CloseModal(); Preferences(originalPreferences.Locale); route.Save(); yield return Resolution(1152, 648);
             }
             finally

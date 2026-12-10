@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Player;
 using BlueMapMigration.Residents;
@@ -295,14 +296,15 @@ namespace BlueMapMigration.Route
   void DrawResidentBubbles()
   {
    if(!ResidentsSimulationEnabled||Gameplay.State.InputLocked||Modal!=""||Gameplay.DialogueOpen||CurrentTarget!=null)return;
-   var style=new GUIStyle(GUI.skin.label){font=Catalog.originalFont,fontSize=13,wordWrap=true,alignment=TextAnchor.MiddleCenter,normal={textColor=new Color(.94f,.94f,.86f)}};
+   // Style-2 speech bubble: paper frame with the tail towards the speaker, small ink text measured on the bitmap font.
+   var ui=PixelUi.UiPx;float textWidth=188-10*ui.x;
    foreach(var actor in residents.Where(a=>a.Motion.BubbleTime>0&&a.Bubble!=""&&Vector2.Distance(World.Position,a.Motion.Position)<130))
    {
     var point=Camera.WorldToScreenPoint(FoundationCoordinates.ToUnity(actor.Motion.Position+new Vector2(0,-40)));
     if(point.z<0)continue;float x=point.x*1152/Screen.width,y=(Screen.height-point.y)*648/Screen.height;
-    float h=style.CalcHeight(new GUIContent(actor.Bubble),176)+12;var r=new Rect(Mathf.Clamp(x-94,10,954),y-h,188,h);
+    float h=PixelText.Height(actor.Bubble,TextTier.Small,textWidth)+8*ui.y;var r=new Rect(Mathf.Clamp(x-94,10,954),y-h-4*ui.y,188,h);
     if(r.y<138||r.yMax>620||r.Overlaps(new Rect(18,144,298,180)))continue;
-    GUI.color=new Color(.035f,.072f,.078f,.93f);GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=Color.white;GUI.Label(new Rect(r.x+6,r.y+6,176,h-12),actor.Bubble,style);
+    PixelUi.Bubble(r,new Vector2(x,y));var inner=PixelUi.Inset("bubble",r);PixelText.Draw(inner,actor.Bubble,TextTier.Small,UiTones.Ink,null,TextAnchor.MiddleCenter,true);
    }
   }
  }

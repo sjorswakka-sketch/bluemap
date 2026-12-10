@@ -168,7 +168,7 @@ class FarmContractTests(unittest.TestCase):
         checks = (ROOT / farm.ASSETS / 'Runtime/Model/FarmModelChecks.cs').read_text(encoding='utf-8')
         for name in package.FARM_DETAIL_CHECKS:
             self.assertIn('"' + name + '"', runner + checks, name)
-        self.assertEqual(len(package.FARM_DETAIL_CHECKS), 20)
+        self.assertEqual(len(package.FARM_DETAIL_CHECKS), 21)  # 0.73: + farm_ui_style2_pixel_menus
 
     def test_station_placeholders_are_gone(self) -> None:
         home = (ROOT / 'unity/Assets/BlueMapRoute/Runtime/Session/HomeRouteController.cs').read_text(encoding='utf-8')

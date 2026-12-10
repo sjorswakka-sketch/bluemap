@@ -25,8 +25,8 @@ namespace BlueMapMigration.Probe
         public bool IsValid(out string error)
         {
             if (schemaVersion != 1) error = "schemaVersion must be 1.";
-            else if (phase != 76) error = "phase must be 76.";
-            else if (previewVersion != "0.72.0-phase76") error = "previewVersion must be 0.72.0-phase76.";
+            else if (phase != 77) error = "phase must be 77.";
+            else if (previewVersion != "0.73.0-phase77") error = "previewVersion must be 0.73.0-phase77.";
             else if (!IsHash(sourceCommit, 40)) error = "sourceCommit must contain 40 lowercase hexadecimal characters and cannot be a placeholder.";
             else if (!IsHash(inputFingerprint, 64)) error = "inputFingerprint must contain 64 lowercase hexadecimal characters and cannot be a placeholder.";
             else if (editorVersion != "6000.3.26f1") error = "editorVersion must be 6000.3.26f1.";
@@ -602,8 +602,8 @@ namespace BlueMapMigration.Probe
             {var before=GUI.matrix;GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1152f,Screen.height/648f,1));var source=playerWorld!=null?playerWorld.InputSource:null;
              if(titleSettings!=null&&titleSettings.IsOpen){titleSettings.Poll(source);titleSettings.Draw(source!=null&&source.ControllerActive);}else shownTitle.Draw(source);GUI.matrix=before;return;}
             if(persistencePanel==null||!persistencePanel.Visible)return;
-            var old=GUI.matrix;var oldFont=GUI.skin.font;GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1152f,Screen.height/648f,1));GUI.skin.font=gallery.Catalog.originalFont;
-            persistencePanel.Draw(new Rect(20,20,1112,608));GUI.skin.font=oldFont;GUI.matrix=old;
+            var old=GUI.matrix;GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1152f,Screen.height/648f,1));
+            persistencePanel.Draw(new Rect(20,20,1112,608));GUI.matrix=old;
         }
         private void LogReceived(string text, string stack, LogType type) { if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert) runtimeError = true; }
         private void OnApplicationFocus(bool focused){if(persistencePanel!=null&&persistencePanel.Visible)playerWorld.InputSource.SetFocused(focused);}

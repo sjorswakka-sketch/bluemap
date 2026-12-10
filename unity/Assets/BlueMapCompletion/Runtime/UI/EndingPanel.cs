@@ -82,47 +82,83 @@ namespace BlueMapMigration.Completion
    if(Kind=="intro"&&(frame.Pressed("ui_cancel")||frame.Pressed("pause"))){Skip();return;}
    if(frame.Pressed("ui_accept")||frame.Pressed("interact")||frame.Pressed("attack"))Advance();
   }
+  /// <summary>The dialogue box of a text page, the window of the numbers and the window of the end page.</summary>
+  public static readonly Rect TextBox=new Rect(126,224,900,200),EndBox=new Rect(156,222,840,256);
+  public Rect StatsBox=>new Rect(296,188,560,Stats.Count*46+36);
+  string EndThanks=>translate("Bedankt voor het spelen!");string EndKept=>translate("Je voortgang is bewaard: je kunt verder in het dorp.");
+  string EndPlus=>bilingual("Vanuit \"Opslaan en naar profielen\" in het pauzemenu begin je een Nieuw spel+ met je beste spullen.","From \"Save and return to profiles\" in the pause menu you can start a New Game+ with your best gear.");
+  string HintFor(string type)=>binding("ui_accept")+bilingual(type=="end"?" verder in het dorp":type=="credits"?" overslaan":" verder",type=="end"?" continue in the village":type=="credits"?" skip":" continue");
+  /// <summary>Every text this screen can show in the current language (for the glyph census).</summary>
+  public IEnumerable<string> Texts=>pages.Where(p=>p.Type=="text").SelectMany(p=>p.Lines.Select(translate).Concat(new[]{translate(p.Speaker)}))
+   .Concat(Credits.Select(c=>translate(c.text))).Concat(Stats.SelectMany(s=>new[]{s.label,s.value}))
+   .Concat(new[]{translate("Jouw avontuur"),EndThanks,EndKept,EndPlus,HintFor("text"),HintFor("credits"),HintFor("end"),binding("ui_cancel")+bilingual(" = overslaan"," = skip")});
+  /// <summary>The tier the text of the current page uses: Large, smaller while the whole line does not fit (FitTier rule of the ending).</summary>
+  public TextTier BodyTier {get;private set;}=TextTier.Large;
   public void Draw()
   {
    if(!IsOpen)return;Draws++;var e=Event.current;if(e.type==EventType.MouseUp&&e.button==0){e.Use();Advance();if(!IsOpen)return;}
-   var screen=new Rect(0,0,1152,648);StoryUi.Fill(screen,new Color(.03f,.05f,.11f,.97f));var page=Current;bool fits=true;
-   GUIStyle Centered(int size,Color color,bool wrap=false){var style=StoryUi.Text(catalog,size,wrap);style.alignment=TextAnchor.MiddleCenter;style.normal.textColor=color;return style;}
+   var screen=new Rect(0,0,1152,648);var page=Current;bool fits=true;
+   if(page.Type=="credits")PixelUi.Fill(screen,UiTones.ScreenClear);else PixelUi.TitleBackdrop();
+   void Centered(Rect r,string text,TextTier tier,Color ink,bool wrap=false)=>PixelText.DrawAuto(r,text,tier,ink,TextAnchor.MiddleCenter,wrap);
    if(page.Type=="text")
    {
-    var box=new Rect(126,224,900,200);StoryUi.Panel(box);
-    if(page.Speaker!=""){var name=StoryUi.Text(catalog,22);name.normal.textColor=StoryUi.Gold;GUI.Label(new Rect(box.x+24,box.y+14,box.width-48,32),translate(page.Speaker),name);}
-    var body=StoryUi.Text(catalog,24,true);var area=new Rect(box.x+24,box.y+(page.Speaker!=""?54:24),box.width-48,box.height-(page.Speaker!=""?78:48));string full=LineText;
-    while(body.fontSize>15&&body.CalcHeight(new GUIContent(full),area.width)>area.height)body.fontSize--;fits=body.CalcHeight(new GUIContent(full),area.width)<=area.height+.5f;
-    GUI.Label(area,StoryUi.Prefix(full,(int)typed),body);
+    var box=TextBox;PixelUi.Frame("dialogue",box);var area=PixelUi.Inset("dialogue",box);var ui=PixelUi.UiPx;
+    if(page.Speaker!="")
+    {
+     string who=translate(page.Speaker);float tabH=18*ui.y,tabW=PixelText.Measure(who,TextTier.Body).x+12*ui.x;
+     var tab=new Rect(box.x+12*ui.x,box.y-tabH+4*ui.y,Math.Min(tabW+ui.x,box.width-24*ui.x),tabH);PixelUi.Frame("name_tab",tab);
+     PixelText.Draw(PixelUi.Inset("name_tab",tab),who,TextTier.Body,UiTones.Ink,null,TextAnchor.UpperLeft,false);
+     area.yMin+=4*ui.y;
+    }
+    string full=LineText;var tier=TextTier.Large;while(tier>TextTier.Small&&PixelText.Height(full,tier,area.width)>area.height)tier--;
+    BodyTier=tier;fits=PixelText.Height(full,tier,area.width)<=area.height+.5f;
+    // The whole line is wrapped once, so words do not jump while it is typed.
+    var lines=PixelText.Wrap(full,tier,area.width);float lh=PixelText.LineHeight(tier);int left=(int)typed;
+    for(int i=0;i<lines.Count&&left>0;i++)
+    {
+     int runes=StoryUi.RuneCount(lines[i]);PixelText.Draw(new Rect(area.x,area.y+i*lh,area.width,lh),StoryUi.Prefix(lines[i],Math.Min(left,runes)),tier,UiTones.Ink,null,TextAnchor.UpperLeft,false);
+     left-=runes+1;
+    }
    }
    else if(page.Type=="stats")
    {
-    GUI.Label(new Rect(0,84,1152,70),translate("Jouw avontuur"),Centered(50,new Color(.7f,.92f,1)));var box=new Rect(296,188,560,Stats.Count*46+36);StoryUi.Panel(box);fits=StoryUi.Contains(screen,box)&&box.yMax<=560;
+    Centered(new Rect(0,80,1152,90),translate("Jouw avontuur"),PixelText.FitTier(90),UiTones.GoldFocus);var box=StatsBox;PixelUi.Frame("window",box);fits=StoryUi.Contains(screen,box)&&box.yMax<=560;
+    // The rows share the window's inset evenly (46 logical each at 1152x648), so they stay inside it at 960x540 as well.
+    var inner=PixelUi.Inset("window",box);float step=Stats.Count>0?inner.height/Stats.Count:0;
     for(int i=0;i<Stats.Count;i++)
     {
-     var left=StoryUi.Text(catalog,22);left.normal.textColor=new Color(.85f,.9f,1);GUI.Label(new Rect(box.x+30,box.y+18+i*46,300,40),Stats[i].label,left);
-     var right=StoryUi.Text(catalog,22);right.alignment=TextAnchor.MiddleRight;right.normal.textColor=StoryUi.Gold;GUI.Label(new Rect(box.x+250,box.y+18+i*46,280,40),Stats[i].value,right);
+     var row=new Rect(inner.x+10,inner.y+i*step,inner.width-20,step);var tier=TextTier.Body;
+     while(tier>TextTier.Small&&PixelText.Measure(Stats[i].label,tier).x+PixelText.Measure(Stats[i].value,tier).x+16>row.width)tier--;
+     fits&=PixelText.Measure(Stats[i].label,tier).x+PixelText.Measure(Stats[i].value,tier).x+16<=row.width&&StoryUi.Contains(inner,new Rect(row.x,row.center.y-PixelText.LineHeight(tier)/2,row.width,PixelText.LineHeight(tier)));
+     if(i>0)PixelUi.Fill(new Rect(row.x,row.y,row.width,PixelUi.UiPx.y*1.5f),UiTones.Tone("linen",2));
+     PixelText.Draw(row,Stats[i].label,tier,UiTones.Ink,null,TextAnchor.MiddleLeft,false);
+     PixelText.Draw(row,Stats[i].value,tier,UiTones.GoldOnParchment,null,TextAnchor.MiddleRight,false);
     }
    }
    else if(page.Type=="credits")
    {
+    var tier=PixelText.FitTier(CreditsLine);
     for(int i=0;i<Credits.Length;i++)
     {
-     float y=648-(float)scroll+i*CreditsLine;if(y<-70||y>660||Credits[i].text=="")continue;string text=translate(Credits[i].text);
-     if(Credits[i].style=="title")GUI.Label(new Rect(0,y-30,1152,72),text,Centered(56,new Color(.7f,.92f,1)));
-     else if(Credits[i].style=="heading")GUI.Label(new Rect(0,y,1152,36),text,Centered(26,new Color(1,.88f,.5f)));
-     else GUI.Label(new Rect(0,y,1152,34),text,Centered(22,new Color(.9f,.95f,1)));
+     float y=648-(float)scroll+i*CreditsLine;if(y<-140||y>660||Credits[i].text=="")continue;string text=translate(Credits[i].text);
+     if(Credits[i].style=="title")PixelUi.Logo(new Rect(0,y-54,1152,120));
+     else if(Credits[i].style=="heading")Centered(new Rect(0,y,1152,CreditsLine),text,tier,UiTones.GoldFocus);
+     else Centered(new Rect(0,y,1152,CreditsLine),text,tier,UiTones.InkOnWood);
     }
    }
    else
    {
-    GUI.Label(new Rect(0,250,1152,80),translate("Bedankt voor het spelen!"),Centered(54,new Color(.7f,.92f,1)));
-    GUI.Label(new Rect(126,340,900,40),translate("Je voortgang is bewaard: je kunt verder in het dorp."),Centered(22,new Color(.85f,.9f,1)));
-    GUI.Label(new Rect(126,386,900,60),bilingual("Vanuit \"Opslaan en naar profielen\" in het pauzemenu begin je een Nieuw spel+ met je beste spullen.","From \"Save and return to profiles\" in the pause menu you can start a New Game+ with your best gear."),Centered(18,StoryUi.Quiet,true));
+    var box=EndBox;PixelUi.Frame("window",box);var inner=PixelUi.Inset("window",box);
+    Centered(new Rect(inner.x,250,inner.width,80),EndThanks,PixelText.FitTier(80),UiTones.Ink);
+    var kept=new Rect(inner.x,340,inner.width,40);var keptTier=TextTier.Body;while(keptTier>TextTier.Small&&PixelText.Measure(EndKept,keptTier).x>kept.width)keptTier--;
+    Centered(kept,EndKept,keptTier,UiTones.Ink);
+    var plus=new Rect(inner.x,386,inner.width,60);var plusTier=TextTier.Body;while(plusTier>TextTier.Small&&PixelText.Height(EndPlus,plusTier,plus.width)>plus.height)plusTier--;
+    fits=PixelText.Measure(EndKept,keptTier).x<=kept.width&&PixelText.Height(EndPlus,plusTier,plus.width)<=plus.height+.5f&&StoryUi.Contains(inner,new Rect(plus.x,plus.y,plus.width,plus.height));
+    Centered(plus,EndPlus,plusTier,UiTones.InkQuiet,true);
    }
    if(page.Type!="credits"||time>1.5)
-   {var hint=Centered(17,new Color(1,1,1,.55f+.35f*Mathf.Sin((float)time*3)));GUI.Label(new Rect(0,592,1152,30),binding("ui_accept")+bilingual(page.Type=="end"?" verder in het dorp":page.Type=="credits"?" overslaan":" verder",page.Type=="end"?" continue in the village":page.Type=="credits"?" skip":" continue"),hint);}
-   if(Kind=="intro"){var skip=Centered(15,new Color(1,1,1,.4f));GUI.Label(new Rect(0,620,1152,24),binding("ui_cancel")+bilingual(" = overslaan"," = skip"),skip);}
+   {var hint=Mathf.Sin((float)time*3)>-.3f?UiTones.InkOnWood:UiTones.InkQuietOnWood;Centered(new Rect(0,592,1152,30),HintFor(page.Type),PixelText.FitTier(30),hint);}
+   if(Kind=="intro")Centered(new Rect(0,620,1152,24),binding("ui_cancel")+bilingual(" = overslaan"," = skip"),TextTier.Small,UiTones.InkQuietOnWood);
    LayoutFits=fits;
   }
  }

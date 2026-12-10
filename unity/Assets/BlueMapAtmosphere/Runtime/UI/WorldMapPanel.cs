@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Phase6;
 using BlueMapMigration.Player;
 using BlueMapMigration.Story;
@@ -97,41 +98,98 @@ namespace BlueMapMigration.Atmosphere
     string hint=RouteHint(id);if(hint!="")lines.Add("\n"+hint);return String.Join("\n",lines);
    }
   }
+  /// <summary>Tabs stand on the window's top band: 16 ui px high (20 when selected) at PanelRect.y - 14 ui px.</summary>
+  public static Rect TabRect(int index,bool selected){var ui=PixelUi.UiPx;return new Rect(680+index*172,PixelUi.Snap(PanelRect).y-14*ui.y,160,(selected?20:16)*ui.y);}
+  /// <summary>One fast-travel row; it leaves room for the focus arrow on the parchment.</summary>
+  public static Rect TravelRow(int index)=>new Rect(ListRect.x+16,ListRect.y+index*44,ListRect.width-16,38);
+  /// <summary>Markers drawn in the last repaint of the map tab (one per region).</summary>
+  public int MarkersDrawn {get;private set;}
+  /// <summary>Region labels drawn in the last repaint of the map tab; the selected region always has one.</summary>
+  public int LabelsDrawn {get;private set;}
+  /// <summary>True when the selected region's label was drawn in the last repaint of the map tab.</summary>
+  public bool SelectedLabelDrawn {get;private set;}
+  /// <summary>
+  /// The region names in the small pixel font, placed so that no label covers another label or a marker: below the marker, above it,
+  /// right or left of it, on one line or split over two. The selected region goes first and the current one next; a name that finds
+  /// no free place is left out (the info card names the selected region anyway).
+  /// </summary>
+  void MapLabels(Rect inner)
+  {
+   var ui=PixelUi.UiPx;var marks=new List<Rect>();var placed=new List<Rect>();int drawn=0;SelectedLabelDrawn=false;
+   foreach(var r in Regions){var c=NodeRect(r).center;marks.Add(new Rect(c.x-6*ui.x,c.y-14*ui.y,12*ui.x,20*ui.y));}
+   int here=Array.FindIndex(Regions,r=>RegionState(r.Id)==2);var order=new List<int>{region};if(here>=0&&here!=region)order.Add(here);for(int i=0;i<Regions.Length;i++)if(!order.Contains(i))order.Add(i);
+   foreach(int i in order)
+   {
+    var r=Regions[i];int state=RegionState(r.Id);string text=state==0?"?":MapTitle(r.Id);var c=NodeRect(r).center;
+    var forms=new List<string>{text};int mid=text.Length/2,cut=-1;for(int s=0;s<text.Length;s++)if(text[s]==' '&&(cut<0||Math.Abs(s-mid)<Math.Abs(cut-mid)))cut=s;if(cut>0)forms.Add(text.Substring(0,cut)+"\n"+text.Substring(cut+1));
+    Rect spot=Rect.zero;string chosen=null;
+    foreach(var form in forms)
+    {
+     var size=PixelText.Measure(form,TextTier.Small);size.x+=2*ui.x;
+     foreach(var at in new[]{new Vector2(c.x-size.x/2,c.y+10*ui.y),new Vector2(c.x-size.x/2,c.y-15*ui.y-size.y),new Vector2(c.x+8*ui.x,c.y-size.y/2),new Vector2(c.x-8*ui.x-size.x,c.y-size.y/2)})
+     {
+      var box=new Rect(Mathf.Clamp(at.x,inner.x,Math.Max(inner.x,inner.xMax-size.x)),at.y,size.x,size.y);bool free=box.y>=inner.y&&box.yMax<=inner.yMax;
+      for(int m=0;free&&m<placed.Count;m++)free=!box.Overlaps(placed[m]);for(int m=0;free&&m<marks.Count;m++)free=m==i||!box.Overlaps(marks[m]);
+      if(free){spot=box;chosen=form;break;}
+     }
+     if(chosen!=null)break;
+    }
+    if(chosen==null){if(i!=region)continue;var size=PixelText.Measure(text,TextTier.Small);size.x+=2*ui.x;spot=new Rect(Mathf.Clamp(c.x-size.x/2,inner.x,Math.Max(inner.x,inner.xMax-size.x)),c.y+10*ui.y,size.x,size.y);chosen=text;}
+    placed.Add(spot);drawn++;if(i==region)SelectedLabelDrawn=true;
+    PixelText.Draw(spot,chosen,TextTier.Small,state==0?UiTones.InkQuiet:i==region?UiTones.GoldOnParchment:UiTones.Ink,null,TextAnchor.UpperCenter,false);
+   }
+   LabelsDrawn=drawn;
+  }
+  static TextTier RowTier(float height)=>PixelText.LineHeight(TextTier.Body)+6*PixelUi.UiPx.y<=height+.1f?TextTier.Body:TextTier.Small;
+  static TextTier FitLine(string text,float width,float height,TextTier from){var tier=from;while(tier>TextTier.Small&&(PixelText.LineHeight(tier)>height+.1f||PixelText.Measure(text,tier).x>width))tier--;return tier;}
+  static TextTier FitBlock(string text,Rect box,out bool fits){var tier=TextTier.Body;while(tier>TextTier.Small&&PixelText.Measure(text,tier,box.width).y>box.height)tier--;fits=PixelText.Measure(text,tier,box.width).y<=box.height+.5f;return tier;}
+  /// <summary>The parchment map sheet: the sign frame with map_tile tiled inside its inset, on the ui-px grid.</summary>
+  static void MapSheet()
+  {
+   PixelUi.Frame("sign",MapRect);if(Event.current.type!=EventType.Repaint)return;var inner=PixelUi.Inset("sign",MapRect);if(inner.width<=0||inner.height<=0)return;
+   var ui=PixelUi.UiPx;var tile=PixelUi.PieceSize("map_tile");float tw=tile.x*ui.x,th=tile.y*ui.y;if(tw<=0||th<=0)return;
+   GUI.BeginGroup(inner);for(float y=0;y<inner.height;y+=th)for(float x=0;x<inner.width;x+=tw)PixelUi.SpriteAt("map_tile",new Vector2(x,y));GUI.EndGroup();
+  }
   public void Draw()
   {
-   if(!IsOpen)return;Draws++;var heading=StoryUi.Text(catalog,26);heading.normal.textColor=new Color(.94f,.83f,.61f);var row=StoryUi.Text(catalog,17);var small=StoryUi.Text(catalog,14);small.normal.textColor=StoryUi.Quiet;var e=Event.current;
+   if(!IsOpen)return;Draws++;var e=Event.current;
    if(controller&&(e.isMouse||e.type==EventType.ScrollWheel)){e.Use();return;}
    if(!controller&&e.type==EventType.MouseUp&&e.button==0)
    {
-    if(new Rect(700,56,160,36).Contains(e.mousePosition))Tab="map";else if(new Rect(872,56,160,36).Contains(e.mousePosition))Tab="travel";
+    if(PixelUi.CloseRect(PanelRect).Contains(e.mousePosition)){e.Use();CloseRequested?.Invoke();return;}
+    if(TabRect(0,Tab=="map").Contains(e.mousePosition))Tab="map";else if(TabRect(1,Tab=="travel").Contains(e.mousePosition))Tab="travel";
     else if(Tab=="map"){for(int i=0;i<Regions.Length;i++)if(NodeRect(Regions[i]).Contains(e.mousePosition))region=i;}
-    else{var points=TravelPoints();for(int i=0;i<points.Count&&i<9;i++)if(new Rect(ListRect.x,ListRect.y+i*44,ListRect.width,38).Contains(e.mousePosition)){if(travel==i)ActivateTravel();else travel=i;}}
+    else{var points=TravelPoints();for(int i=0;i<points.Count&&i<9;i++)if(TravelRow(i).Contains(e.mousePosition)){if(travel==i)ActivateTravel();else travel=i;}}
     e.Use();if(!IsOpen)return;
    }
    if(!controller&&e.type==EventType.MouseUp&&e.button==1){e.Use();CloseRequested?.Invoke();return;}
-   StoryUi.Panel(PanelRect);GUI.Label(new Rect(120,52,560,40),Tab=="map"?translate("Wereldkaart"):bilingual("Snelreizen","Fast travel"),heading);
-   StoryUi.Button(new Rect(700,56,160,36),translate("Kaart"),row,true,Tab=="map");StoryUi.Button(new Rect(872,56,160,36),bilingual("Snelreizen","Fast travel"),row,true,Tab=="travel");
+   string[] tabs={translate("Kaart"),bilingual("Snelreizen","Fast travel")};int chosen=Tab=="map"?0:1;
+   for(int i=0;i<2;i++)if(i!=chosen)PixelUi.Tab(TabRect(i,false),tabs[i],false);
+   PixelUi.Frame("window",PanelRect);PixelUi.Tab(TabRect(chosen,true),tabs[chosen],true);PixelUi.Close(PanelRect);
+   var content=PixelUi.Inset("window",PanelRect);string title=Tab=="map"?translate("Wereldkaart"):bilingual("Snelreizen","Fast travel");
+   PixelText.Draw(new Rect(MapRect.x,content.y,MapRect.width,MapRect.y-content.y),title,FitLine(title,MapRect.width,MapRect.y-content.y,TextTier.Large),UiTones.Ink);
    if(Tab=="map")
    {
-    StoryUi.Fill(MapRect,new Color(.09f,.16f,.2f));StoryUi.Border(MapRect,new Color(.32f,.52f,.72f),1);var label=StoryUi.Text(catalog,12);label.alignment=TextAnchor.UpperCenter;
+    MapSheet();int markers=0;
     for(int i=0;i<Regions.Length;i++)
     {
-     var r=Regions[i];var node=NodeRect(r);int state=RegionState(r.Id);
-     StoryUi.Fill(node,state==0?new Color(.22f,.26f,.3f):state==2?new Color(.95f,.8f,.35f):new Color(.38f,.62f,.5f));StoryUi.Border(node,i==region?StoryUi.Gold:new Color(.1f,.14f,.18f),i==region?3:1);
-     label.normal.textColor=state==0?new Color(.55f,.6f,.66f):Color.white;GUI.Label(new Rect(node.x-46,node.yMax+1,120,18),state==0?"?":MapTitle(r.Id),label);
+     var r=Regions[i];var node=NodeRect(r);int state=RegionState(r.Id);var at=node.center;
+     PixelUi.Sprite(state==2?"map_here":state==1?"map_visited":"map_unknown",at);if(i==region)PixelUi.Sprite("map_selected",at);markers++;
     }
-    StoryUi.Panel(InfoRect);var info=StoryUi.Text(catalog,17,true);var content=new GUIContent(InfoText);var box=new Rect(InfoRect.x+14,InfoRect.y+12,InfoRect.width-28,InfoRect.height-24);
-    while(info.fontSize>12&&info.CalcHeight(content,box.width)>box.height)info.fontSize--;InfoFits=info.CalcHeight(content,box.width)<=box.height+.5f;GUI.Label(box,InfoText,info);
-    GUI.Label(new Rect(120,536,560,22),bilingual("Bezocht: ","Visited: ")+VisitedCount+" / 37",small);
+    if(e.type==EventType.Repaint){MarkersDrawn=markers;MapLabels(PixelUi.Inset("sign",MapRect));}
+    PixelUi.Frame("window_inner",InfoRect);var box=PixelUi.Inset("window_inner",InfoRect);string info=InfoText;var tier=FitBlock(info,box,out bool fits);InfoFits=fits;PixelText.Draw(box,info,tier,UiTones.Ink);
+    string count=bilingual("Bezocht: ","Visited: ")+VisitedCount+" / 37";PixelText.Draw(new Rect(MapRect.x,MapRect.yMax+6,MapRect.width,PixelText.LineHeight(TextTier.Small)),count,TextTier.Small,UiTones.InkQuiet,null,TextAnchor.UpperLeft,false);
    }
    else
    {
     var points=TravelPoints();string blocked=TravelBlocked();
-    for(int i=0;i<points.Count&&i<9;i++){var r=new Rect(ListRect.x,ListRect.y+i*44,ListRect.width,38);StoryUi.Button(r,translate(points[i].Name)+" · "+MapTitle(points[i].Map),row,true,travel==i);}
-    StoryUi.Panel(InfoRect);var info=StoryUi.Text(catalog,17,true);
-    GUI.Label(new Rect(InfoRect.x+14,InfoRect.y+12,InfoRect.width-28,InfoRect.height-24),blocked!=""?blocked:points.Count==0?translate("Je hebt nog geen altaar ontdekt."):bilingual("Kies een ontdekt altaar en bevestig om erheen te reizen. Je spullen en gezondheid blijven zoals ze zijn.","Pick a discovered altar and confirm to travel there. Your items and health stay as they are."),info);
+    for(int i=0;i<points.Count&&i<9;i++){var r=TravelRow(i);string label=translate(points[i].Name)+" · "+MapTitle(points[i].Map);var tier=RowTier(r.height);var face=PixelUi.Inset("button_normal",r);while(tier>TextTier.Small&&PixelText.Measure(label,tier).x>face.width)tier--;PixelUi.ButtonFace(r,label,travel==i,true,tier,TextAnchor.MiddleLeft);}
+    PixelUi.Frame("window_inner",InfoRect);var box=PixelUi.Inset("window_inner",InfoRect);
+    string info=blocked!=""?blocked:points.Count==0?translate("Je hebt nog geen altaar ontdekt."):bilingual("Kies een ontdekt altaar en bevestig om erheen te reizen. Je spullen en gezondheid blijven zoals ze zijn.","Pick a discovered altar and confirm to travel there. Your items and health stay as they are.");
+    PixelText.Draw(box,info,FitBlock(info,box,out _),blocked!=""?UiTones.Warn:UiTones.Ink);
    }
-   GUI.Label(new Rect(120,568,912,22),binding("ui_prev_tab")+" / "+binding("ui_next_tab")+bilingual(" wisselen · "," switch · ")+binding("ui_cancel")+bilingual(" sluiten"," close"),small);
+   string hint=binding("ui_prev_tab")+" / "+binding("ui_next_tab")+bilingual(" wisselen · "," switch · ")+binding("ui_cancel")+bilingual(" sluiten"," close");
+   float small=PixelText.LineHeight(TextTier.Small);PixelText.Draw(new Rect(MapRect.x,content.yMax-small,InfoRect.xMax-MapRect.x,small),hint,TextTier.Small,UiTones.InkQuiet,null,TextAnchor.UpperLeft,false);
   }
  }
 }

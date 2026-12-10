@@ -28,7 +28,7 @@ class AreasContractTests(unittest.TestCase):
     def test_package_contract_names_the_native_checks(self) -> None:
         self.assertEqual(package.PREVIEW_VERSIONS[20], '0.16.0-phase20')
         self.assertEqual(set(self.contract['coverage']['nativeChecks']), package.AREAS_DETAIL_CHECKS)
-        self.assertEqual(len(package.AREAS_DETAIL_CHECKS), 19)
+        self.assertEqual(len(package.AREAS_DETAIL_CHECKS), 20)  # 0.73: + areas_ui_style2_coast_menus
 
     def test_every_conversation_action_has_an_owner(self) -> None:
         story = (ROOT / areas.SESSION / 'StoryRouteController.cs').read_text(encoding='utf-8')

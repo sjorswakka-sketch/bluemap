@@ -3,6 +3,8 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using BlueMapMigration.Completion;
+using BlueMapMigration.Farm;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Inventory;
 using BlueMapMigration.Persistence;
@@ -127,6 +129,10 @@ namespace BlueMapMigration.Home
             state.Hp = 1;
             bool rested = route.HomeMenu.ActivateSelected() && route.Modal == "" && state.Hp == state.MaxHp;
             bool again = Reach(bed) && route.Modal == "home_menu";
+            int fallbacks = PixelUi.FallbackCalls, missing = PixelUi.MissingPieces;
+            yield return new WaitForEndOfFrame();
+            bool menuPixels = FarmProbeRunner.PixelUiDrawn(fallbacks, missing, route.HomeMenu.ShownText, out string menuWhy) && again && route.HomeMenu.LabelsFit;
+            if (!menuPixels) Detail("style2-menu", ("open", again), ("labels", route.HomeMenu.LabelsFit), ("why", menuWhy));
             route.HomeMenu.MoveSelection(1);
             bool designer = route.HomeMenu.ActivateSelected() && route.Modal == "house_editor" && route.HouseEditor.IsOpen;
             if (!(menu && rested && again && designer)) Detail("bed", ("menu", menu), ("rested", rested), ("again", again), ("designer", designer), ("modal", route.Modal));
@@ -203,7 +209,11 @@ namespace BlueMapMigration.Home
             yard.Choose(ids.IndexOf("gate_h")); Aim(13, 27); bool gate = yard.Place();
             yard.Choose(ids.IndexOf("fence_h")); Aim(20, 31); bool water = !yard.Place() && yard.Reason != "";
             Aim(12, 27);
+            fallbacks = PixelUi.FallbackCalls; missing = PixelUi.MissingPieces;
             yield return new WaitForEndOfFrame(); Capture("yard-design"); captures++;
+            bool yardPixels = FarmProbeRunner.PixelUiDrawn(fallbacks, missing, yard.ShownText, out string yardWhy) && yard.LabelsFit;
+            if (!yardPixels) Detail("style2-yard", ("labels", yard.LabelsFit), ("why", yardWhy));
+            check("home_ui_style2_menu_and_yard_pixels", menuPixels && yardPixels);
             bool yardApplied = yard.Activate("apply") && route.Modal == "" && !yard.IsOpen;
             route.Tick(0);
             bool drawn = route.YardPathNodes == 2 && route.YardFenceNodes == 2 && route.YardGateNodes == 1
@@ -314,6 +324,7 @@ namespace BlueMapMigration.Home
                 string privateRoot = Path.Combine(output, "private-home-ui");
                 if (Directory.Exists(privateRoot)) throw new IOException("Fresh private home layout directory required");
                 Directory.CreateDirectory(privateRoot); bool layouts = true; int layoutCaptures = 0;
+                bool pixels = true; int fallbacks = PixelUi.FallbackCalls, missing = PixelUi.MissingPieces;
                 foreach (string language in new[] { "nl", "en" })
                 foreach (int width in new[] { 1152, 960 })
                 {
@@ -326,6 +337,10 @@ namespace BlueMapMigration.Home
                     layouts &= editor.LayoutFits && editor.RenderedSelectedBounds.width > 0
                         && StoryUi.Contains(HouseEditorPanel.PanelRect, editor.RenderedSelectedBounds)
                         && route.YardEditor.LayoutFits && route.HomeMenu.LayoutFits;
+                    // Style 2: the designer is drawn in pixel pieces and bitmap text; every label fits its row at 1152x648.
+                    bool drawn = FarmProbeRunner.PixelUiDrawn(fallbacks, missing, editor.ShownText, out string why), labels = width != 1152 || editor.LabelsFit;
+                    if (!(drawn && labels)) Debug.Log("Home style2 house-" + language + "-" + width + ": labels=" + labels + " " + why);
+                    pixels &= drawn && labels;
                     var image = ScreenCapture.CaptureScreenshotAsTexture();
                     try
                     {
@@ -340,6 +355,7 @@ namespace BlueMapMigration.Home
                 bool closed = route.Modal == "" && !editor.IsOpen && (close.Pressed("ui_cancel") || close.Pressed("pause"))
                     && route.Gameplay.State.Get("personal_home").CanonicalJson == unchanged;
                 check("home_native_designer_nl_en_responsive_layout", layouts && layoutCaptures == 4 && closed);
+                check("home_ui_style2_designer_pixels", pixels && layoutCaptures == 4);
             }
             finally
             {

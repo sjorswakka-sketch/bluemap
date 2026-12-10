@@ -30,7 +30,7 @@ class AtmosphereContractTests(unittest.TestCase):
     def test_package_contract_names_the_native_checks(self) -> None:
         self.assertEqual(package.PREVIEW_VERSIONS[21], '0.17.0-phase21')
         self.assertEqual(set(self.contract['coverage']['nativeChecks']), package.ATMOSPHERE_DETAIL_CHECKS)
-        self.assertEqual(len(package.ATMOSPHERE_DETAIL_CHECKS), 15)
+        self.assertEqual(len(package.ATMOSPHERE_DETAIL_CHECKS), 17)  # 0.73: + the atlas and records style-2 pixel-grid checks
 
     def test_the_colours_of_the_day_equal_the_source(self) -> None:
         atmosphere.validate_day_keys(ROOT)

@@ -572,7 +572,7 @@ namespace BlueMapMigration.Route
             }
             lastPosition=World.Position;World.RefreshRouteState();geometrySignature=AccessGeometrySignature(Session.Current.MapId);accessDirty=false;
         }
-        private void OnGUI(){if(!Running||World.ControlsOpen||!World.gameObject.activeInHierarchy)return;var matrix=GUI.matrix;var font=GUI.skin.font;GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1152f,Screen.height/648f,1));GUI.skin.font=Catalog.originalFont;InventoryPanel?.SetControllerActive(ControllerActive);ProgressionPanel?.SetControllerActive(ControllerActive);DrawResidentBubbles();Hud.Draw();ResidentsKitchen?.Draw();GUI.skin.font=font;GUI.matrix=matrix;}
+        private void OnGUI(){if(!Running||World.ControlsOpen||!World.gameObject.activeInHierarchy)return;var matrix=GUI.matrix;GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1152f,Screen.height/648f,1));InventoryPanel?.SetControllerActive(ControllerActive);ProgressionPanel?.SetControllerActive(ControllerActive);DrawResidentBubbles();Hud.Draw();ResidentsKitchen?.Draw();GUI.matrix=matrix;}
         private bool WantsToQuit()
         {
             if(Automated||!Running||Gameplay.State.Ended)return true;

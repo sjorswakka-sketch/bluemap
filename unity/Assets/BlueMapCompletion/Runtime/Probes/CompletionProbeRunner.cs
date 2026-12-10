@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.72.0-phase76");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.73.0-phase77");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -411,8 +411,10 @@ namespace BlueMapMigration.Completion
                 finally { UnityEngine.Object.Destroy(image); }
             }
             // Style 2 is always the art once the style is on, so the warm light is measured against the same art without it.
+            // The HUD cards of style 2 are opaque wood: they are hidden while the world picture is measured, so only the art is compared.
+            route.Hud.LayoutProofActive = true;
             route.StyleEnabled = true; GameSettings.Toggle("warm_style"); route.Tick(.6); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); var lookBefore = Measure();
-            GameSettings.Toggle("warm_style"); route.Tick(.6); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); var lookAfter = Measure(); Capture("style");
+            GameSettings.Toggle("warm_style"); route.Tick(.6); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); var lookAfter = Measure(); Capture("style"); route.Hud.LayoutProofActive = false;
             bool warmer = lookAfter[0] > lookBefore[0] + .008f, corners = lookAfter[2] / lookAfter[1] < lookBefore[2] / lookBefore[1] * .97f;
             bool effect = route.WarmStoryActive && route.WarmStoryReady && route.WarmStoryApplied > 0;
             bool figureLines = route.OutlinesActive && route.OutlinedFigures >= 2 && route.OutlineCopiesShown >= 8;
@@ -620,9 +622,9 @@ namespace BlueMapMigration.Completion
             FoundationValue bagBefore = state.Get("inventory"); int iconsDrawnBefore = BlueMapMigration.Completion.PixelIcons.Drawn;
             state.Set("inventory", FoundationValue.Object(new Dictionary<string, FoundationValue> { { "potion", FoundationValue.Integer(3) }, { "sword_iron", FoundationValue.Integer(1) }, { "prof_copper_ore", FoundationValue.Integer(5) }, { "or_pumpkin", FoundationValue.Integer(2) } }));
             route.OpenInventory(); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
-            int iconsDrawn = BlueMapMigration.Completion.PixelIcons.Drawn - iconsDrawnBefore; Rect iconPlace = BlueMapMigration.Completion.PixelIcons.LastPlace; string iconLast = BlueMapMigration.Completion.PixelIcons.LastName;
+            int iconsDrawn = BlueMapMigration.Completion.PixelIcons.Drawn - iconsDrawnBefore; Rect iconPlace = BlueMapMigration.Completion.PixelIcons.LastScreenPlace; int iconUnit = BlueMapMigration.Completion.PixelUi.U; Func<float, float, bool> onGrid = (value, step) => Mathf.Abs(value / step - Mathf.Round(value / step)) < .001f; string iconLast = BlueMapMigration.Completion.PixelIcons.LastName;
             route.CloseModal(); state.Set("inventory", bagBefore); yield return new WaitForEndOfFrame();
-            bool iconMenu = BlueMapMigration.Completion.PixelIcons.On && iconsDrawn >= 4 && iconLast.StartsWith("icon:", StringComparison.Ordinal) && iconPlace.width == iconPlace.height && iconPlace.width % 32 == 0 && iconPlace.x == Mathf.Round(iconPlace.x) && iconPlace.y == Mathf.Round(iconPlace.y)
+            bool iconMenu = BlueMapMigration.Completion.PixelIcons.On && iconsDrawn >= 4 && iconLast.StartsWith("icon:", StringComparison.Ordinal) && iconPlace.width > 0 && iconPlace.width == iconPlace.height && onGrid(iconPlace.width, 16 * iconUnit) && onGrid(iconPlace.x, iconUnit) && onGrid(iconPlace.y, iconUnit)
                 && BlueMapMigration.Completion.PixelIcons.Sprite("items_beroepen", 64) != null && BlueMapMigration.Completion.PixelIcons.Sprite("items", 99) == null;
             // What the hero holds: the bow and the sword of the new look, in the picture of the direction aimed at, never turned. The picture of the look shows the swing.
             bool handCombat = route.CombatSimulationEnabled; route.CombatSimulationEnabled = true; var fighter = world.Combat.Player; Vector2 attackBefore = fighter.AttackDirection, bowBefore = fighter.BowDirection; bool comboBefore = fighter.ComboSweep; string weaponNow = state.Get("weapon").AsString();
@@ -673,7 +675,7 @@ namespace BlueMapMigration.Completion
             Debug.Log("Completion detail wardrobe: before=" + wornBefore + " dressed=" + wornDressed + " second=" + wornSecond + " after=" + wornAfter + " painted=" + paintedBefore + ">" + paintedDressed + " blue=" + wornBlue + " shown=" + wornShown + " nodes=" + wornNodes.Length);
             Travel(lookMap); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             var pixelArt = PixelArtLibrary.Shared; IReadOnlyList<Sprite> heroIdle = null, heroWalk = null;
-            bool sheets = forestArt && coastArt && caveArt && snowArt && desertArt && marshArt && vaultArt && templeArt && arenaArt && deepArt && tidalArt && indoorArt && lakeArt && restArt && lastArt && peakArt && wardrobeArt && handArt && pixelArt.Crisp && pixelArt.Sheets == 689 && pixelArt.Sprites == 3185 && pixelArt.Packed == 39 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
+            bool sheets = forestArt && coastArt && caveArt && snowArt && desertArt && marshArt && vaultArt && templeArt && arenaArt && deepArt && tidalArt && indoorArt && lakeArt && restArt && lastArt && peakArt && wardrobeArt && handArt && pixelArt.Crisp && pixelArt.Sheets == 700 && pixelArt.Sprites == 3199 && pixelArt.Packed == 50 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
                 && heroIdle.Concat(heroWalk).All(frame => frame.rect.width == 64 && frame.rect.height == 96 && frame.pixelsPerUnit == 32 && frame.texture.filterMode == FilterMode.Point) && !pixelArt.TryFrames("missing", out _);
             route.StyleEnabled = false; route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             bool pixelOff = !route.PixelPictureActive && route.PixelScale == 0;
@@ -702,6 +704,72 @@ namespace BlueMapMigration.Completion
             bool foesSeen = foeActor != null && foeResting.Length >= 1 && foeSized && foeFighting >= 1 && foeFightNodes >= foeFighting;
             Detail("creatures", ("on", foesOn), ("frames", foeFrames), ("village", foeNodes.Length), ("resting", foeResting.Length), ("kinds", foeKinds), ("sized", foeSized), ("fighting", foeFighting), ("fightNodes", foeFightNodes), ("off", foesOff));
             check("completion_native_pixel_first_creatures", foesOn && foesSeen && foesOff);
+
+            // --- The UI of style 2: every text in the bitmap font, every piece on the ui-px grid, no default skin left ---
+            var texts = new HashSet<string>(StringComparer.Ordinal);
+            void Collect(FoundationValue value)
+            {
+                if (value == null) return;
+                if (value.Kind == "string" || value.Kind == "string_name") { texts.Add(value.AsString()); return; }
+                if (value.Items != null) foreach (var item in value.Items) Collect(item);
+                if (value.Entries != null) foreach (var pair in value.Entries) { Collect(pair.Key); Collect(pair.Value); }
+            }
+            Collect(route.Story.Catalogs);
+            var census = new TitlePanel(route.Catalog, route.T) { Version = "v" + Application.version, Notice = "" };
+            string localeBefore = route.Locale;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                foreach (var text in census.Texts.Concat(route.Settings.Texts).Concat(route.Ending.Texts).Concat(route.Intro.Texts)) texts.Add(text ?? "");
+                foreach (var source in texts.ToArray()) texts.Add(route.Translate(source));
+                route.ToggleLanguage(); route.Tick(0);
+            }
+            if (route.Locale != localeBefore) { route.ToggleLanguage(); route.Tick(0); }
+            texts.Add(LoadingScreen.CaptionFor(true)); texts.Add(LoadingScreen.CaptionFor(false));
+            string missingGlyphs = PixelText.MissingGlyphs(String.Join("\n", texts));
+            bool glyphsCovered = PixelText.Ready && texts.Count > 500 && missingGlyphs == "" && route.Locale == localeBefore;
+            if (!glyphsCovered) Detail("ui2-glyphs", ("ready", PixelText.Ready), ("texts", texts.Count), ("missing", String.Join(" ", missingGlyphs.Select(c => "U+" + ((int)c).ToString("X4")))), ("locale", route.Locale));
+            check("ui_style2_glyph_coverage", glyphsCovered);
+
+            // Title and settings at 960x540 (u=2, 2.4 logical per ui px), 1920x1080 (u=3) and 1152x648 (u=2): frames and text land on the
+            // ui-px grid of the screen, and every layout still fits.
+            Func<float, float, bool> grid = (value, step) => Mathf.Abs(value / step - Mathf.Round(value / step)) < .001f;
+            var gridNotes = new List<string>(); bool uiOnGrid = true, uiCaptured = false;
+            var uiTitle = new TitlePanel(route.Catalog, route.T) { Version = "v" + Application.version }; uiTitle.CanContinue = () => true; uiTitle.CanNewGamePlus = () => true;
+            Travel("village"); route.Tick(0);
+            foreach (var size in new[] { new Vector2Int(960, 540), new Vector2Int(1920, 1080), new Vector2Int(1152, 648) })
+            {
+                if (Screen.width != size.x || Screen.height != size.y)
+                {
+                    Screen.SetResolution(size.x, size.y, FullScreenMode.Windowed);
+                    for (int i = 0; i < 30 && (Screen.width != size.x || Screen.height != size.y); i++) yield return null;
+                }
+                bool sized = Screen.width == size.x && Screen.height == size.y; yield return new WaitForEndOfFrame();
+                int unit = PixelUi.U;
+                bool Proof(string what, bool fits)
+                {
+                    var r = PixelUi.LastFrameScreen;
+                    bool ok = sized && fits && PixelUi.CountedFrame == Time.frameCount && PixelUi.Frames > 0 && PixelText.Glyphs > 0 && r.width > 0 && r.height > 0
+                        && grid(r.x, unit) && grid(r.y, unit) && grid(r.width, unit) && grid(r.height, unit) && PixelUi.MissingPieces == 0;
+                    if (!ok) gridNotes.Add(what + "@" + size.x + "x" + size.y + ":sized=" + sized + ",fits=" + fits + ",frame=" + PixelUi.CountedFrame + "/" + Time.frameCount + ",frames=" + PixelUi.Frames + ",glyphs=" + PixelText.Glyphs + ",last=" + PixelUi.LastFramePiece + " " + r + ",u=" + unit);
+                    return ok;
+                }
+                uiTitle.Show(); Phase2Probe.TitlePreview = uiTitle; yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
+                uiOnGrid &= Proof("title", uiTitle.Draws > 0 && uiTitle.LayoutFits);
+                if (size.x == 1152 && sized) Capture("ui2-title");
+                Phase2Probe.TitlePreview = null; uiTitle.Hide();
+                bool settingsOpen = route.OpenSettings(); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
+                uiOnGrid &= Proof("settings", settingsOpen && route.Settings.Draws > 0 && route.Settings.LayoutFits);
+                if (size.x == 1152 && sized) { Capture("ui2-settings"); uiCaptured = true; }
+                route.CloseModal(); yield return new WaitForEndOfFrame();
+            }
+            uiOnGrid &= Screen.width == 1152 && Screen.height == 648 && uiCaptured;
+            if (!uiOnGrid) Detail("ui2-grid", ("notes", String.Join(" | ", gridNotes)), ("screen", Screen.width + "x" + Screen.height));
+            check("ui_style2_pixel_grid", uiOnGrid && captures == 12);
+
+            // No GUI.Button, Box, TextField or Toggle of Unity's default skin is left, no piece or font sheet was missing.
+            bool noDefaultSkin = PixelUi.FallbackCalls == 0 && PixelUi.MissingPieces == 0 && PixelText.MissingFont == 0 && PixelText.Ready;
+            if (!noDefaultSkin) Detail("ui2-skin", ("fallbacks", PixelUi.FallbackCalls), ("missingPieces", PixelUi.MissingPieces), ("missingFont", PixelText.MissingFont), ("ready", PixelText.Ready));
+            check("ui_style2_no_default_skin", noDefaultSkin);
         }
         /// <summary>Every direction has its four sheets: standing 6, walking 8, running 8 and acting 6 frames.</summary>
         static bool HeroSheets(PixelArtLibrary art)

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BlueMapMigration.Completion;
+using BlueMapMigration.Farm;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Inventory;
 using BlueMapMigration.Phase6;
@@ -16,13 +18,17 @@ namespace BlueMapMigration.Home
  public sealed class YardEditorPanel
  {
   readonly Phase6Catalog catalog;readonly HomeModel model;readonly Func<string,string,string> bilingual;readonly Func<string,string> binding;readonly Func<Vector2> player;
-  InputFrame lastHandled,openingFrame;bool controller,rowMode;int zone,kindIndex,actionIndex,view,extensionIndex,pressedZone=-1,pressedIndex=-1,openedFrame=-1;double repeatWait;GUIStyle heading,text,small,row;
+  InputFrame lastHandled,openingFrame;bool controller,rowMode;int zone,kindIndex,actionIndex,view,extensionIndex,pressedZone=-1,pressedIndex=-1,openedFrame=-1;double repeatWait;
   FoundationValue draft,candidate;string reason="";HomeCell cursor=new HomeCell(8,26),start=new HomeCell(-99,-99);string[] ids=Array.Empty<string>();
   public const float RowHeight=27,ActionHeight=37;
   public static readonly Rect PanelRect=new Rect(16,10,1120,628),ListRect=new Rect(30,76,250,11*RowHeight),DetailRect=new Rect(30,382,250,196),PlanRect=new Rect(296,76,600,380),ActionsRect=new Rect(912,76,214,10*ActionHeight),StatusRect=new Rect(296,466,830,44),CountsRect=new Rect(296,514,830,40),HintRect=new Rect(30,604,1096,22);
   public static readonly string[] ActionIds={"place","pack","row","view","make","extension","expand","apply","reset","cancel"};
   public bool IsOpen {get;private set;} public string Kind=>ids[kindIndex];public HomeCell Cursor=>cursor;public int Zone=>zone;public int View=>view;public bool RowMode=>rowMode;public string Reason=>reason;public int ActionIndex=>actionIndex;
   public FoundationValue Draft=>draft;public bool ControllerActive=>controller;public Rect RenderedSelectedBounds {get;private set;}=Rect.zero;
+  /// <summary>Every list and action label fits its row in the bitmap font and the title, status and counts fit their bands (last draw).</summary>
+  public bool LabelsFit {get;private set;}=true;
+  /// <summary>All text of the last draw, for the glyph-coverage check.</summary>
+  public string ShownText {get;private set;}="";
   public event Action CloseRequested;public event Action Applied;public event Action<string> SoundRequested;
   public bool LayoutFits=>StoryUi.Contains(new Rect(0,0,1152,648),PanelRect)&&new[]{ListRect,DetailRect,PlanRect,ActionsRect,StatusRect,CountsRect,HintRect}.All(r=>StoryUi.Contains(PanelRect,r))&&ListRect.xMax<=PlanRect.x&&PlanRect.xMax<=ActionsRect.x&&ListRect.yMax<=DetailRect.y&&PlanRect.yMax<=StatusRect.y&&StatusRect.yMax<=CountsRect.y&&DetailRect.yMax<=HintRect.y;
   public YardEditorPanel(Phase6Catalog sourceCatalog,HomeModel sourceModel,Func<string,string,string> textTranslator,Func<string,string> bindingLabel,Func<Vector2> playerPosition)
@@ -164,36 +170,45 @@ namespace BlueMapMigration.Home
   }
   public string StatusText()=>reason!=""?reason:Tr("Plek past. Ontwerp eerst; pas toe als je tevreden bent.");
   public string CountsText()=>Fill(Tr("Paden %d/80 · hek/poort %d/40 · uitbreiding: %s"),draft.Require("paths").Entries.Count,draft.Require("fences").Entries.Count,Tr(model.Extensions.Require(ExtensionId).Require("name").AsString())+" · "+CostText(model.Extensions.Require(ExtensionId).Require("cost")));
-  void Styles(){heading=StoryUi.Text(catalog,26);heading.normal.textColor=new Color(.89f,.8f,.63f);text=StoryUi.Text(catalog,16,true);small=StoryUi.Text(catalog,14,true);small.normal.textColor=StoryUi.Quiet;row=StoryUi.Text(catalog,15);}
   Rect CellRect(HomeCell cell){var r=Region;float s=CellSize;return new Rect(PlanRect.x+(cell.X-r.X)*s,PlanRect.y+(cell.Y-r.Y)*s,s,s);}
+  /// <summary>The terrain of a plan cell as a style-2 tone: grass, soil and paths, water, wood, trees, stone.</summary>
   static Color TerrainColor(string terrain)
   {
-   switch(terrain){case ".":return new Color(.36f,.52f,.33f);case ",":case "=":return new Color(.66f,.58f,.43f);case "~":return new Color(.27f,.47f,.62f);case "b":case "n":return new Color(.55f,.42f,.3f);case "T":case "D":return new Color(.25f,.4f,.27f);}
-   return new Color(.3f,.3f,.29f);
+   switch(terrain){case ".":return UiTones.Tone("grass",2);case ",":case "=":return UiTones.Tone("dirt",3);case "~":return UiTones.Tone("water",2);case "b":case "n":return UiTones.Tone("wood",2);case "T":case "D":return UiTones.Tone("leaf",1);}
+   return UiTones.Tone("stone",1);
   }
   static Color PieceColor(string kind)
   {
-   switch(kind){case "gravel":return new Color(.74f,.7f,.62f);case "stone":return new Color(.6f,.63f,.66f);case "boards":return new Color(.67f,.5f,.33f);}
-   return new Color(.5f,.36f,.24f);
+   switch(kind){case "gravel":return UiTones.Tone("stone",3);case "stone":return UiTones.Tone("stone",2);case "boards":return UiTones.Tone("wood",3);}
+   return UiTones.Tone("wood",2);
   }
+  static Color UnitColor(string id)=>id=="hive"?UiTones.Tone("gold",3):id=="compost"?UiTones.Tone("dirt",1):UiTones.NearestTone3(new Color(.6f,.42f,.6f));
+  /// <summary>A rect cut to the content of the window, so nothing lies on the wooden frame.</summary>
+  static Rect Clip(Rect r,Rect content){float x=Math.Max(r.x,content.x),y=Math.Max(r.y,content.y);return new Rect(x,y,Math.Max(0,Math.Min(r.xMax,content.xMax)-x),Math.Max(0,Math.Min(r.yMax,content.yMax)-y));}
+  static Color Faded(Color c,float alpha){c.a*=alpha;return c;}
   void DrawPieces(FoundationValue data,float alpha)
   {
-   var region=Region;float s=CellSize;
-   foreach(var path in data.Require("paths").Entries){var at=HomeModel.ParseCell(path.Key.AsString());if(!region.Has(at))continue;var c=CellRect(at);var color=PieceColor(path.Value.AsString());color.a=alpha;StoryUi.Fill(new Rect(c.x+1,c.y+1,c.width-2,c.height-2),color);}
+   var region=Region;var ui=PixelUi.UiPx;
+   foreach(var path in data.Require("paths").Entries){var at=HomeModel.ParseCell(path.Key.AsString());if(!region.Has(at))continue;PixelUi.Fill(FarmUi.Cell(CellRect(at)),Faded(PieceColor(path.Value.AsString()),alpha));}
    foreach(var fence in data.Require("fences").Entries)
    {
-    var at=HomeModel.ParseCell(fence.Key.AsString());if(!region.Has(at))continue;var c=CellRect(at);string kind=fence.Value.AsString();bool vertical=kind.EndsWith("_v",StringComparison.Ordinal);var color=model.IsGate(kind)?new Color(.86f,.74f,.4f,alpha):new Color(.42f,.28f,.17f,alpha);
-    StoryUi.Fill(vertical?new Rect(c.x+s*.62f,c.y,Math.Max(3,s*.2f),s):new Rect(c.x,c.y+s*.62f,s,Math.Max(3,s*.2f)),color);
+    var at=HomeModel.ParseCell(fence.Key.AsString());if(!region.Has(at))continue;var c=FarmUi.Cell(CellRect(at));string kind=fence.Value.AsString();bool vertical=kind.EndsWith("_v",StringComparison.Ordinal);
+    var color=Faded(model.IsGate(kind)?UiTones.Tone("gold",3):UiTones.Tone("wood",1),alpha);
+    // A rail of whole ui px at 62 % of the cell, at least two ui px thick.
+    float cw=Mathf.Round(c.width/ui.x),ch=Mathf.Round(c.height/ui.y);
+    if(vertical){float t=Math.Max(2,Mathf.Round(cw*.2f)),o=Math.Min(cw-t,Mathf.Round(cw*.62f));PixelUi.Fill(new Rect(c.x+o*ui.x,c.y,t*ui.x,c.height),color);}
+    else{float t=Math.Max(2,Mathf.Round(ch*.2f)),o=Math.Min(ch-t,Mathf.Round(ch*.62f));PixelUi.Fill(new Rect(c.x,c.y+o*ui.y,c.width,t*ui.y),color);}
    }
    foreach(string id in model.UnitIds)
    {
-    var anchor=model.Anchor(id,data);if(anchor.X<0)continue;var bounds=HomeModel.Bounds(anchor);var a=CellRect(new HomeCell(bounds.X,bounds.Y));var area=new Rect(a.x,a.y,s*3,s*3);
-    StoryUi.Border(area,new Color(.85f,.78f,.55f,alpha*.7f),1);var c=CellRect(anchor);StoryUi.Fill(new Rect(c.x+2,c.y+2,c.width-4,c.height-4),id=="hive"?new Color(.89f,.76f,.4f,alpha):id=="compost"?new Color(.5f,.39f,.25f,alpha):new Color(.6f,.42f,.6f,alpha));
+    var anchor=model.Anchor(id,data);if(anchor.X<0)continue;var bounds=HomeModel.Bounds(anchor);var a=CellRect(new HomeCell(bounds.X,bounds.Y));float s=CellSize;
+    PixelUi.Border(FarmUi.Cell(new Rect(a.x,a.y,s*3,s*3)),Faded(UiTones.Tone("gold",4),alpha));var c=FarmUi.Cell(CellRect(anchor));
+    PixelUi.Fill(new Rect(c.x+ui.x,c.y+ui.y,c.width-2*ui.x,c.height-2*ui.y),Faded(UnitColor(id),alpha));
    }
   }
   public void Draw()
   {
-   if(!IsOpen)return;Styles();var e=Event.current;var region=Region;float s=CellSize;
+   if(!IsOpen)return;var e=Event.current;var region=Region;float s=CellSize;
    if(controller&&(e.isMouse||e.type==EventType.ScrollWheel)){e.Use();return;}
    if(!controller&&(e.type==EventType.MouseDown||e.type==EventType.MouseUp))
    {
@@ -215,33 +230,47 @@ namespace BlueMapMigration.Home
     }
     e.Use();if(!IsOpen)return;
    }
-   StoryUi.Fill(new Rect(0,0,1152,648),new Color(.025f,.04f,.045f,.9f));StoryUi.Panel(PanelRect);
-   GUI.Label(new Rect(30,20,1096,34),T("Je erf · rustig inrichten","Your yard · design at ease"),heading);GUI.Label(new Rect(30,52,250,22),T("Werkplekken en bouwdelen","Work stations and parts"),small);
+   // A parchment window over the dimmed village: list and detail card left, the plan in its wooden rim, the actions right.
+   PixelUi.Dim();PixelUi.Frame("window",PanelRect);var content=PixelUi.Inset("window",PanelRect);var shown=new System.Text.StringBuilder();float left=Math.Max(30,content.x);
+   float sub=ListRect.y-PixelText.LineHeight(TextTier.Small)-PixelUi.UiPx.y;string title=T("Je erf · rustig inrichten","Your yard · design at ease"),subtitle=T("Werkplekken en bouwdelen","Work stations and parts");
+   bool fits=FarmUi.Title(new Rect(left,content.y,content.xMax-left,Math.Max(0,sub-content.y)),title);fits&=FarmUi.Text(new Rect(left,sub,ListRect.xMax-left,PixelText.LineHeight(TextTier.Small)),subtitle,UiTones.InkQuiet,TextTier.Small,TextAnchor.UpperLeft,false);
+   shown.Append(title).Append('\n').Append(subtitle);
    for(int i=0;i<ids.Length;i++)
    {
-    var r=new Rect(ListRect.x,ListRect.y+i*RowHeight,ListRect.width,RowHeight-3);bool focused=zone==0&&i==kindIndex;StoryUi.Panel(r,focused);if(i==kindIndex)StoryUi.Fill(new Rect(r.x+1,r.y+1,4,r.height-2),StoryUi.Gold);
-    string name=IsUnit(ids[i])?Tr(model.Units.Require(ids[i]).Require("name").AsString()):Tr(model.YardPieces.Require(ids[i]).Require("name").AsString());GUI.Label(new Rect(r.x+12,r.y+3,r.width-18,r.height-3),name,row);if(focused)RenderedSelectedBounds=r;
+    var r=new Rect(ListRect.x,ListRect.y+i*RowHeight,ListRect.width,RowHeight-3);bool focused=zone==0&&i==kindIndex;
+    string name=IsUnit(ids[i])?Tr(model.Units.Require(ids[i]).Require("name").AsString()):Tr(model.YardPieces.Require(ids[i]).Require("name").AsString());
+    fits&=FarmUi.Row(Clip(r,content),name,i==kindIndex,focused);if(focused)RenderedSelectedBounds=r;shown.Append('\n').Append(name);
    }
-   StoryUi.Panel(DetailRect);GUI.Label(new Rect(DetailRect.x+8,DetailRect.y+4,DetailRect.width-16,DetailRect.height-8),DetailText(),small);
+   {var card=Clip(DetailRect,content);PixelUi.Frame("window_inner",card);string detail=DetailText();FarmUi.Text(PixelUi.Inset("window_inner",card),detail,UiTones.Ink,TextTier.Small);shown.Append('\n').Append(detail);}
    // The plan: terrain, owned building room, farm ground and the drafted design.
-   StoryUi.Fill(new Rect(PlanRect.x-4,PlanRect.y-4,region.W*s+8,region.H*s+8),new Color(.2f,.24f,.22f));var farm=model.FarmCells;var extensions=draft.Require("extensions");
-   foreach(var cell in region.Cells())
+   if(FarmUi.Painting)
    {
-    var c=CellRect(cell);StoryUi.Fill(c,TerrainColor(model.Terrain(cell)));
-    if(model.OwnedCell(cell,extensions))StoryUi.Fill(c,new Color(.95f,.9f,.6f,.12f));else if(model.OnPlot(cell))StoryUi.Fill(c,new Color(0,0,0,.25f));
-    if(farm.TryGet(cell.Key,out _))StoryUi.Fill(new Rect(c.x+2,c.y+2,c.width-4,c.height-4),new Color(.36f,.26f,.17f));
+    var rim=new Rect(PlanRect.x-4,PlanRect.y-4,region.W*s+8,region.H*s+8);PixelUi.Fill(rim,UiTones.Tone("wood",1));PixelUi.Border(rim,UiTones.Tone("wood",0));
+    var farm=model.FarmCells;var extensions=draft.Require("extensions");var ui=PixelUi.UiPx;var soil=UiTones.Tone("dirt",1);
+    foreach(var cell in region.Cells())
+    {
+     var c=FarmUi.Cell(CellRect(cell));var ground=TerrainColor(model.Terrain(cell));
+     if(model.OwnedCell(cell,extensions))ground=Color.Lerp(ground,UiTones.Tone("gold",4),.12f);else if(model.OnPlot(cell))ground=Color.Lerp(ground,UiTones.Tone("slate",0),.25f);
+     PixelUi.Fill(c,ground);if(farm.TryGet(cell.Key,out _))PixelUi.Fill(new Rect(c.x+ui.x,c.y+ui.y,c.width-2*ui.x,c.height-2*ui.y),soil);
+    }
+    DrawPieces(candidate??draft,1f);
+    foreach(var cell in StrokeCells())if(region.Has(cell))PixelUi.Border(FarmUi.Cell(CellRect(cell)),reason==""?UiTones.Tone("leaf",4):UiTones.Tone("cloth",3),zone==1?2:1);
    }
-   DrawPieces(candidate??draft,1f);
-   foreach(var cell in StrokeCells())if(region.Has(cell))StoryUi.Border(CellRect(cell),reason==""?new Color(.6f,.92f,.6f):new Color(.95f,.45f,.4f),zone==1?3:2);
    if(zone==1)RenderedSelectedBounds=CellRect(cursor);
+   // The action plates fill the column; the focus arrow sits in the gap between the plan rim (x 898 at most) and the plates,
+   // touching the plate (2 ui px closer than the contract's x-8) so it stays off the rim at 1152 and 960.
    for(int i=0;i<ActionIds.Length;i++)
    {
-    var r=new Rect(ActionsRect.x,ActionsRect.y+i*ActionHeight,ActionsRect.width,ActionHeight-5);bool focused=zone==2&&i==actionIndex;var style=new GUIStyle(row);if(!ActionEnabled(ActionIds[i]))style.normal.textColor=new Color(.42f,.5f,.56f);
-    string label=ActionLabel(ActionIds[i]);while(style.fontSize>11&&style.CalcSize(new GUIContent(label)).x>r.width-24)style.fontSize--;
-    StoryUi.Button(r,label,style,true,focused,ActionEnabled(ActionIds[i]));if(focused)RenderedSelectedBounds=r;
+    var r=new Rect(ActionsRect.x,ActionsRect.y+i*ActionHeight,ActionsRect.width,ActionHeight-5);bool focused=zone==2&&i==actionIndex;string label=ActionLabel(ActionIds[i]);
+    fits&=FarmUi.Button(Clip(r,content),label,focused,ActionEnabled(ActionIds[i]),false);if(focused){var p=Clip(r,content);PixelUi.FocusArrow(new Rect(p.x+2*PixelUi.UiPx.x,p.y,p.width,p.height));RenderedSelectedBounds=r;}shown.Append('\n').Append(label);
    }
-   GUI.Label(StatusRect,StatusText(),text);GUI.Label(CountsRect,CountsText(),small);
-   GUI.Label(HintRect,binding("ui_prev_tab")+"/"+binding("ui_next_tab")+T(" lijst · plattegrond · acties   "," list · plan · actions   ")+binding("ui_accept")+T(" bevestigen   "," confirm   ")+binding("ui_cancel")+T(" annuleren · Toepassen bewaart, annuleren verwerpt"," cancel · Apply saves, cancel discards"),small);
+   string status=StatusText(),counts=CountsText();
+   fits&=FarmUi.Text(Clip(StatusRect,content),status,reason!=""?UiTones.Warn:UiTones.Ink);fits&=FarmUi.Text(Clip(CountsRect,content),counts,UiTones.InkQuiet,TextTier.Small);
+   shown.Append('\n').Append(status).Append('\n').Append(counts);
+   string keys=binding("ui_prev_tab")+"/"+binding("ui_next_tab")+T(" lijst · plattegrond · acties   "," list · plan · actions   ")+binding("ui_accept")+T(" bevestigen   "," confirm   ")+binding("ui_cancel");
+   string hint=keys+T(" annuleren · Toepassen bewaart, annuleren verwerpt"," cancel · Apply saves, cancel discards"),brief=keys+T(" annuleren"," cancel");
+   var bottom=FarmUi.BottomLine(content);FarmUi.Hint(new Rect(left,bottom.y,content.xMax-left,bottom.height),hint,brief);shown.Append('\n').Append(hint);
+   LabelsFit=fits;ShownText=shown.ToString();
   }
  }
 }

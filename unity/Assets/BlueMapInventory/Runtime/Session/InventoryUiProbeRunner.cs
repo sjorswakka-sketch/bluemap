@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Persistence;
 using BlueMapMigration.Phase6;
@@ -26,6 +27,15 @@ namespace BlueMapMigration.Inventory
         static FoundationValue I(long number) => FoundationValue.Integer(number);
         static string Spawn(FoundationWorldSnapshot map) => map.Arrivals.FirstOrDefault(v => v.Name == "start")?.Name ?? map.Arrivals[0].Name;
         static bool Contains(Rect outer, Rect inner) => inner.width > 0 && inner.height > 0 && inner.xMin >= outer.xMin - .5f && inner.yMin >= outer.yMin - .5f && inner.xMax <= outer.xMax + .5f && inner.yMax <= outer.yMax + .5f;
+        static bool OnGrid(float value, float step) => step > 0 && Mathf.Abs(value - Mathf.Round(value / step) * step) < .01f;
+        static bool OnGrid(Rect r, float step) => r.width > 0 && r.height > 0 && OnGrid(r.x, step) && OnGrid(r.y, step) && OnGrid(r.width, step) && OnGrid(r.height, step);
+        /// <summary>The style-2 panel of the last rendered frame: pieces and bitmap glyphs drawn, window and item icon on the screen ui-px grid.</summary>
+        static bool PixelGrid(InventoryPanel panel)
+        {
+            int u = PixelUi.U; Rect icon = PixelIcons.LastScreenPlace;
+            return panel.Repaints > 0 && panel.PixelFramesDrawn > 0 && panel.GlyphsDrawn > 0 && OnGrid(panel.PanelScreenRect, u)
+                && icon.width > 0 && Mathf.Approximately(icon.width, icon.height) && OnGrid(icon.width, 16 * u) && OnGrid(icon.x, u) && OnGrid(icon.y, u);
+        }
         static bool CoastStorage(RouteTarget target) => target.Kind == "coastal_workstation" && InventoryModel.Get(InventoryModel.Get(target.Fields, "obj", target.Fields), "role", S("")).AsString() == "storage";
         static void StandAt(PlayerWorld world, RouteWorldController route, RouteTarget target)
         {
@@ -59,6 +69,7 @@ namespace BlueMapMigration.Inventory
             if (identity == null || world == null || route == null || catalog == null || check == null) throw new ArgumentNullException("Native inventory UI proof arguments are required.");
             if (!route.Running || route.Persistence == null) throw new InvalidOperationException("The caller must supply an isolated synthetic adventure.");
             NativeSamples = Captures = PrivateLayoutCaptures = 0;
+            int fallbackStart = PixelUi.FallbackCalls, missingPieceStart = PixelUi.MissingPieces, missingFontStart = PixelText.MissingFont;
             var originalMode = InputSystem.settings.updateMode; bool originalCursor = Cursor.visible;
             LegacyPreferences originalPreferences = route.Persistence.Preferences;
             var devices = new List<InputDevice>(); PlayerInputSource input = null;
@@ -235,7 +246,7 @@ namespace BlueMapMigration.Inventory
 
                 // Private layout evidence exercises both languages at both actual window sizes.
                 string layoutFolder = Path.Combine(output, "private-ui-layout"); Directory.CreateDirectory(layoutFolder);
-                bool layouts = true;
+                bool layouts = true, grid = true, coverage = true; string missing = "";
                 foreach (string locale in new[] { "nl", "en" }) foreach (int width in new[] { 1152, 960 })
                 {
                     int height = width == 1152 ? 648 : 540; yield return Resolution(width, height); Preferences(locale);
@@ -243,12 +254,19 @@ namespace BlueMapMigration.Inventory
                     int detail = panel.Ids.ToList().IndexOf("gear_pg_focus_plus"); if (detail >= 0) panel.SelectedIndex = detail;
                     yield return new WaitForEndOfFrame();
                     layouts &= panel.LayoutFits && panel.SelectionVisible && Contains(panel.ViewportRect, panel.RenderedSelectedBounds) && Screen.width == width && Screen.height == height;
+                    grid &= PixelGrid(panel);
+                    string absent = PixelText.MissingGlyphs(panel.CoverageText()); coverage &= absent == ""; if (absent != "") missing += locale + ":" + absent + " ";
                     Capture(Path.Combine(layoutFolder, "bag-" + locale + "-" + width + ".png"), width, height); PrivateLayoutCaptures++;
                     route.CloseModal(); route.OpenStorage("home"); panel = route.InventoryPanel; panel.SwitchPane(1); panel.SelectedIndex = Math.Min(15, panel.Ids.Count - 1);
                     yield return new WaitForEndOfFrame(); layouts &= panel.LayoutFits && panel.SelectionVisible && Contains(panel.ViewportRect, panel.RenderedSelectedBounds);
+                    grid &= PixelGrid(panel) && panel.LastRowsDrawn > 0;
                     Capture(Path.Combine(layoutFolder, "home-" + locale + "-" + width + ".png"), width, height); PrivateLayoutCaptures++;
                 }
                 check("inventory_ui_responsive_layout", layouts && PrivateLayoutCaptures == 8);
+                if (missing != "") Debug.Log("Inventory style-2 glyphs missing from the pixel font: " + missing);
+                check("inventory_ui_style2_pixel_grid", grid && PixelUi.MissingPieces == missingPieceStart);
+                check("inventory_ui_style2_glyph_coverage", coverage && PixelText.Ready);
+                check("inventory_ui_style2_no_default_skin", PixelUi.FallbackCalls == fallbackStart && PixelText.MissingFont == missingFontStart);
                 check("inventory_ui_four_native_captures", Captures == 4 && CaptureFiles.All(name => File.Exists(Path.Combine(output, name)) && new FileInfo(Path.Combine(output, name)).Length > 1000));
                 route.CloseModal(); Preferences(originalPreferences.Locale); route.Save();
                 yield return Resolution(1152, 648);

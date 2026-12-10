@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Home;
 using BlueMapMigration.Inventory;
@@ -121,6 +122,24 @@ namespace BlueMapMigration.Farm
             if (a.Kind == "string") return a.AsString() == b.AsString() ? null : path + ": " + a.AsString() + " != " + b.AsString();
             if (a.Kind == "bool") return a.AsBool() == b.AsBool() ? null : path + ": " + a.AsBool() + " != " + b.AsBool();
             return null;
+        }
+
+        /// <summary>
+        /// The style-2 pixel checks of ui-plan section 4 for the frame just drawn: pieces and bitmap glyphs were drawn in this frame,
+        /// the last frame piece lies on the ui-px grid of the screen, no default-skin fallback and no missing piece since the given
+        /// counts, and every character the panel showed is in the pixel font (body and small).
+        /// </summary>
+        internal static bool PixelUiDrawn(int fallbacks, int missing, string shown, out string why)
+        {
+            int u = PixelUi.U; var s = PixelUi.LastFrameScreen;
+            bool OnGrid(float v) => u > 0 && Math.Abs(v / u - Mathf.Round(v / u)) < .01f;
+            string glyphs = PixelText.MissingGlyphs(shown ?? "");
+            bool ok = PixelUi.CountedFrame == Time.frameCount && PixelUi.Frames > 0 && PixelText.Glyphs > 0 && s.width > 0 && s.height > 0
+                && OnGrid(s.x) && OnGrid(s.y) && OnGrid(s.width) && OnGrid(s.height)
+                && PixelUi.FallbackCalls == fallbacks && PixelUi.MissingPieces == missing && glyphs == "" && !String.IsNullOrEmpty(shown);
+            why = "frame=" + PixelUi.CountedFrame + "/" + Time.frameCount + " frames=" + PixelUi.Frames + " glyphs=" + PixelText.Glyphs + " u=" + u + " last=" + s + " piece=" + PixelUi.LastFramePiece
+                + " fallbacks=" + (PixelUi.FallbackCalls - fallbacks) + " missing=" + (PixelUi.MissingPieces - missing) + " chars=" + glyphs;
+            return ok;
         }
 
         static IEnumerator RunLiveEpisodes(string output, FoundationWorldRepository repository,
@@ -390,6 +409,7 @@ namespace BlueMapMigration.Farm
                 string privateRoot = Path.Combine(output, "private-farm-ui");
                 if (Directory.Exists(privateRoot)) throw new IOException("Fresh private farm layout directory required");
                 Directory.CreateDirectory(privateRoot); bool layouts = true; int layoutCaptures = 0;
+                bool pixels = true; int pixelViews = 0, fallbacks = PixelUi.FallbackCalls, missing = PixelUi.MissingPieces;
                 foreach (string language in new[] { "nl", "en" })
                 foreach (int width in new[] { 1152, 960 })
                 {
@@ -410,6 +430,12 @@ namespace BlueMapMigration.Farm
                         else
                             layouts &= route.GardenMenu.LayoutFits && route.GardenMenu.BodyFits && route.GardenMenu.RenderedSelectedBounds.width > 0
                                 && StoryUi.Contains(GardenMenu.PanelRect, route.GardenMenu.RenderedSelectedBounds);
+                        // Style 2: drawn in pixel pieces and bitmap text; every label fits its plate at the base size 1152x648.
+                        bool book = view == "book";
+                        bool drawn = PixelUiDrawn(fallbacks, missing, book ? route.SeedBook.ShownText : route.GardenMenu.ShownText, out string why);
+                        bool labels = width != 1152 || (book ? route.SeedBook.LabelsFit : route.GardenMenu.LabelsFit);
+                        if (!(drawn && labels)) Debug.Log("Farm style2 " + view + "-" + language + "-" + width + ": labels=" + labels + " " + why);
+                        pixels &= drawn && labels; pixelViews++;
                         var image = ScreenCapture.CaptureScreenshotAsTexture();
                         try
                         {
@@ -426,6 +452,7 @@ namespace BlueMapMigration.Farm
                     && route.Gameplay.State.Get("homestead").CanonicalJson == unchanged;
                 if (!(layouts && layoutCaptures == 12 && closed)) Debug.Log("Farm detail layout: layouts=" + layouts + " captures=" + layoutCaptures + " closed=" + closed);
                 check("farm_native_menus_nl_en_responsive_layout", layouts && layoutCaptures == 12 && closed);
+                check("farm_ui_style2_pixel_menus", pixels && pixelViews == 12);
             }
             finally
             {

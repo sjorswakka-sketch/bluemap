@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Phase6;
 using BlueMapMigration.Player;
 using BlueMapMigration.Story;
@@ -9,7 +10,9 @@ namespace BlueMapMigration.Professions
 {
  /// <summary>
  /// Native view of the original professions book: seven trades, their recipes, the material goal and
- /// food and drink. Only the source model crafts or consumes; this view reads and asks.
+ /// food and drink. Only the source model crafts or consumes; this view reads and asks. Drawn in style 2: a parchment window in a
+ /// wooden frame, paper row buttons with the gold focus arrow, XP bars, a detail card and the bitmap font; the trade accent is a
+ /// small gem in the nearest ramp tone.
  /// </summary>
  public sealed class ProfessionsPanel
  {
@@ -19,7 +22,7 @@ namespace BlueMapMigration.Professions
   }
   readonly Phase6Catalog catalog;readonly ProfessionsModel model;readonly Func<string,string,string> bilingual;readonly Func<string,string> binding;
   InputFrame lastHandled,openingFrame;bool controller;int column=1,skillIndex,entryIndex,pressedRow=-1,pressedColumn=-1,openedFrame=-1;float scroll,detailScroll;double repeatWait,stickWait;
-  List<Entry> entries=new List<Entry>();GUIStyle heading,text,small,row,detail;
+  List<Entry> entries=new List<Entry>();
   public const float RowHeight=74,SkillHeight=50;
   public static readonly Rect PanelRect=new Rect(36,26,1080,596),SkillsRect=new Rect(56,134,252,420),ListRect=new Rect(324,134,424,420),DetailRect=new Rect(768,134,328,362),GoalRect=new Rect(768,506,328,48),HintRect=new Rect(56,582,1040,24);
   public bool IsOpen {get;private set;} public bool Supplies {get;private set;} public string SelectedSkill {get;private set;}="";
@@ -126,13 +129,11 @@ namespace BlueMapMigration.Professions
    if(entry.Kind=="use")return Tr(model.Inventory.ItemDescription(entry.Id))+(entry.Status==""?"":"\n"+entry.Status);
    return Tr(model.Inventory.ItemDescription(entry.Id));
   }
-  void Styles()
-  {
-   heading=StoryUi.Text(catalog,28);text=StoryUi.Text(catalog,18,true);small=StoryUi.Text(catalog,15,true);small.normal.textColor=StoryUi.Quiet;row=StoryUi.Text(catalog,17,true);detail=StoryUi.Text(catalog,17,true);
-  }
+  /// <summary>Room left of a row for its gold focus arrow (8 ui px left of the control): rows start 9 ui px right of their column.</summary>
+  static float ArrowRoom=>9*PixelUi.UiPx.x;
   public void Draw()
   {
-   if(!IsOpen)return;Styles();var e=Event.current;string accentId=Supplies?"cooking":SelectedSkill;Color accent=model.Accent(accentId);
+   if(!IsOpen)return;var e=Event.current;string accentId=Supplies?"cooking":SelectedSkill;Color accent=UiTones.NearestTone3(model.Accent(accentId));
    if(controller&&(e.isMouse||e.type==EventType.ScrollWheel)){e.Use();return;}
    if(!controller&&e.type==EventType.ScrollWheel){if(ListRect.Contains(e.mousePosition)){scroll=Mathf.Clamp(scroll+e.delta.y*24,0,Math.Max(0,entries.Count*RowHeight-ListRect.height));}else if(DetailRect.Contains(e.mousePosition))detailScroll=Math.Max(0,detailScroll+e.delta.y*24);e.Use();return;}
    if(!controller&&(e.type==EventType.MouseDown||e.type==EventType.MouseUp))
@@ -154,36 +155,69 @@ namespace BlueMapMigration.Professions
     }
     e.Use();if(!IsOpen)return;
    }
-   StoryUi.Fill(new Rect(0,0,1152,648),new Color(.02f,.04f,.07f,.8f));StoryUi.Panel(PanelRect);StoryUi.Border(PanelRect,accent,2);
-   heading.normal.textColor=Color.Lerp(accent,Color.white,.15f);GUI.Label(new Rect(56,40,1040,36),Supplies?Tr("Proviand · eten en drinken"):model.Title(SelectedSkill),heading);
-   GUI.Label(new Rect(56,80,1040,44),Supplies?Text("intro"):model.Intro(SelectedSkill),text);
-   // Trades with their level and progress to the next one.
+   var ui=PixelUi.UiPx;float arrow=ArrowRoom;
+   PixelUi.Dim();PixelUi.Frame("window",PanelRect);var content=PixelUi.Inset("window",PanelRect);
+   // Heading: the trade gem and title, the intro below; the largest pair of tiers that fits above the columns.
+   string title=Supplies?Tr("Proviand · eten en drinken"):model.Title(SelectedSkill),intro=Supplies?Text("intro"):model.Intro(SelectedSkill);
+   float gem=7*ui.x,titleX=content.x+gem+4*ui.x,titleWidth=Math.Max(0,content.xMax-titleX),headRoom=SkillsRect.y-4-content.y;
+   TextTier titleTier=TextTier.Body,introTier=TextTier.Small;
+   foreach(var pair in new[]{(TextTier.Large,TextTier.Body),(TextTier.Large,TextTier.Small),(TextTier.Body,TextTier.Body),(TextTier.Body,TextTier.Small)})
+   {
+    if(pair.Item1==TextTier.Large&&PixelText.Advance(title,TextTier.Large)>titleWidth)continue;
+    if(PixelText.LineHeight(pair.Item1)+PixelText.Height(intro,pair.Item2,content.width)<=headRoom){titleTier=pair.Item1;introTier=pair.Item2;break;}
+   }
+   float titleHeight=PixelText.LineHeight(titleTier);var gemRect=new Rect(content.x,content.y+(titleHeight-7*ui.y)/2,gem,7*ui.y);
+   PixelUi.Fill(gemRect,accent);PixelUi.Border(gemRect,UiTones.Ink);
+   PixelText.Draw(new Rect(titleX,content.y,titleWidth,titleHeight),title,titleTier,UiTones.Ink,null,TextAnchor.UpperLeft,false);
+   PixelText.Draw(new Rect(content.x,content.y+titleHeight,content.width,Math.Max(0,SkillsRect.y-2-content.y-titleHeight)),intro,introTier,UiTones.Ink);
+   // Trades with their level and an XP bar; the open trade keeps the gold rim, the focused one also gets the arrow.
    for(int i=0;i<=Skills.Count;i++)
    {
-    var r=new Rect(SkillsRect.x,SkillsRect.y+i*SkillHeight,SkillsRect.width,SkillHeight-6);bool active=Supplies?i==Skills.Count:i==skillIndex;bool focused=column==0&&active;
-    StoryUi.Panel(r,focused);if(active)StoryUi.Fill(new Rect(r.x+1,r.y+1,4,r.height-2),accent);
-    if(i==Skills.Count){GUI.Label(new Rect(r.x+12,r.y+11,r.width-24,24),Text("supplies"),row);continue;}
-    var p=model.Progress(Skills[i]);GUI.Label(new Rect(r.x+12,r.y+5,r.width-24,22),ProfessionsModel.Fill(Text("skill_line"),model.SkillName(Skills[i]),p.Level),row);
-    var bar=new Rect(r.x+12,r.yMax-11,r.width-24,5);StoryUi.Fill(bar,new Color(.12f,.2f,.25f));StoryUi.Fill(new Rect(bar.x,bar.y,bar.width*(p.AtMax?1f:p.Needed<=0?0f:Mathf.Clamp01((float)p.Current/p.Needed)),bar.height),model.Accent(Skills[i]));
+    var r=new Rect(SkillsRect.x+arrow,SkillsRect.y+i*SkillHeight,SkillsRect.width-arrow,SkillHeight-6);bool active=Supplies?i==Skills.Count:i==skillIndex;bool focused=column==0&&active;
+    PixelUi.Frame("button",r,active?UiState.Selected:UiState.Normal);if(focused)PixelUi.FocusArrow(r);
+    var inner=PixelUi.Inset("button_normal",r);
+    if(i==Skills.Count)
+    {
+     string supplies=Text("supplies");PixelText.Draw(inner,supplies,PixelText.Advance(supplies,TextTier.Body)<=inner.width?TextTier.Body:TextTier.Small,UiTones.Ink,null,TextAnchor.MiddleLeft,false);
+     if(focused)RenderedSelectedBounds=r;continue;
+    }
+    // Label on the top line (from 1 ui px under the frame top), the bar on the paper above the bottom shade of the button.
+    var face=PixelUi.Snap(r);var p=model.Progress(Skills[i]);string label=ProfessionsModel.Fill(Text("skill_line"),model.SkillName(Skills[i]),p.Level);
+    float bottom=face.yMax-4*ui.y,top=face.y+ui.y;var labelTier=PixelText.Advance(label,TextTier.Body)<=inner.width&&top+PixelText.LineHeight(TextTier.Body)+5*ui.y<=bottom?TextTier.Body:TextTier.Small;
+    float labelHeight=PixelText.LineHeight(labelTier);PixelText.Draw(new Rect(inner.x,top,inner.width,labelHeight),label,labelTier,UiTones.Ink,null,TextAnchor.UpperLeft,false);
+    float barTop=Math.Min(top+labelHeight,bottom-5*ui.y);
+    PixelUi.Bar(new Rect(inner.x,barTop,inner.width,Math.Max(5*ui.y,bottom-barTop)),p.AtMax?1f:p.Needed<=0?0f:Mathf.Clamp01((float)p.Current/p.Needed),"fill_xp");
     if(focused)RenderedSelectedBounds=r;
    }
    // Recipes, catch cards or food and drink.
+   float rowWidth=ListRect.width-28-arrow;
    GUI.BeginGroup(ListRect);
    for(int i=0;i<entries.Count;i++)
    {
-    var r=new Rect(0,i*RowHeight-scroll,ListRect.width-14,RowHeight-6);if(r.yMax<0||r.y>ListRect.height)continue;bool focused=column==1&&i==entryIndex;
-    StoryUi.Panel(r,focused);if(i==entryIndex)StoryUi.Fill(new Rect(r.x+1,r.y+1,4,r.height-2),accent);
-    var title=new GUIStyle(row);if(!entries[i].Ready)title.normal.textColor=new Color(.7f,.75f,.82f);
-    GUI.Label(new Rect(r.x+12,r.y+4,r.width-24,22),entries[i].Title,title);if(entries[i].Status!="")GUI.Label(new Rect(r.x+12,r.y+26,r.width-24,r.height-28),entries[i].Status,small);
+    var r=new Rect(arrow,i*RowHeight-scroll,rowWidth,RowHeight-6);if(r.yMax<0||r.y>ListRect.height)continue;bool focused=column==1&&i==entryIndex;
+    PixelUi.Frame("button",r,focused?UiState.Focus:i==entryIndex?UiState.Selected:UiState.Normal);if(focused)PixelUi.FocusArrow(r);
+    var face=PixelUi.Snap(r);var inner=PixelUi.Inset("button_normal",r);float top=face.y+ui.y,bottom=face.yMax-4*ui.y;
+    var entry=entries[i];var lineTier=PixelText.Advance(entry.Title,TextTier.Body)<=inner.width?TextTier.Body:TextTier.Small;float line=PixelText.LineHeight(lineTier);
+    PixelText.Draw(new Rect(inner.x,top,inner.width,line),entry.Title,lineTier,entry.Ready?UiTones.Ink:UiTones.InkDisabled,null,TextAnchor.UpperLeft,false);
+    if(entry.Status!="")
+    {
+     // Two status lines when they fit, else one joined line.
+     string status=entry.Status;if(PixelText.Height(status,TextTier.Small,inner.width)>bottom-top-line)status=status.Replace("\n","  ·  ");
+     PixelText.Draw(new Rect(inner.x,top+line,inner.width,Math.Max(0,bottom-top-line)),status,TextTier.Small,UiTones.InkQuiet);
+    }
     if(focused)RenderedSelectedBounds=new Rect(ListRect.x+r.x,ListRect.y+r.y,r.width,r.height);
    }
-   if(entries.Count==0)GUI.Label(new Rect(0,0,ListRect.width-14,ListRect.height),Supplies?Text("none"):model.SkillDescription(SelectedSkill),text);
-   GUI.EndGroup();StoryUi.Rail(new Rect(ListRect.x,ListRect.y,ListRect.width-10,ListRect.height),scroll,entries.Count*RowHeight);
-   // Sources, stock within reach and the effect of the selected line.
-   StoryUi.Panel(DetailRect);string body=DetailText();float bodyHeight=detail.CalcHeight(new GUIContent(body),DetailRect.width-24);detailScroll=Mathf.Clamp(detailScroll,0,Math.Max(0,bodyHeight-(DetailRect.height-16)));
-   GUI.BeginGroup(new Rect(DetailRect.x+12,DetailRect.y+8,DetailRect.width-24,DetailRect.height-16));GUI.Label(new Rect(0,-detailScroll,DetailRect.width-24,bodyHeight),body,detail);GUI.EndGroup();
-   bool goalFocused=column==2;var goal=new GUIStyle(row);if(!GoalAvailable)goal.normal.textColor=new Color(.42f,.5f,.56f);StoryUi.Button(GoalRect,GoalLabel,goal,true,goalFocused,GoalAvailable);if(goalFocused)RenderedSelectedBounds=GoalRect;
-   GUI.Label(HintRect,binding("ui_accept")+T(" maken / gebruiken · "," make / use · ")+binding("ui_prev_tab")+"/"+binding("ui_next_tab")+T(" eten & drinken · "," food & drink · ")+binding("ui_cancel")+T(" sluiten"," close"),small);
+   if(entries.Count==0)PixelText.Draw(new Rect(arrow,0,rowWidth,ListRect.height),Supplies?Text("none"):model.SkillDescription(SelectedSkill),TextTier.Body,UiTones.Ink);
+   GUI.EndGroup();PixelUi.RailFace(new Rect(ListRect.x,ListRect.y,ListRect.width-24,ListRect.height),scroll,entries.Count*RowHeight);
+   // Sources, stock within reach and the effect of the selected line, on an inner card that scrolls.
+   PixelUi.Frame("window_inner",DetailRect);var card=PixelUi.Inset("window_inner",DetailRect);var view=new Rect(card.x+2*ui.x,card.y+ui.y,Math.Max(0,card.width-4*ui.x),Math.Max(0,card.height-2*ui.y));
+   string body=DetailText();float bodyHeight=PixelText.Height(body,TextTier.Body,view.width);detailScroll=Mathf.Clamp(detailScroll,0,Math.Max(0,bodyHeight-view.height));
+   GUI.BeginGroup(view);PixelText.Draw(new Rect(0,-detailScroll,view.width,bodyHeight),body,TextTier.Body,UiTones.Ink);GUI.EndGroup();
+   bool goalFocused=column==2;string goalLabel=GoalLabel;
+   PixelUi.ButtonFace(GoalRect,goalLabel,goalFocused,GoalAvailable,PixelText.Advance(goalLabel,TextTier.Body)<=PixelUi.Inset("button_normal",GoalRect).width?TextTier.Body:TextTier.Small);if(goalFocused)RenderedSelectedBounds=GoalRect;
+   // The hint stays on the parchment: at 960x540 the Small line is lifted off the bottom frame.
+   float hintLine=PixelText.LineHeight(TextTier.Small),hintY=Math.Min(HintRect.y,content.yMax-hintLine);
+   PixelText.Draw(new Rect(HintRect.x,hintY,HintRect.width,Math.Max(hintLine,Math.Min(HintRect.yMax,content.yMax)-hintY)),binding("ui_accept")+T(" maken / gebruiken · "," make / use · ")+binding("ui_prev_tab")+"/"+binding("ui_next_tab")+T(" eten & drinken · "," food & drink · ")+binding("ui_cancel")+T(" sluiten"," close"),TextTier.Small,UiTones.InkQuiet,null,TextAnchor.MiddleLeft,false);
   }
  }
 }

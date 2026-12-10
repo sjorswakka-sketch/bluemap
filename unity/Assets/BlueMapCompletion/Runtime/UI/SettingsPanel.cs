@@ -11,7 +11,8 @@ namespace BlueMapMigration.Completion
  /// <summary>The settings screen: language and sound of your profile, and the switches of this computer.</summary>
  public sealed class SettingsPanel
  {
-  public sealed class Row{public string Id;public Func<string> Label;public Action<int> Change;}
+  /// <summary>A row: Switch is set for on/off rows (drawn as a switch), Level for the volume rows (drawn as a bar between ‹ ›).</summary>
+  public sealed class Row{public string Id;public Func<string> Label;public Action<int> Change;public Func<bool> Switch;public Func<float> Level;public bool Steps;}
   /// <summary>What the screen needs from whoever shows it: the pause menu of an adventure or the title screen.</summary>
   public sealed class Hooks
   {
@@ -27,12 +28,12 @@ namespace BlueMapMigration.Completion
   {
    catalog=sourceCatalog;bilingual=textTranslator??((nl,en)=>nl);hooks=hooks??new Hooks();
    string OnOff(bool on)=>on?bilingual("aan","on"):bilingual("uit","off");string Percent(double v)=>Mathf.RoundToInt((float)v*100)+"%";
-   void Add(string id,Func<string> label,Action<int> change)=>rows.Add(new Row{Id=id,Label=label,Change=change});
-   Add("language",()=>hooks.Locale()=="en"?"Language: English":"Taal: Nederlands",d=>hooks.ToggleLanguage());
-   Add("music",()=>bilingual("Muziek: ","Music: ")+Percent(hooks.Music()),d=>hooks.StepVolume(true,d));
-   Add("sound",()=>bilingual("Geluid: ","Sound: ")+Percent(hooks.Sound()),d=>hooks.StepVolume(false,d));
-   Add("mute",()=>bilingual("Alles dempen: ","Mute everything: ")+OnOff(hooks.Muted()),d=>hooks.ToggleMute());
-   void Switch(string key,string nl,string en)=>Add(key,()=>bilingual(nl,en)+": "+OnOff(GameSettings.Get(key)),d=>GameSettings.Toggle(key));
+   Row Add(string id,Func<string> label,Action<int> change){var row=new Row{Id=id,Label=label,Change=change};rows.Add(row);return row;}
+   Add("language",()=>hooks.Locale()=="en"?"Language: English":"Taal: Nederlands",d=>hooks.ToggleLanguage()).Steps=true;
+   var music=Add("music",()=>bilingual("Muziek: ","Music: ")+Percent(hooks.Music()),d=>hooks.StepVolume(true,d));music.Steps=true;music.Level=()=>(float)hooks.Music();
+   var sound=Add("sound",()=>bilingual("Geluid: ","Sound: ")+Percent(hooks.Sound()),d=>hooks.StepVolume(false,d));sound.Steps=true;sound.Level=()=>(float)hooks.Sound();
+   Add("mute",()=>bilingual("Alles dempen: ","Mute everything: ")+OnOff(hooks.Muted()),d=>hooks.ToggleMute()).Switch=()=>hooks.Muted();
+   void Switch(string key,string nl,string en)=>Add(key,()=>bilingual(nl,en)+": "+OnOff(GameSettings.Get(key)),d=>GameSettings.Toggle(key)).Switch=()=>GameSettings.Get(key);
    Switch("fullscreen","Volledig scherm","Full screen");Switch("rumble","Controller trilt bij klappen","Controller rumble on hits");
    Switch("camera_lead","Camera kijkt vooruit","Camera looks ahead");Switch("sparks","Vonken en schokgolven","Sparks and shock rings");
    Switch("living_world","Vuurvliegjes, vlinders, bladeren en voetsporen","Fireflies, butterflies, leaves and footprints");Switch("moving_water","Bewegend water","Moving water");
@@ -73,19 +74,50 @@ namespace BlueMapMigration.Completion
    if(accept&&!wasAccept&&Time.unscaledTime>=nextUse){Change(1);nextUse=Time.unscaledTime+.2f;}
    wasAccept=accept;wasBack=back;
   }
+  /// <summary>The light paper card behind the rows (window_inner).</summary>
+  public static readonly Rect ListRect=new Rect(PanelRect.x+26,RowTop-6,PanelRect.width-52,RowStep*13+8);
+  public string Hint=>bilingual("Omhoog/omlaag kiezen  ·  links/rechts of Enter wijzigen  ·  Esc terug","Up/down select  ·  left/right or Enter change  ·  Esc back");
+  public string Heading=>bilingual("Instellingen","Settings");
+  /// <summary>Every text this screen can show in the current language (for the glyph census).</summary>
+  public IEnumerable<string> Texts=>rows.Select(row=>row.Label()).Concat(new[]{Hint,Heading});
+  /// <summary>Width of the ‹ bar › cluster at the right of a value row, in logical units.</summary>
+  public const float StepsWidth=220;
+  /// <summary>The rect the label of a row may use: after the switch, or before the ‹ › cluster.</summary>
+  public Rect LabelRect(int index)
+  {
+   var rect=RowRect(index);var ui=PixelUi.UiPx;var row=rows[index];float left=rect.x+(row.Switch!=null?34:6)*ui.x,right=rect.xMax-(row.Steps?StepsWidth+8:6*ui.x);
+   return row.Id=="close"?PixelUi.Inset("button_normal",rect):new Rect(left,rect.y,Math.Max(0,right-left),rect.height);
+  }
   public void Draw(bool controller)
   {
-   if(!IsOpen)return;Draws++;var screen=new Rect(0,0,1152,648);StoryUi.Fill(screen,new Color(.03f,.05f,.11f,.9f));StoryUi.Panel(PanelRect);
-   var heading=StoryUi.Text(catalog,28);heading.normal.textColor=new Color(.94f,.83f,.61f);GUI.Label(new Rect(PanelRect.x+28,PanelRect.y+14,PanelRect.width-56,40),bilingual("Instellingen","Settings"),heading);
-   bool fits=StoryUi.Contains(screen,PanelRect);
+   if(!IsOpen)return;Draws++;var screen=new Rect(0,0,1152,648);if(TitlePanel.Showing)PixelUi.TitleBackdrop();else PixelUi.Dim();
+   PixelUi.Frame("window",PanelRect);var content=PixelUi.Inset("window",PanelRect);
+   var headingTier=PixelText.FitTier(ListRect.y-content.y);PixelText.Draw(new Rect(content.x+8,content.y,content.width-16,PixelText.LineHeight(headingTier)),Heading,headingTier,UiTones.Ink,null,TextAnchor.UpperLeft,false);
+   PixelUi.Frame("window_inner",ListRect);
+   bool fits=StoryUi.Contains(screen,PanelRect)&&StoryUi.Contains(content,ListRect);var ui=PixelUi.UiPx;
    for(int i=0;i<rows.Count;i++)
    {
-    var rect=RowRect(i);fits&=StoryUi.Contains(PanelRect,rect);var style=StoryUi.Text(catalog,18);string label=rows[i].Label();
-    while(style.fontSize>12&&style.CalcSize(new GUIContent(label)).x>rect.width-40)style.fontSize--;fits&=style.CalcSize(new GUIContent(label)).x<=rect.width-30;
-    if(StoryUi.Button(rect,label,style,controller,Selected==i)){Selected=i;Change(1);if(!IsOpen)return;}
+    var rect=RowRect(i);var row=rows[i];fits&=StoryUi.Contains(ListRect,rect);string label=row.Label();bool selected=Selected==i;
+    var area=LabelRect(i);var tier=TextTier.Body;while(tier>TextTier.Small&&PixelText.Measure(label,tier).x>area.width)tier--;fits&=PixelText.Measure(label,tier).x<=area.width;
+    if(row.Id=="close"){PixelUi.ButtonFace(rect,"",selected);PixelText.Draw(area,label,tier,UiTones.Ink,null,TextAnchor.MiddleCenter,false);}
+    else
+    {
+     if(selected)PixelUi.ButtonFace(rect,"",true);
+     if(row.Switch!=null)PixelUi.Icon(row.Switch()?"toggle_on":"toggle_off",new Rect(rect.x+6*ui.x,rect.y,24*ui.x+ui.x*.5f,rect.height));
+     PixelText.Draw(area,label,tier,UiTones.Ink,null,TextAnchor.MiddleLeft,false);
+    }
+    int step=0;
+    if(row.Steps)
+    {
+     float arrow=14*ui.x;var less=new Rect(rect.xMax-StepsWidth,rect.y,arrow,rect.height);var more=new Rect(rect.xMax-arrow-4*ui.x,rect.y,arrow,rect.height);
+     if(PixelUi.Step(less,false,selected))step=-1;if(PixelUi.Step(more,true,selected))step=1;
+     if(row.Level!=null){float h=Math.Min(rect.height-2*ui.y,8*ui.y);PixelUi.Bar(new Rect(less.xMax+4*ui.x,rect.y+(rect.height-h)/2,more.x-less.xMax-8*ui.x,h),row.Level(),"fill_progress");}
+    }
+    if(controller)continue;
+    if(step!=0){Selected=i;Change(step);if(!IsOpen)return;}
+    else if(PixelUi.Clicked(rect)){Selected=i;Change(1);if(!IsOpen)return;}
    }
-   var small=StoryUi.Text(catalog,14);small.normal.textColor=StoryUi.Quiet;small.alignment=TextAnchor.MiddleCenter;
-   GUI.Label(new Rect(PanelRect.x,PanelRect.yMax-34,PanelRect.width,24),bilingual("Omhoog/omlaag kiezen  ·  links/rechts of Enter wijzigen  ·  Esc terug","Up/down select  ·  left/right or Enter change  ·  Esc back"),small);
+   PixelText.Draw(new Rect(content.x,content.yMax-PixelText.LineHeight(TextTier.Small),content.width,PixelText.LineHeight(TextTier.Small)),Hint,TextTier.Small,UiTones.InkQuiet,null,TextAnchor.UpperCenter,false);
    LayoutFits=fits;
   }
  }

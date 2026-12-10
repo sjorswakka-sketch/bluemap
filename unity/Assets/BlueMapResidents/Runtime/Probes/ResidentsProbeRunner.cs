@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Inventory;
 using BlueMapMigration.Persistence;
@@ -314,7 +315,7 @@ namespace BlueMapMigration.Residents
 
                 string privateRoot = Path.Combine(output, "private-residents-ui");
                 if (Directory.Exists(privateRoot)) throw new IOException("Fresh private kitchen layout directory required");
-                Directory.CreateDirectory(privateRoot); bool layouts = true; int layoutCaptures = 0;
+                Directory.CreateDirectory(privateRoot); bool layouts = true; int layoutCaptures = 0; bool pixels = true;
                 foreach (string language in new[] { "nl", "en" })
                 foreach (int width in new[] { 1152, 960 })
                 {
@@ -327,6 +328,15 @@ namespace BlueMapMigration.Residents
                     layouts &= route.ResidentsKitchen.LayoutFits && route.ResidentsKitchen.SelectionVisible
                         && route.ResidentsKitchen.RenderedSelectedBounds.width > 0
                         && StoryUi.Contains(ResidentsKitchenView.PanelRect, route.ResidentsKitchen.RenderedSelectedBounds);
+                    {
+                        // Style 2: the kitchen window lies on the ui-px grid, inside the screen, with frames and glyphs drawn and nothing from the default skin.
+                        float u = PixelUi.U; var panel = route.ResidentsKitchen.RenderedPanelScreen; bool Whole(float v) => Mathf.Abs(v / u - Mathf.Round(v / u)) < .01f;
+                        bool grid = panel.width > 0 && Whole(panel.x) && Whole(panel.y) && Whole(panel.xMax) && Whole(panel.yMax)
+                            && panel.x >= 0 && panel.y >= 0 && panel.xMax <= width + .01f && panel.yMax <= height + .01f;
+                        bool drawn = PixelUi.Frames > 0 && PixelText.Glyphs > 0 && PixelUi.FallbackCalls == 0 && PixelUi.MissingPieces == 0 && PixelText.Ready;
+                        if (!(grid && drawn)) Debug.Log("Residents detail kitchen pixels " + language + "-" + width + ": panel=" + panel + " u=" + u + " frames=" + PixelUi.Frames + " glyphs=" + PixelText.Glyphs + " fallback=" + PixelUi.FallbackCalls + " missing=" + PixelUi.MissingPieces);
+                        pixels &= grid && drawn;
+                    }
                     var image = ScreenCapture.CaptureScreenshotAsTexture();
                     try
                     {
@@ -381,6 +391,7 @@ namespace BlueMapMigration.Residents
                     && route.Residents.Kitchen.Result != "" && !route.Residents.Kitchen.Working
                     && devices.All(device => device.added && !device.native));
                 check("residents_native_kitchen_nl_en_responsive_layout", layouts && layoutCaptures == 4);
+                check("residents_ui_style2_kitchen_pixel_grid", pixels && layoutCaptures == 4);
             }
             finally
             {

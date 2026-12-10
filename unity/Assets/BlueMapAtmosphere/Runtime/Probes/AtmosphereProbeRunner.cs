@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Inventory;
 using BlueMapMigration.Persistence;
@@ -76,6 +77,17 @@ namespace BlueMapMigration.Atmosphere
             File.WriteAllText(Path.Combine(output, "atmosphere-result.json"), JsonUtility.ToJson(Last, true));
             Debug.Log("Atmosphere native proof: " + checks.Count + " checks");
         }
+
+        // A screen-px rect lies on the ui-px grid when every edge is a whole multiple of PixelUi.U.
+        static bool OnGrid(Rect px)
+        {
+            float u = PixelUi.U; bool Whole(float v) => Mathf.Abs(v / u - Mathf.Round(v / u)) < .01f;
+            return u >= 1 && px.width > 0 && px.height > 0 && Whole(px.x) && Whole(px.y) && Whole(px.xMax) && Whole(px.yMax);
+        }
+
+        // The style-2 pixel UI drew this frame: frames and glyphs, on the grid, without the default skin or missing pieces.
+        static bool PixelUiDrawn() => PixelUi.Frames > 0 && PixelText.Glyphs > 0 && PixelUi.CountedFrame == Time.frameCount && OnGrid(PixelUi.LastFrameScreen)
+            && PixelUi.FallbackCalls == 0 && PixelUi.MissingPieces == 0 && PixelText.Ready;
 
         static bool Near(Color a, Color b) => Mathf.Abs(a.r - b.r) < .01f && Mathf.Abs(a.g - b.g) < .01f && Mathf.Abs(a.b - b.b) < .01f;
 
@@ -175,6 +187,11 @@ namespace BlueMapMigration.Atmosphere
             yield return new WaitForEndOfFrame(); bool drawn = map.Draws > 0 && map.InfoFits && WorldMapPanel.Regions.Length == 19; Capture("atlas");
             if (!(opened && here && hidden && visited && stepped && drawn)) Detail("atlas", ("opened", opened), ("here", here), ("hidden", hidden), ("visited", visited), ("stepped", stepped), ("drawn", drawn), ("region", map.RegionId), ("count", map.VisitedCount));
             check("atmosphere_native_atlas_regions_names_and_steps", opened && here && hidden && visited && stepped && drawn);
+            bool atlasPixels = PixelUiDrawn() && map.MarkersDrawn == WorldMapPanel.Regions.Length && map.SelectedLabelDrawn && map.LabelsDrawn > 0;
+            bool atlasGlyphs = PixelText.MissingGlyphs(map.InfoText) == "" && WorldMapPanel.Regions.All(r => PixelText.MissingGlyphs(map.RegionTitle(r.Id)) == "")
+                && PixelText.MissingGlyphs(route.Translate("Wereldkaart") + route.Translate("Kaart") + route.Translate("Onbekend gebied") + route.Translate("Onbekende plek")) == "";
+            if (!(atlasPixels && atlasGlyphs)) Detail("atlas_pixels", ("frames", PixelUi.Frames), ("glyphs", PixelText.Glyphs), ("counted", PixelUi.CountedFrame), ("frame", Time.frameCount), ("last", PixelUi.LastFrameScreen), ("piece", PixelUi.LastFramePiece), ("fallback", PixelUi.FallbackCalls), ("missing", PixelUi.MissingPieces), ("markers", map.MarkersDrawn), ("labels", map.LabelsDrawn), ("selectedLabel", map.SelectedLabelDrawn), ("coverage", atlasGlyphs));
+            check("atmosphere_ui_style2_atlas_pixel_grid", atlasPixels && atlasGlyphs);
             route.CloseModal();
 
             // --- Travel between discovered altars ---
@@ -216,9 +233,14 @@ namespace BlueMapMigration.Atmosphere
             bool known = beasts.Count == route.Encounter.EnemyKinds.Count && beasts.Count > 20 && beasts.Count(r => r.Known) == 1 && beasts.First(r => r.Id == "slime").Mark == "x3" && beasts.Where(r => !r.Known).All(r => r.Title == "???");
             for (int i = 0; i < 14; i++) route.Records.Move(1);
             yield return new WaitForEndOfFrame(); bool scrolled = route.Records.Selected == 14 && route.Records.SelectionVisible && route.Records.DetailFits && route.Records.Draws > 0; Capture("bestiary");
+            bool bookPixels = PixelUiDrawn() && route.Records.RowsDrawn > 0;
             route.Records.SetTab("achievements"); bool switched = route.Records.Rows.Count == 40;
             if (!(book && known && scrolled && switched)) Detail("bestiary", ("book", book), ("known", known), ("count", beasts.Count), ("scrolled", scrolled), ("switched", switched));
             check("atmosphere_native_bestiary_known_and_hidden", book && known && scrolled && switched);
+            string BookText(IEnumerable<RecordRow> list) => String.Concat(list.Select(r => r.Title + r.Detail + r.Mark));
+            bool bookGlyphs = PixelText.MissingGlyphs(BookText(beasts) + BookText(route.Records.Achievements()) + route.Translate("Prestaties") + route.Translate("Beestenboek")) == "";
+            if (!(bookPixels && bookGlyphs)) Detail("bestiary_pixels", ("pixels", bookPixels), ("rows", route.Records.RowsDrawn), ("glyphs", bookGlyphs), ("missing", PixelText.MissingGlyphs(BookText(beasts) + BookText(route.Records.Achievements()))));
+            check("atmosphere_ui_style2_records_pixel_grid", bookPixels && bookGlyphs);
             route.CloseModal();
 
             // --- Language, volume and mute can be changed while playing ---

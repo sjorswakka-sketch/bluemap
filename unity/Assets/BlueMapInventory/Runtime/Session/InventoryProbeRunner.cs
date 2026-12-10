@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Persistence;
 using BlueMapMigration.Phase6;
@@ -31,6 +32,9 @@ namespace BlueMapMigration.Inventory
         static FoundationValue Get(FoundationValue value,string key,FoundationValue fallback)=>InventoryModel.Get(value,key,fallback);
         static string Spawn(FoundationWorldSnapshot snapshot)=>snapshot.Arrivals.FirstOrDefault(row=>row.Name=="start")?.Name??snapshot.Arrivals[0].Name;
         static void At(PlayerWorld world,Vector2 position){world.Teleport(position);world.Step(0,new MotionInput{Direction=Vector2.zero});}
+        static bool OnUiGrid(Rect px){float u=PixelUi.U;bool On(float v)=>Mathf.Abs(v/u-Mathf.Round(v/u))<.01f;return px.width>0&&px.height>0&&On(px.x)&&On(px.y)&&On(px.width)&&On(px.height);}
+        // A frame drawn inward stays inside its logical (1152x648) rect once that rect is mapped to screen px.
+        static bool InsideLogical(Rect px,Rect logical){float sx=Screen.width/1152f,sy=Screen.height/648f;return px.xMin>=logical.xMin*sx-.01f&&px.yMin>=logical.yMin*sy-.01f&&px.xMax<=logical.xMax*sx+.01f&&px.yMax<=logical.yMax*sy+.01f;}
         static bool Visible(PlayerWorld world,string address)=>world.RoutePresentation.Objects.TryGetValue(address,out var obj)&&obj.activeSelf;
         static void FreshLootState(FoundationGameState state)
         {
@@ -188,6 +192,14 @@ namespace BlueMapMigration.Inventory
             string notice=route.ItemNotices.LastOrDefault()??"";yield return new WaitForEndOfFrame();
             bool separate=route.Hud.ReceiptsVisible&&route.Hud.LastReceiptBounds.Count>0&&route.Hud.LastMessageBounds.width>0&&route.Hud.LastReceiptBounds.All(bounds=>!bounds.Overlaps(route.Hud.LastMessageBounds))&&route.Message!=""&&notice.Contains(route.Translate(route.Gameplay.ItemName("hs_grape")));
             Check("inventory_item_receipts_separate_message_lane",separate);
+            // Style 2: every receipt is a toast frame drawn inward on the ui-px grid of the screen, with bitmap text that fits and has every glyph.
+            var receiptScreens=route.Hud.LastReceiptScreens.ToArray();var receiptRects=route.Hud.LastReceiptBounds.ToArray();
+            bool receiptPixels=receiptScreens.Length>0&&receiptScreens.Length==receiptRects.Length&&Enumerable.Range(0,receiptRects.Length).All(i=>OnUiGrid(receiptScreens[i])&&InsideLogical(receiptScreens[i],receiptRects[i]))
+                &&route.Hud.ReceiptTextFits&&route.Hud.MessageTextFits&&PixelUi.Frames>0&&PixelText.Glyphs>0&&PixelUi.CountedFrame==Time.frameCount&&PixelUi.MissingPieces==0&&PixelText.Ready
+                &&PixelText.MissingGlyphs(notice)==""&&PixelText.MissingGlyphs(route.Message)=="";
+            if(!receiptPixels)Debug.Log("Inventory detail receipt pixels: u="+PixelUi.U+" screens="+string.Join(";",receiptScreens.Select(r=>r.ToString()))+" bounds="+string.Join(";",receiptRects.Select(r=>r.ToString()))+" fits="+route.Hud.ReceiptTextFits+"/"+route.Hud.MessageTextFits+" frames="+PixelUi.Frames+" glyphs="+PixelText.Glyphs+" counted="+PixelUi.CountedFrame+"/"+Time.frameCount+" missing="+PixelUi.MissingPieces+" glyphsMissing="+PixelText.MissingGlyphs(notice)+PixelText.MissingGlyphs(route.Message));
+            // The default-skin proof of the HUD lane is part of this check: inventory_ui_style2_no_default_skin is emitted once, by InventoryUiProbeRunner.
+            Check("inventory_ui_style2_receipts_pixel_grid",receiptPixels&&PixelUi.FallbackCalls==0);
             var notices=route.ItemNotices.ToArray();route.OpenInventory();route.Tick(9);yield return new WaitForEndOfFrame();bool pausedNotices=route.ItemNotices.SequenceEqual(notices)&&!route.Hud.ReceiptsVisible;
             route.CloseModal();yield return new WaitForEndOfFrame();bool resumed=route.Hud.ReceiptsVisible&&route.ItemNotices.SequenceEqual(notices);route.Tick(4.6);
             Check("inventory_item_receipts_pause_in_menus",pausedNotices&&resumed&&route.ItemNotices.Count==0);

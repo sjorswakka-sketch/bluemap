@@ -31,7 +31,7 @@ PREVIEW_VERSIONS = {3: PREVIEW_VERSION, 6: "0.2.0-phase6", 7: "0.3.0-phase7",
                     21: "0.17.0-phase21", 22: "0.18.0-phase22",
                     23: "0.19.0-phase23", 24: "0.20.0-phase24", 25: "0.21.0-phase25",
                     26: "0.22.0-phase26", 27: "0.23.0-phase27", 28: "0.24.0-phase28",
-                    29: "0.25.0-phase29", 30: "0.26.0-phase30", 31: "0.27.0-phase31", 32: "0.28.0-phase32", 33: "0.29.0-phase33", 34: "0.30.0-phase34", 35: "0.31.0-phase35", 36: "0.32.0-phase36", 37: "0.33.0-phase37", 38: "0.34.0-phase38", 39: "0.35.0-phase39", 40: "0.36.0-phase40", 41: "0.37.0-phase41", 42: "0.38.0-phase42", 43: "0.39.0-phase43", 44: "0.40.0-phase44", 45: "0.41.0-phase45", 46: "0.42.0-phase46", 47: "0.43.0-phase47", 48: "0.44.0-phase48", 49: "0.45.0-phase49", 50: "0.46.0-phase50", 51: "0.47.0-phase51", 52: "0.48.0-phase52", 53: "0.49.0-phase53", 54: "0.50.0-phase54", 55: "0.51.0-phase55", 56: "0.52.0-phase56", 57: "0.53.0-phase57", 58: "0.54.0-phase58", 59: "0.55.0-phase59", 60: "0.56.0-phase60", 61: "0.57.0-phase61", 62: "0.58.0-phase62", 63: "0.59.0-phase63", 64: "0.60.0-phase64", 65: "0.61.0-phase65", 66: "0.62.0-phase66", 67: "0.63.0-phase67", 68: "0.64.0-phase68", 69: "0.65.0-phase69", 70: "0.66.0-phase70", 71: "0.67.0-phase71", 72: "0.68.0-phase72", 73: "0.69.0-phase73", 74: "0.70.0-phase74", 75: "0.71.0-phase75", 76: "0.72.0-phase76"}
+                    29: "0.25.0-phase29", 30: "0.26.0-phase30", 31: "0.27.0-phase31", 32: "0.28.0-phase32", 33: "0.29.0-phase33", 34: "0.30.0-phase34", 35: "0.31.0-phase35", 36: "0.32.0-phase36", 37: "0.33.0-phase37", 38: "0.34.0-phase38", 39: "0.35.0-phase39", 40: "0.36.0-phase40", 41: "0.37.0-phase41", 42: "0.38.0-phase42", 43: "0.39.0-phase43", 44: "0.40.0-phase44", 45: "0.41.0-phase45", 46: "0.42.0-phase46", 47: "0.43.0-phase47", 48: "0.44.0-phase48", 49: "0.45.0-phase49", 50: "0.46.0-phase50", 51: "0.47.0-phase51", 52: "0.48.0-phase52", 53: "0.49.0-phase53", 54: "0.50.0-phase54", 55: "0.51.0-phase55", 56: "0.52.0-phase56", 57: "0.53.0-phase57", 58: "0.54.0-phase58", 59: "0.55.0-phase59", 60: "0.56.0-phase60", 61: "0.57.0-phase61", 62: "0.58.0-phase62", 63: "0.59.0-phase63", 64: "0.60.0-phase64", 65: "0.61.0-phase65", 66: "0.62.0-phase66", 67: "0.63.0-phase67", 68: "0.64.0-phase68", 69: "0.65.0-phase69", 70: "0.66.0-phase70", 71: "0.67.0-phase71", 72: "0.68.0-phase72", 73: "0.69.0-phase73", 74: "0.70.0-phase74", 75: "0.71.0-phase75", 76: "0.72.0-phase76", 77: "0.73.0-phase77"}
 RESIDENTS_THIRD_PARTY_NOTICE = '''Godot Engine (4.4.1) AStarGrid2D and SortArray behavior adaptation.
 https://github.com/godotengine/godot/tree/4.4.1-stable/core/math/a_star_grid_2d.cpp
 https://github.com/godotengine/godot/tree/4.4.1-stable/core/templates/sort_array.h
@@ -375,6 +375,8 @@ PROFESSIONS_DETAIL_CHECKS = {
     "professions_native_shop_rows_and_purchase", "professions_native_fishing_rod_gate",
     "professions_native_fishing_catch_once", "professions_native_reload_keeps_progress_without_duplicates",
     "professions_native_three_rendered_captures", "professions_no_personal_saves_used",
+    "professions_ui_style2_pixel_grid", "professions_ui_style2_book_grid_all_sizes", "professions_ui_style2_glyph_coverage",
+    "professions_ui_style2_no_default_skin",
 }
 PROFESSIONS_FIELDS = {"schemaVersion", "identity", "success", "gameSaveAccessed", "checks"}
 HOME_CHECKS = {"home_runtime_verified", "automated_audio_silent"}
@@ -387,6 +389,7 @@ HOME_DETAIL_CHECKS = {
     "home_native_yard_paths_fence_and_gate", "home_native_yard_gate_opens_and_closes",
     "home_native_yard_station_move_store_and_expand", "home_native_reload_keeps_house_and_yard",
     "home_native_three_rendered_captures", "home_no_personal_saves_used",
+    "home_ui_style2_menu_and_yard_pixels", "home_ui_style2_designer_pixels",
 }
 HOME_FIELDS = {"schemaVersion", "identity", "success", "gameSaveAccessed", "checks"}
 FARM_CHECKS = {"farm_runtime_verified", "automated_audio_silent"}
@@ -400,6 +403,7 @@ FARM_DETAIL_CHECKS = {
     "farm_native_compost_wine_and_honey", "farm_native_fertilize_harvest_all_and_help",
     "farm_native_reload_keeps_garden", "farm_native_water_types_named", "farm_native_wild_grapes",
     "farm_native_three_rendered_captures", "farm_no_personal_saves_used",
+    "farm_ui_style2_pixel_menus",
 }
 FARM_FIELDS = {"schemaVersion", "identity", "success", "gameSaveAccessed", "checks"}
 AREAS_CHECKS = {"areas_runtime_verified", "automated_audio_silent"}
@@ -414,6 +418,7 @@ AREAS_DETAIL_CHECKS = {
     "areas_native_bow_targets_and_shooting_range", "areas_native_ferry_and_coast_overview",
     "areas_native_reload_keeps_choices", "areas_native_three_rendered_captures",
     "areas_no_personal_saves_used",
+    "areas_ui_style2_coast_menus",
 }
 AREAS_FIELDS = {"schemaVersion", "identity", "success", "gameSaveAccessed", "checks"}
 ATMOSPHERE_CHECKS = {"atmosphere_runtime_verified", "automated_audio_silent"}
@@ -433,6 +438,7 @@ ATMOSPHERE_DETAIL_CHECKS = {
     "atmosphere_native_reload_keeps_records",
     "atmosphere_native_three_rendered_captures",
     "atmosphere_no_personal_saves_used",
+    "atmosphere_ui_style2_atlas_pixel_grid", "atmosphere_ui_style2_records_pixel_grid",
 }
 ATMOSPHERE_FIELDS = {"schemaVersion", "identity", "success", "gameSaveAccessed", "checks"}
 COMPLETION_CHECKS = {"completion_runtime_verified", "automated_audio_silent"}
@@ -1248,6 +1254,7 @@ def _instructions(identity: dict) -> bytes:
         21: "Migratiefase 21: het uur van de dag, donkere grotten, weer, lamplicht en achtergrondgeluid, de wereldkaart (N), snelreizen tussen altaren, prestaties (T), het beestenboek (B) en taal en geluid in het pauzemenu; nog niet de volledige overgezette game.\n",
         22: "Migratiefase 22: het einde met epiloog en aftiteling, Nieuw spel+, een veilige kopie terug naar de Godot-game, gemeten beeldtijden en een lange speelsessie door alle 37 gebieden. Unity is nog niet de hoofdversie; dat is de laatste fase.\n",
         23: "Fase 23: Unity is de hoofdversie. De game begint met een titelscherm (Doorgaan, Nieuw spel, Nieuw spel+, geluid, bediening, opslag en import) en de openingspagina's, en toont je levens als hartjes. Nog niet alles uit de Godot-game is overgezet; zie de pagina van fase 23 op GitHub.\n",
+        77: "Versie 0.73: de hele UI in stijl 2. Het menu, alle vensters, knoppen, dialogen, de rugzak, de kaart, de winkel, het titelscherm en de HUD zijn opnieuw getekend in hout en perkament, met een eigen pixellettertype dat even scherp is als de wereld.",
         76: "Versie 0.72: de nieuwe look is nu gewoon de game. De schakelaar Nieuwe look bij Instellingen is weg: de hele wereld, alle figuren, voorwerpen, projectielen, wapens en iconen staan altijd in stijl 2, met 32 pixels per tegel in hele veelvouden op elk scherm; een eerder opgeslagen keuze voor de oude look wordt niet meer gebruikt.",
         75: "Versie 0.71: de rest van de wereld in stijl 2. De tempel, de arena, de dieptes, de getijdenholte, alle kamers en huizen, het meer, het Dauwbos en de mistige tuin zijn opnieuw getekend, net als alle overige losse tekeningen (bijenkorven, vaten, boomgaard, bewoners met hun spullen, de grote decorstukken), de pijlen en andere projectielen, de zwaarden en de boog in de hand en alle iconen van voorwerpen, op 32 pixels per tegel, met vijf harde tinten per materiaal en licht van linksboven.",
         74: "Versie 0.70: de kluis en de ruïnes in stijl 2. De vloer, de muren, de scheuren en de zuilen van De Vergeten Ruïne en de kluis onder het moeras zijn opnieuw getekend, net als de boekenkasten, de drie platen, de schietschijf, de gedenksteen, het dagboek en het reliëf, op 32 pixels per tegel, met vijf harde tinten per materiaal en licht van linksboven.",

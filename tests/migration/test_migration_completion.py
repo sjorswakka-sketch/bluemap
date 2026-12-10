@@ -84,6 +84,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[74], '0.70.0-phase74')
         self.assertEqual(package.PREVIEW_VERSIONS[75], '0.71.0-phase75')
         self.assertEqual(package.PREVIEW_VERSIONS[76], '0.72.0-phase76')
+        self.assertEqual(package.PREVIEW_VERSIONS[77], '0.73.0-phase77')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -109,7 +110,9 @@ class CompletionContractTests(unittest.TestCase):
         for sheet in hero.values():
             self.assertEqual((sheet['file'], sheet['width'], sheet['height'], sheet['pivotX'], sheet['pivotY'], sheet['pixelsPerUnit']), ('hero', 64, 96, 0.5, 0.0625, 32))
             self.assertEqual(sheet['frames'], {'idle': 6, 'walk': 8, 'run': 8, 'act': 6}[sheet['id'].rsplit(':', 1)[1]])
-        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (689, 3185))
+        self.assertEqual((len(index['sheets']), sum(s['frames'] for s in index['sheets'])), (700, 3199))
+        # The style-2 UI (0.73): eleven sheets appended after the icons (frames, buttons, widgets, HUD, the two font tiers, title, loading layers).
+        self.assertEqual([(s['id'], s['frames']) for s in index['sheets'][689:]], [('ui:' + n, 4 if n == 'loading_anim' else 1) for n in ('frames', 'buttons', 'widgets', 'hud', 'font_body', 'font_small', 'title', 'loading_bg', 'loading_card', 'loading_bar', 'loading_anim')])
         # The first creatures: one sheet each, as many frames as the original sheet, on cells twice as large.
         foes = index['sheets'][247:285]
         self.assertEqual([s['id'] for s in foes], ['foe:' + n for n in ('slime', 'slime_red', 'slime_blue', 'bat', 'trail_hare', 'trail_moth', 'trail_gull', 'trail_fox', 'npc_muis',
@@ -400,9 +403,10 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual((len(icon_rows), sum(s['frames'] for s in icon_rows), {s['file'] for s in icon_rows}, {s['width'] for s in icon_rows}), (22, 227, {'icons'}, {32}))
         self.assertEqual([s['frames'] for s in icon_rows if s['id'] in ('icon:items', 'icon:items_beroepen', 'icon:items_equipment', 'icon:heart')], [1, 14, 65, 10])
         self.assertTrue((art / 'icons.bytes').read_bytes().startswith(b'\x89PNG'))
-        self.assertIn('BlueMapMigration.Completion.PixelIcons.Draw(model.ItemSheet(id), model.ItemIcon(id), rect)', (ROOT / 'unity/Assets/BlueMapInventory/Runtime/UI/InventoryPanel.cs').read_text(encoding='utf-8'))
-        self.assertIn('BlueMapMigration.Completion.PixelIcons.Draw(model.Inventory.ItemSheet(id),model.Inventory.ItemIcon(id),rect)', (ROOT / 'unity/Assets/BlueMapProgression/Runtime/UI/ProgressionPanel.cs').read_text(encoding='utf-8'))
-        self.assertIn('int times=Mathf.Max(1,Mathf.FloorToInt(Mathf.Min(rect.width,rect.height)/cell.width));', (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelIcons.cs').read_text(encoding='utf-8'))
+        self.assertIn('PixelIcons.Draw(model.ItemSheet(id), model.ItemIcon(id), rect)', (ROOT / 'unity/Assets/BlueMapInventory/Runtime/UI/InventoryPanel.cs').read_text(encoding='utf-8'))
+        self.assertIn('PixelIcons.Draw(model.Inventory.ItemSheet(id),model.Inventory.ItemIcon(id),rect)', (ROOT / 'unity/Assets/BlueMapProgression/Runtime/UI/ProgressionPanel.cs').read_text(encoding='utf-8'))
+        # Style-2 UI (0.73): the whole-number enlargement is now taken on the ui-px grid of the screen.
+        self.assertIn('int times=Mathf.Max(1,Mathf.FloorToInt(Mathf.Min(px.width/(w*u),px.height/(h*u))+.001f));', (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelIcons.cs').read_text(encoding='utf-8'))
         # What flies: one sheet of 64-pixel frames; what has a direction in 24 directions, never turned.
         self.assertEqual([(s['id'], s['frames'], s['file'], s['width']) for s in index['sheets'][659:667]], [(n, f, 'shots', 64) for n, f in (('shot:arrow', 24), ('shot:bolt', 24), ('shot:shard', 24), ('shot:shard:lit', 24), ('shot:thorn', 24), ('shot:rock', 8), ('shot:slime', 4), ('shot:orb', 4))])
         self.assertTrue((art / 'shots.bytes').read_bytes().startswith(b'\x89PNG'))

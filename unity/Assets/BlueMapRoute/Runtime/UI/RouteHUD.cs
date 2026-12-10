@@ -1,16 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Foundation;
+using BlueMapMigration.Residents;
 using UnityEngine;
 
 namespace BlueMapMigration.Route
 {
-    // Quiet in-world HUD; item notices have their own right-hand lane.
+    // Quiet in-world HUD in style 2 (wood cards, parchment toasts, gold banners); item notices have their own right-hand lane.
     public sealed class RouteHUD
     {
         private readonly RouteWorldController route;
-        private GUIStyle text,title,small,wrap;
         public string StoryTrackerText{get;set;}="";
         public bool LayoutProofActive{get;set;}
         public string SignSpeaker="";
@@ -26,116 +27,169 @@ namespace BlueMapMigration.Route
         public Rect LastAmmoBounds {get;private set;}
         public IReadOnlyList<Rect> LastReceiptBounds=>receiptBounds;
         public bool ReceiptsVisible=>receiptBounds.Count>0;
+        /// <summary>Every receipt text of the last draw fits its toast on the PixelText metrics.</summary>
+        public bool ReceiptTextFits {get;private set;}=true;
+        private readonly List<Rect> receiptScreens=new List<Rect>();
+        /// <summary>The toast of each receipt in screen px as drawn on the last Repaint (edges on the ui-px grid).</summary>
+        public IReadOnlyList<Rect> LastReceiptScreens=>receiptScreens;
+        /// <summary>The message text fits its toast on the PixelText metrics.</summary>
+        public bool MessageTextFits {get;private set;}=true;
+        /// <summary>The clock icon of the last draw: clock_sun, clock_low_sun or clock_moon ("" without a clock).</summary>
+        public string LastClockIcon {get;private set;}="";
         public RouteHUD(RouteWorldController controller){route=controller;}
         private string T(string nl,string en)=>route.T(nl,en);
-        private void Styles()
-        {
-            text=new GUIStyle(GUI.skin.label){fontSize=16,normal={textColor=new Color(.91f,.93f,.86f)}};
-            title=new GUIStyle(text){fontSize=21,fontStyle=FontStyle.Bold};small=new GUIStyle(text){fontSize=13,normal={textColor=new Color(.69f,.79f,.76f)}};wrap=new GUIStyle(text){wordWrap=true};
-        }
-        private static void Panel(Rect rect)
-        {GUI.color=new Color(.035f,.072f,.078f,.94f);GUI.DrawTexture(rect,Texture2D.whiteTexture);GUI.color=new Color(.33f,.52f,.47f,.9f);GUI.DrawTexture(new Rect(rect.x,rect.y,rect.width,2),Texture2D.whiteTexture);GUI.color=Color.white;}
-        private void Label(float x,float y,float w,string value,GUIStyle style=null,float height=28)=>GUI.Label(new Rect(x,y,w,height),value,style??text);
+        // Text on the wood cards gets the wood-0 shadow; text on parchment, paper and buttons has none.
+        private static void OnWood(Rect r,string s,TextTier tier,TextAnchor align=TextAnchor.UpperLeft,bool wrap=true,Color? ink=null)=>PixelText.DrawAuto(r,s,tier,ink??UiTones.InkOnWood,align,wrap);
+        private static void OnPaper(Rect r,string s,TextTier tier,TextAnchor align=TextAnchor.UpperLeft,bool wrap=true,Color? ink=null)=>PixelText.Draw(r,s,tier,ink??UiTones.Ink,null,align,wrap);
+        private static TextTier Shrink(string s,TextTier tier,float width,float height){while(tier>TextTier.Small&&PixelText.Measure(s,tier,width).y>height)tier--;return tier;}
+        private static TextTier ShrinkLine(string s,TextTier tier,float width){while(tier>TextTier.Small&&PixelText.Measure(s,tier).x>width)tier--;return tier;}
+        private static TextTier Title(float room)=>PixelText.LineHeight(TextTier.Large)<=room?TextTier.Large:TextTier.Body;
+        private static void Card(Rect r)=>PixelUi.Frame("hud_card",r);
+        private static void Toast(Rect r)=>PixelUi.Frame("toast",r);
         private bool Button(Rect rect,string label,bool selected=false)
         {
-            var old=GUI.enabled;GUI.enabled=old&&!route.ControllerActive;
-            var style=new GUIStyle(GUI.skin.button){font=GUI.skin.font,fontSize=16,alignment=TextAnchor.MiddleLeft,padding=new RectOffset(14,10,5,5)};
-            var color=GUI.backgroundColor;GUI.backgroundColor=selected?new Color(.38f,.70f,.56f):new Color(.19f,.30f,.29f);
-            bool clicked=GUI.Button(rect,(selected?"›  ":"   ")+label,style);GUI.backgroundColor=color;GUI.enabled=old;return clicked;
+            // The face is always drawn; with a controller the selection moves the focus and mouse clicks are ignored (as before).
+            PixelUi.ButtonFace(rect,label,selected,true,TextTier.Body,TextAnchor.MiddleCenter);
+            return GUI.enabled&&!route.ControllerActive&&PixelUi.Clicked(rect);
         }
         public void Draw()
         {
             if(LayoutProofActive)return;
-            Styles();var game=route.Gameplay;var state=game.State;receiptBounds.Clear();LastMessageBounds=Rect.zero;LastTrackerBounds=Rect.zero;LastTechniqueBounds=Rect.zero;LastAmmoBounds=Rect.zero;TrackerTextFits=true;
-            Panel(new Rect(18,16,298,118));var areaTitle=new GUIStyle(title);while(areaTitle.fontSize>11&&areaTitle.CalcSize(new GUIContent(route.AreaName)).x>270)areaTitle.fontSize--;Label(32,24,270,route.AreaName,areaTitle);
-            DrawHearts(32,56,(int)state.Hp,(int)game.MaxHp);
-            GUI.color=new Color(.22f,.30f,.27f);GUI.DrawTexture(new Rect(32,92,270,7),Texture2D.whiteTexture);
-            GUI.color=route.World.Motor.Stamina.Exhausted?new Color(.85f,.46f,.30f):new Color(.40f,.76f,.57f);GUI.DrawTexture(new Rect(32,92,270*(float)(route.World.Motor.Stamina.Stamina/route.World.Motor.Stamina.Capacity),7),Texture2D.whiteTexture);GUI.color=Color.white;
-            var progress=route.Progression.Progress;Label(32,106,270,"Lv "+progress.Level+"  ·  "+(progress.AtMax?T("Maximumlevel","Maximum level"):progress.Current+" / "+progress.Needed+" XP")+"  ·  "+state.Coins+T(" munten"," coins"),small,20);
-            Panel(new Rect(886,16,248,58));Label(900,23,222,"BlueMap Quest",text);Label(900,47,222,T("Unity-versie 0.72","Unity version 0.72"),small);
-            if(route.Message!=""){LastMessageBounds=new Rect(326,18,550,84);Panel(LastMessageBounds);Label(342,29,518,route.Message,wrap,63);}
+            var game=route.Gameplay;var state=game.State;receiptBounds.Clear();LastMessageBounds=Rect.zero;LastTrackerBounds=Rect.zero;LastTechniqueBounds=Rect.zero;LastAmmoBounds=Rect.zero;TrackerTextFits=true;ReceiptTextFits=true;MessageTextFits=true;LastClockIcon="";bool repaint=Event.current!=null&&Event.current.type==EventType.Repaint;if(repaint)receiptScreens.Clear();
+            Card(new Rect(18,16,298,118));OnWood(new Rect(32,21,270,28),route.AreaName,ShrinkLine(route.AreaName,TextTier.Body,270),TextAnchor.MiddleLeft,false);
+            DrawHearts(32,52,(int)state.Hp,(int)game.MaxHp);
+            var stamina=route.World.Motor.Stamina;PixelUi.Bar(new Rect(32,74,270,16),(float)(stamina.Stamina/stamina.Capacity),stamina.Exhausted?"fill_stamina_tired":"fill_stamina");
+            var progress=route.Progression.Progress;DrawLevel(32,97,"Lv "+progress.Level+"  ·  "+(progress.AtMax?T("Maximumlevel","Maximum level"):progress.Current+" / "+progress.Needed+" XP")+"  ·  ",state.Coins.ToString());
+            Card(new Rect(886,16,248,58));OnWood(new Rect(900,21,222,26),"BlueMap Quest",TextTier.Body,TextAnchor.MiddleLeft,false);OnWood(new Rect(900,47,222,20),T("Unity-versie 0.73","Unity version 0.73"),TextTier.Small,TextAnchor.MiddleLeft,false,UiTones.InkQuietOnWood);
+            if(route.Message!=""){LastMessageBounds=new Rect(326,18,550,84);Toast(LastMessageBounds);var tier=Shrink(route.Message,TextTier.Body,518,64);MessageTextFits=PixelText.Height(route.Message,tier,518)<=64.5f;OnPaper(new Rect(342,28,518,64),route.Message,tier);}
             if(!state.InputLocked&&!game.DialogueOpen&&!state.Ended)
             {
                 float noticeY=90;
                 foreach(string notice in route.ItemNotices)
                 {
-                    float height=Mathf.Clamp(wrap.CalcHeight(new GUIContent(notice),222)+18,44,72);
-                    var noticeRect=new Rect(886,noticeY,248,height);receiptBounds.Add(noticeRect);Panel(noticeRect);Label(898,noticeY+9,222,notice,wrap,height-18);noticeY+=height+6;
+                    var tier=Shrink(notice,TextTier.Body,222,54);float needed=PixelText.Height(notice,tier,222);
+                    float height=Mathf.Clamp(needed+18,44,72);ReceiptTextFits&=needed<=height-18+.5f;
+                    var noticeRect=new Rect(886,noticeY,248,height);receiptBounds.Add(noticeRect);Toast(noticeRect);if(repaint)receiptScreens.Add(PixelUi.LastFrameScreen);OnPaper(new Rect(898,noticeY+9,222,height-18),notice,tier,TextAnchor.MiddleLeft);noticeY+=height+6;
                 }
             }
             if(route.Modal==""&&!game.DialogueOpen)
             {
                 if(StoryTrackerText!="")
-                {var trackerStyle=new GUIStyle(wrap);while(trackerStyle.fontSize>14&&trackerStyle.CalcHeight(new GUIContent(StoryTrackerText),270)>160)trackerStyle.fontSize--;float needed=trackerStyle.CalcHeight(new GUIContent(StoryTrackerText),270);float trackerHeight=Mathf.Clamp(needed+20,60,180);TrackerTextFits=needed<=trackerHeight-20+.1f;LastTrackerBounds=new Rect(18,144,298,trackerHeight);Panel(LastTrackerBounds);Label(32,154,270,StoryTrackerText,trackerStyle,trackerHeight-20);}
+                {var tier=Shrink(StoryTrackerText,TextTier.Body,270,160);float needed=PixelText.Height(StoryTrackerText,tier,270);float trackerHeight=Mathf.Clamp(needed+20,60,180);TrackerTextFits=needed<=trackerHeight-20+.1f;LastTrackerBounds=new Rect(18,144,298,trackerHeight);Toast(LastTrackerBounds);OnPaper(new Rect(32,154,270,trackerHeight-20),StoryTrackerText,tier);}
                 else if(state.QuestState("kat")=="active")
-                {Panel(new Rect(18,144,298,82));Label(32,153,270,T("Pim zoekt Muis","Pim is looking for Muis"));Label(32,180,270,route.Translate(game.QuestText("kat")),new GUIStyle(small){wordWrap=true},36);}
-                Panel(new Rect(18,589,1116,43));string controls=route.CombatSimulationEnabled?
+                {Toast(new Rect(18,144,298,82));OnPaper(new Rect(32,151,270,26),T("Pim zoekt Muis","Pim is looking for Muis"),ShrinkLine(T("Pim zoekt Muis","Pim is looking for Muis"),TextTier.Body,270),TextAnchor.MiddleLeft,false);string quest=route.Translate(game.QuestText("kat"));OnPaper(new Rect(32,180,270,38),quest,TextTier.Small,TextAnchor.UpperLeft,true,UiTones.InkQuiet);}
+                Toast(new Rect(18,589,1116,43));string controls=route.CombatSimulationEnabled?
                     route.BindingLabel("attack")+T(" zwaard · "," sword · ")+route.BindingLabel("bow")+T(" boog · "," bow · ")+route.BindingLabel("technique")+T(" + aanval techniek · "," + attack technique · ")+route.BindingLabel("dodge")+T(" rollen · "," roll · ")+route.BindingLabel("interact")+T(" praten · "," talk · ")+route.BindingLabel("menu")+T(" tas · "," bag · ")+route.BindingLabel("sprint")+T(" rennen · "," run · ")+route.BindingLabel("pause")+T(" menu"," menu"):
-                    route.BindingLabel("interact")+T(" praten / verzamelen  ·  "," talk / gather  ·  ")+route.BindingLabel("menu")+T(" tas  ·  "," inventory  ·  ")+route.BindingLabel("quests")+T(" opdrachten  ·  "," quests  ·  ")+route.BindingLabel("pause")+T(" menu  ·  "," menu  ·  ")+route.BindingLabel("sprint")+T(" rennen  ·  F9 bediening"," run  ·  F9 controls");Label(32,598,1090,controls,small);
-                if(route.CurrentTarget!=null){Panel(new Rect(360,526,432,48));Label(376,538,400,(route.BindingLabel("interact")+"  ")+route.Translate(route.CurrentTarget.Label));}
-                if(route.NearbyPassage!=""&&route.Message==""){Panel(new Rect(326,114,550,48));Label(342,125,518,route.NearbyPassage,wrap,36);}
+                    route.BindingLabel("interact")+T(" praten / verzamelen  ·  "," talk / gather  ·  ")+route.BindingLabel("menu")+T(" tas  ·  "," inventory  ·  ")+route.BindingLabel("quests")+T(" opdrachten  ·  "," quests  ·  ")+route.BindingLabel("pause")+T(" menu  ·  "," menu  ·  ")+route.BindingLabel("sprint")+T(" rennen  ·  F9 bediening"," run  ·  F9 controls");OnPaper(new Rect(32,593,1090,35),controls,TextTier.Small,TextAnchor.MiddleLeft);
+                if(route.CurrentTarget!=null)DrawPrompt(new Rect(360,526,432,48),route.BindingLabel("interact"),route.Translate(route.CurrentTarget.Label));
+                if(route.NearbyPassage!=""&&route.Message==""){Toast(new Rect(326,114,550,48));OnPaper(new Rect(342,121,518,34),route.NearbyPassage,Shrink(route.NearbyPassage,TextTier.Body,518,34),TextAnchor.MiddleLeft);}
                 LastGardenHintBounds=Rect.zero;LastWaterInfoBounds=Rect.zero;LastRegionBounds=Rect.zero;LastArenaBounds=Rect.zero;LastClockBounds=Rect.zero;
                 if(route.AchievementBanner!="")
-                {LastAchievementBounds=new Rect(376,86,400,64);Panel(LastAchievementBounds);var gold=new GUIStyle(small){alignment=TextAnchor.MiddleCenter};gold.normal.textColor=new Color(1,.86f,.45f);Label(386,92,380,route.Translate("Prestatie behaald!"),gold,22);var name=new GUIStyle(text){alignment=TextAnchor.MiddleCenter};Label(386,114,380,route.AchievementBanner,name,30);}
+                {
+                    // Both lines sit inside the banner inset (on the paper, not on the gold rim): Small heading, then the name in the rest.
+                    LastAchievementBounds=new Rect(376,86,400,64);PixelUi.Frame("banner_gold",LastAchievementBounds);string head=route.Translate("Prestatie behaald!");var inner=PixelUi.Inset("banner_gold",LastAchievementBounds);float headH=PixelText.LineHeight(TextTier.Small);
+                    OnPaper(new Rect(inner.x,inner.y,inner.width,headH),head,TextTier.Small,TextAnchor.MiddleCenter,false,UiTones.GoldOnParchment);var nameRect=new Rect(inner.x,inner.y+headH,inner.width,Math.Max(0,inner.height-headH));
+                    OnPaper(nameRect,route.AchievementBanner,ShrinkLine(route.AchievementBanner,(TextTier)Math.Min((int)TextTier.Body,(int)PixelText.FitTier(nameRect.height)),nameRect.width),TextAnchor.MiddleCenter,false);
+                }
                 else LastAchievementBounds=Rect.zero;
-                if(route.ClockText!=""){LastClockBounds=new Rect(1018,80,116,30);Panel(LastClockBounds);var clock=new GUIStyle(small){alignment=TextAnchor.MiddleCenter};Label(1022,84,108,route.ClockText,clock,22);}
+                if(route.ClockText!="")
+                {
+                    LastClockBounds=new Rect(1004,80,130,30);Card(LastClockBounds);string phase=ResidentSocialModel.PhaseAt(state.DayTime);LastClockIcon=phase=="dag"?"clock_sun":phase=="nacht"?"clock_moon":"clock_low_sun";
+                    var icon=PixelUi.LogicalSize(LastClockIcon);var inner=PixelUi.Inset("hud_card",LastClockBounds);PixelUi.SpriteAt(LastClockIcon,new Vector2(inner.x,LastClockBounds.center.y-icon.y/2));
+                    float tx=inner.x+icon.x+2*PixelUi.UiPx.x;OnWood(new Rect(tx,inner.y,inner.xMax-tx,inner.height),route.ClockText,ShrinkLine(route.ClockText,PixelText.FitTier(inner.height+2*PixelUi.UiPx.y),inner.xMax-tx),TextAnchor.MiddleCenter,false);
+                }
                 if(route.ArenaBannerTime>0&&route.ArenaBannerTitle!="")
-                {LastArenaBounds=new Rect(326,232,500,route.ArenaBannerSub!=""?84:52);Panel(LastArenaBounds);var big=new GUIStyle(text){alignment=TextAnchor.MiddleCenter,fontSize=26};big.normal.textColor=new Color(1,.86f,.45f);Label(336,238,480,route.ArenaBannerTitle,big,38);if(route.ArenaBannerSub!=""){var sub=new GUIStyle(small){alignment=TextAnchor.MiddleCenter,fontSize=17};Label(336,280,480,route.ArenaBannerSub,sub,28);}}
+                {
+                    // Title and subtitle share the banner inset; the subtitle keeps one line of its own tier, the title takes the rest.
+                    bool sub=route.ArenaBannerSub!="";LastArenaBounds=new Rect(326,232,500,sub?84:52);PixelUi.Frame("banner_gold",LastArenaBounds);var inner=PixelUi.Inset("banner_gold",LastArenaBounds);
+                    var subTier=sub?ShrinkLine(route.ArenaBannerSub,(TextTier)Math.Min((int)TextTier.Body,(int)PixelText.FitTier(inner.height/2)),inner.width):TextTier.Small;float subH=sub?PixelText.LineHeight(subTier):0;
+                    var titleRect=new Rect(inner.x,inner.y,inner.width,Math.Max(0,inner.height-subH));
+                    OnPaper(titleRect,route.ArenaBannerTitle,ShrinkLine(route.ArenaBannerTitle,Title(titleRect.height),titleRect.width),TextAnchor.MiddleCenter,false,UiTones.GoldOnParchment);
+                    if(sub)OnPaper(new Rect(inner.x,titleRect.yMax,inner.width,subH),route.ArenaBannerSub,subTier,TextAnchor.MiddleCenter,false);
+                }
                 if(route.RangeStatus!="")
-                {var bar=new Rect(476,170,200,40);Panel(bar);var centered=new GUIStyle(text){alignment=TextAnchor.MiddleCenter,fontSize=20};if(route.RangeState=="run"&&route.RangeTimeLeft<5)centered.normal.textColor=new Color(1,.5f,.45f);Label(486,175,180,route.RangeStatus,centered,30);}
+                {var bar=new Rect(476,170,200,40);Card(bar);var inner=PixelUi.Inset("hud_card",bar);bool hurry=route.RangeState=="run"&&route.RangeTimeLeft<5;OnWood(inner,route.RangeStatus,ShrinkLine(route.RangeStatus,PixelText.FitTier(inner.height+2*PixelUi.UiPx.y),inner.width),TextAnchor.MiddleCenter,false,hurry?UiTones.WarnOnWood:UiTones.InkOnWood);}
                 if(route.ArenaStatus!="")
-                {var bar=new Rect(371,170,410,36);Panel(bar);var centered=new GUIStyle(small){alignment=TextAnchor.MiddleCenter,fontSize=16};Label(381,175,390,route.ArenaStatus,centered,26);}
+                {var bar=new Rect(371,170,410,36);Card(bar);var inner=PixelUi.Inset("hud_card",bar);OnWood(inner,route.ArenaStatus,ShrinkLine(route.ArenaStatus,PixelText.FitTier(inner.height+2*PixelUi.UiPx.y),inner.width),TextAnchor.MiddleCenter,false);}
                 if(route.RegionStatus!="")
-                {LastRegionBounds=new Rect(371,170,410,52);Panel(LastRegionBounds);var centered=new GUIStyle(small){alignment=TextAnchor.MiddleCenter,fontSize=16};Label(381,176,390,route.RegionStatus,centered,24);GUI.color=new Color(.20f,.30f,.38f);GUI.DrawTexture(new Rect(383,206,386,6),Texture2D.whiteTexture);GUI.color=new Color(.55f,.80f,.92f);GUI.DrawTexture(new Rect(383,206,386*Mathf.Clamp01(route.RegionGauge),6),Texture2D.whiteTexture);GUI.color=Color.white;}
+                {LastRegionBounds=new Rect(371,170,410,52);Card(LastRegionBounds);OnWood(new Rect(381,174,390,24),route.RegionStatus,ShrinkLine(route.RegionStatus,PixelText.FitTier(24),390),TextAnchor.MiddleCenter,false);PixelUi.Bar(new Rect(383,200,386,14),Mathf.Clamp01(route.RegionGauge),"fill_region");}
                 if(route.GardenHint!="")
-                {var hint=new GUIStyle(wrap);var content=new GUIContent(route.GardenHint);while(hint.fontSize>13&&hint.CalcHeight(content,692)>132)hint.fontSize--;float needed=hint.CalcHeight(content,692);float height=Mathf.Min(150,needed+18);GardenHintFits=needed<=height-18+.5f;LastGardenHintBounds=new Rect(216,581-height,720,height);Panel(LastGardenHintBounds);Label(230,LastGardenHintBounds.y+9,692,route.GardenHint,hint,height-18);}
+                {var tier=Shrink(route.GardenHint,TextTier.Body,692,132);float needed=PixelText.Height(route.GardenHint,tier,692);float height=Mathf.Min(150,needed+18);GardenHintFits=needed<=height-18+.5f;LastGardenHintBounds=new Rect(216,581-height,720,height);Toast(LastGardenHintBounds);OnPaper(new Rect(230,LastGardenHintBounds.y+9,692,height-18),route.GardenHint,tier);}
                 else if(route.WaterInfo!=""&&route.NearbyPassage=="")
-                {var water=new GUIStyle(wrap){fontSize=14};var content=new GUIContent(route.WaterInfo);float needed=water.CalcHeight(content,396);float height=Mathf.Min(110,needed+16);WaterInfoFits=needed<=height-16+.5f;LastWaterInfoBounds=new Rect(712,581-height,420,height);Panel(LastWaterInfoBounds);Label(724,LastWaterInfoBounds.y+8,396,route.WaterInfo,water,height-16);}
-                if(route.Working||route.CoastWorking){Panel(new Rect(430,474,292,38));GUI.color=new Color(.43f,.77f,.57f);GUI.DrawTexture(new Rect(441,487,270*(route.Working?route.WorkFraction:(float)route.CoastWorkProgress),10),Texture2D.whiteTexture);GUI.color=Color.white;}
+                {float needed=PixelText.Height(route.WaterInfo,TextTier.Small,396);float height=Mathf.Min(110,needed+16);WaterInfoFits=needed<=height-16+.5f;LastWaterInfoBounds=new Rect(712,581-height,420,height);Toast(LastWaterInfoBounds);OnPaper(new Rect(724,LastWaterInfoBounds.y+8,396,height-16),route.WaterInfo,TextTier.Small);}
+                if(route.Working||route.CoastWorking){Card(new Rect(430,474,292,38));PixelUi.Bar(new Rect(441,485,270,16),route.Working?route.WorkFraction:(float)route.CoastWorkProgress,"fill_work");}
                 if(route.World.CrosshairVisible)
-                {var p=route.Camera.WorldToScreenPoint(FoundationCoordinates.ToUnity(route.World.Aim.Position));float x=p.x*1152/Screen.width,y=(Screen.height-p.y)*648/Screen.height;GUI.color=new Color(.96f,.95f,.78f,.95f);GUI.DrawTexture(new Rect(x-6,y,4,1),Texture2D.whiteTexture);GUI.DrawTexture(new Rect(x+3,y,4,1),Texture2D.whiteTexture);GUI.DrawTexture(new Rect(x,y-6,1,4),Texture2D.whiteTexture);GUI.DrawTexture(new Rect(x,y+3,1,4),Texture2D.whiteTexture);GUI.color=Color.white;}
+                {var p=route.Camera.WorldToScreenPoint(FoundationCoordinates.ToUnity(route.World.Aim.Position));float x=p.x*1152/Screen.width,y=(Screen.height-p.y)*648/Screen.height;PixelUi.Sprite("crosshair",new Vector2(x,y));}
             }
             if(route.Modal==""&&!game.DialogueOpen)DrawCombat();
             if(game.DialogueOpen){DrawDialogue();return;}
             if(route.Modal=="")return;
-            if(route.Modal!="fishing"){GUI.color=new Color(0,0,0,.40f);GUI.DrawTexture(new Rect(0,0,1152,648),Texture2D.whiteTexture);GUI.color=Color.white;}
+            if(route.Modal!="fishing")PixelUi.Dim();
             if(route.Modal=="settings")route.Settings?.Draw(route.ControllerActive);else if(route.Modal=="intro")route.Intro?.Draw();else if(route.Modal=="defeat")DrawDefeat();else if(route.Modal=="victory")DrawVictory();else if(route.Modal=="home_menu")route.HomeMenu?.Draw();else if(route.Modal=="house_editor")route.HouseEditor?.Draw();else if(route.Modal=="yard_editor")route.YardEditor?.Draw();else if(route.Modal=="garden_menu")route.GardenMenu?.Draw();else if(route.Modal=="world_map")route.WorldMap?.Draw();else if(route.Modal=="records")route.Records?.Draw();else if(route.Modal=="seed_book")route.SeedBook?.Draw();else if(route.Modal=="professions")route.ProfessionsPanel?.Draw();else if(route.Modal=="shop")route.ShopPanel?.Draw();else if(route.Modal=="fishing")route.FishingView?.Draw();else if(route.Modal=="progression")route.ProgressionPanel?.Draw();else if(route.Modal=="inventory")DrawInventory();else if(route.Modal=="quests")DrawQuests();else if(route.Modal=="pause")DrawPause();else if(route.Modal=="door")DrawDoor();else if(route.Modal=="boat"||route.Modal=="boat_sailing")DrawBoat();else DrawSign();
+        }
+        /// <summary>The Lv/XP line on the status card, then the coin icon and the coin count.</summary>
+        private void DrawLevel(float x,float y,string line,string coins)
+        {
+            var tier=TextTier.Small;var coin=PixelUi.LogicalSize("coin");var ui=PixelUi.UiPx;
+            OnWood(new Rect(x,y,270,PixelText.LineHeight(tier)+ui.y),line,tier,TextAnchor.UpperLeft,false);
+            float cx=x+PixelText.Measure(line,tier).x;PixelUi.SpriteAt("coin",new Vector2(cx,y-ui.y));
+            OnWood(new Rect(cx+coin.x+2*ui.x,y,Math.Max(0,x+270-(cx+coin.x+2*ui.x)),PixelText.LineHeight(tier)+ui.y),coins,tier,TextAnchor.UpperLeft,false,UiTones.GoldFocus);
+        }
+        /// <summary>The interaction prompt: a key cap with the binding, then the target on the wood card.</summary>
+        private static void DrawPrompt(Rect card,string key,string label)
+        {
+            Card(card);var inner=PixelUi.Inset("hud_card",card);var ui=PixelUi.UiPx;
+            // The cap sits on whole ui px (the inset is already snapped), so snapping cannot shave a row off its 13-px height.
+            float keyW=Math.Max(12,Mathf.Ceil(PixelText.Measure(key,TextTier.Small).x/ui.x-.01f)+7)*ui.x,keyH=13*ui.y;var cap=new Rect(inner.x+2*ui.x,inner.y+Mathf.Max(0,Mathf.Floor((inner.height/ui.y-13)/2+.01f))*ui.y,keyW,keyH);
+            PixelUi.Frame("key_cap",cap);OnPaper(new Rect(cap.x,cap.y,cap.width,cap.height-ui.y),key,TextTier.Small,TextAnchor.MiddleCenter,false);
+            float tx=cap.xMax+5*ui.x;OnWood(new Rect(tx,inner.y,Math.Max(0,inner.xMax-tx),inner.height),label,ShrinkLine(label,TextTier.Body,Math.Max(0,inner.xMax-tx)),TextAnchor.MiddleLeft,false);
         }
         public Rect BossBounds {get;private set;}
         public Rect LastHeartsBounds {get;private set;} public int LastHeartCount {get;private set;} public int LastFullHearts {get;private set;}
-        /// <summary>One heart per life from the original ui_heart sheet: frame 0 is full, frame 1 is empty.</summary>
+        /// <summary>One style-2 heart per life (heart_full / heart_empty, 9x8 ui px at 1x); the row never gets wider than 270 logical.</summary>
         private void DrawHearts(float x,float y,int hp,int max)
         {
-            var sprite=route.Catalog.GetSprite("image:assets/ui_heart.png");max=Math.Max(1,max);float step=Mathf.Min(28,270f/max),width=Mathf.Min(26,step-2),height=width*12f/13f;
+            max=Math.Max(1,max);var heart=PixelUi.LogicalSize("heart_full");float width=heart.x>0?heart.x:9*PixelUi.UiPx.x,height=heart.y>0?heart.y:8*PixelUi.UiPx.y;
+            float step=max>1?Mathf.Min(width+PixelUi.UiPx.x,(270f-width)/(max-1)):0;
             LastHeartsBounds=new Rect(x,y,step*(max-1)+width,height);LastHeartCount=max;LastFullHearts=Mathf.Clamp(hp,0,max);
-            if(sprite==null){Label(x,y-2,270,T("Leven ","Health ")+hp+" / "+max);return;}
-            var source=sprite.textureRect;float tw=sprite.texture.width,th=sprite.texture.height;
-            for(int i=0;i<max;i++)
-            {int frame=i<hp?0:1;GUI.DrawTextureWithTexCoords(new Rect(x+i*step,y+(24-height)/2,width,height),sprite.texture,new Rect((source.x+frame*13)/tw,source.y/th,13/tw,source.height/th));}
+            for(int i=0;i<max;i++)PixelUi.SpriteAt(i<hp?"heart_full":"heart_empty",new Vector2(x+i*step,y));
         }
         public Rect LastAchievementBounds {get;private set;} public Rect LastClockBounds {get;private set;} public Rect LastArenaBounds {get;private set;} public Rect LastRegionBounds {get;private set;} public Rect LastGardenHintBounds {get;private set;} public Rect LastWaterInfoBounds {get;private set;} public bool GardenHintFits {get;private set;}=true;public bool WaterInfoFits {get;private set;}=true;
         private void DrawCombat()
         {
             BossBounds=Rect.zero;var combat=route.Combat;if(!route.CombatSimulationEnabled||combat==null)return;
             var boss=route.ActiveBoss;
-            if(boss!=null){BossBounds=new Rect(370,166,412,62);Panel(BossBounds);Label(384,172,384,route.Translate(boss.Text("name",boss.Kind)),text);GUI.color=new Color(.25f,.20f,.26f);GUI.DrawTexture(new Rect(384,204,384,9),Texture2D.whiteTexture);GUI.color=new Color(.79f,.36f,.36f);GUI.DrawTexture(new Rect(384,204,384*Mathf.Clamp01((float)boss.Hp/boss.MaxHp),9),Texture2D.whiteTexture);GUI.color=Color.white;}
+            if(boss!=null){BossBounds=new Rect(370,166,412,62);Card(BossBounds);string name=route.Translate(boss.Text("name",boss.Kind));OnWood(new Rect(384,171,384,26),name,ShrinkLine(name,TextTier.Body,384),TextAnchor.MiddleLeft,false);PixelUi.Bar(new Rect(384,200,384,16),Mathf.Clamp01((float)boss.Hp/boss.MaxHp),"fill_boss_hp");}
             string phase=combat.Player.Phase;
             float techniqueY=Math.Max(242,LastTrackerBounds.yMax+12),ammoY=phase!=""?Math.Max(322,techniqueY+80):Math.Max(322,LastTrackerBounds.yMax+12);
-            if(phase!=""){LastTechniqueBounds=new Rect(18,techniqueY,298,68);Panel(LastTechniqueBounds);string action=phase=="prepare"?T("Techniek voorbereiden","Preparing technique"):phase=="guard"?T("Bewaken","Guarding"):phase=="counter"?T("Nu terugslaan!","Counter now!"):T("Techniek","Technique");Label(32,techniqueY+8,270,action);float total=combat.Player.Profile.TryGet("windup",out var windup)?(float)windup.AsDouble():1;GUI.color=new Color(.55f,.9f,1);GUI.DrawTexture(new Rect(32,techniqueY+49,270*(phase=="prepare"?Mathf.Clamp01((float)combat.Player.Elapsed/total):1),5),Texture2D.whiteTexture);GUI.color=Color.white;}
-            if(route.Gameplay.State.Count("bow")>0){LastAmmoBounds=new Rect(18,ammoY,186,39);Panel(LastAmmoBounds);Label(32,ammoY+7,160,route.BindingLabel("bow")+T("  Pijlen: ","  Arrows: ")+route.Gameplay.State.Count("arrow"),small);}
+            if(phase!="")
+            {
+                LastTechniqueBounds=new Rect(18,techniqueY,298,68);Card(LastTechniqueBounds);string action=phase=="prepare"?T("Techniek voorbereiden","Preparing technique"):phase=="guard"?T("Bewaken","Guarding"):phase=="counter"?T("Nu terugslaan!","Counter now!"):T("Techniek","Technique");
+                OnWood(new Rect(32,techniqueY+6,270,28),action,ShrinkLine(action,TextTier.Body,270),TextAnchor.MiddleLeft,false,phase=="counter"?UiTones.GoldFocus:UiTones.InkOnWood);
+                float total=combat.Player.Profile.TryGet("windup",out var windup)?(float)windup.AsDouble():1;PixelUi.Bar(new Rect(32,techniqueY+40,270,16),phase=="prepare"?Mathf.Clamp01((float)combat.Player.Elapsed/total):1,"fill_technique");
+            }
+            if(route.Gameplay.State.Count("bow")>0)
+            {
+                LastAmmoBounds=new Rect(18,ammoY,186,39);Card(LastAmmoBounds);var inner=PixelUi.Inset("hud_card",LastAmmoBounds);var icon=PixelUi.LogicalSize("arrow_ammo");
+                PixelUi.SpriteAt("arrow_ammo",new Vector2(inner.x+PixelUi.UiPx.x,inner.center.y-icon.y/2));float tx=inner.x+icon.x+3*PixelUi.UiPx.x;
+                string ammo=route.BindingLabel("bow")+T("  Pijlen: ","  Arrows: ")+route.Gameplay.State.Count("arrow");OnWood(new Rect(tx,inner.y,Math.Max(0,inner.xMax-tx),inner.height),ammo,TextTier.Small,TextAnchor.MiddleLeft,false);
+            }
         }
         private string DamageSource(string source){int i=source.IndexOf(" (",StringComparison.Ordinal);return i>=0?route.Translate(source.Substring(0,i))+" ("+route.Translate(source.Substring(i+2).TrimEnd(')'))+")":route.Translate(source);}
+        /// <summary>A modal heading on parchment: Large where the line fits the room, else Body, shrunk further when it is too wide.</summary>
+        private static void Heading(Rect r,string s,Color? ink=null)=>OnPaper(r,s,ShrinkLine(s,Title(r.height),r.width),TextAnchor.MiddleLeft,false,ink);
+        private static void Body(Rect r,string s,Color? ink=null)=>OnPaper(r,s,Shrink(s,TextTier.Body,r.width,r.height),TextAnchor.UpperLeft,true,ink);
         private void DrawDefeat()
         {
-            Panel(new Rect(296,184,560,292));Label(320,204,512,T("Verslagen","Defeated"),title);Label(320,248,512,T("Je laatste veilige voortgang is bewaard.","Your last safe progress is retained."),wrap,60);
-            string source=route.Combat?.Player.LastDamageSource??"";Label(320,304,512,T("Verslagen door: ","Defeated by: ")+DamageSource(source),wrap,52);
-            if(Button(new Rect(320,386,512,48),route.BindingLabel("restart")+"  "+T("Opnieuw proberen","Try again"),true))route.RetryAfterDefeat();
+            PixelUi.Frame("confirm",new Rect(296,184,560,292));Heading(new Rect(320,206,512,44),T("Verslagen","Defeated"),UiTones.Warn);Body(new Rect(320,252,512,52),T("Je laatste veilige voortgang is bewaard.","Your last safe progress is retained."));
+            string source=route.Combat?.Player.LastDamageSource??"";Body(new Rect(320,306,512,52),T("Verslagen door: ","Defeated by: ")+DamageSource(source),UiTones.InkQuiet);
+            if(Button(new Rect(334,386,484,48),route.BindingLabel("restart")+"  "+T("Opnieuw proberen","Try again"),true))route.RetryAfterDefeat();
         }
         private void DrawVictory()
         {
             if(route.Ending!=null&&route.Ending.IsOpen){route.Ending.Draw();return;}
-            Panel(new Rect(266,174,620,300));Label(290,196,572,T("De Blauwe Kaart is gered!","The Blue Map is saved!"),title);Label(290,250,572,T("De Slijmkoning is verslagen. Je avontuur en beloningen zijn opgeslagen in het dorp.","The Slime King is defeated. Your adventure and rewards are saved in the village."),wrap,108);
-            if(Button(new Rect(290,392,572,46),T("Verder verkennen","Continue exploring"),true))route.CloseModal();
+            PixelUi.Frame("banner_gold",new Rect(266,174,620,300));Heading(new Rect(290,192,572,50),T("De Blauwe Kaart is gered!","The Blue Map is saved!"),UiTones.GoldOnParchment);Body(new Rect(290,250,572,108),T("De Slijmkoning is verslagen. Je avontuur en beloningen zijn opgeslagen in het dorp.","The Slime King is defeated. Your adventure and rewards are saved in the village."));
+            if(Button(new Rect(304,392,544,46),T("Verder verkennen","Continue exploring"),true))route.CloseModal();
         }
         private void DrawDialogue()
         {
@@ -153,31 +207,36 @@ namespace BlueMapMigration.Route
         }
         private void DrawPause()
         {
-            Panel(new Rect(356,40,440,594));Label(380,50,392,T("Even rust","Take a break"),title);
+            // The buttons stay clear of the gold rim so the focus arrow sits on parchment.
+            PixelUi.Frame("confirm",new Rect(356,40,440,594));Heading(new Rect(384,62,384,32),T("Even rust","Take a break"));
             string[] choices={T("Verder spelen","Resume"),T("Avontuur opslaan","Save adventure"),T("Opslaan en opnieuw laden","Save and reload"),T("Bediening aanpassen","Edit controls"),T("Opslaan en naar profielen","Save and return to profiles")};
-            for(int i=0;i<choices.Length;i++)if(Button(new Rect(378,96+i*46,396,40),choices[i],route.Selection==i))route.ActivatePause(i);
+            for(int i=0;i<choices.Length;i++)if(Button(new Rect(400,96+i*46,368,40),choices[i],route.Selection==i))route.ActivatePause(i);
             // Language, volume and mute can be changed while playing; they are saved with the other preferences.
-            for(int i=0;i<4;i++)if(Button(new Rect(378,96+(5+i)*46,396,40),route.SettingsLine(i),route.Selection==5+i))route.ActivatePause(5+i);
-            if(Button(new Rect(378,96+9*46,396,40),T("Meer instellingen…","More settings…"),route.Selection==9))route.ActivatePause(9);
-            Label(380,560,390,route.SaveStatus,wrap,60);
+            for(int i=0;i<4;i++)if(Button(new Rect(400,96+(5+i)*46,368,40),route.SettingsLine(i),route.Selection==5+i))route.ActivatePause(5+i);
+            if(Button(new Rect(400,96+9*46,368,40),T("Meer instellingen…","More settings…"),route.Selection==9))route.ActivatePause(9);
+            Body(new Rect(384,558,384,52),route.SaveStatus,UiTones.InkQuiet);
         }
         private void DrawDoor()
         {
-            Panel(new Rect(310,192,532,268));Label(334,211,484,T("Rafs havenwerkplaats","Raf’s harbor workshop"),title);
-            Label(334,258,484,T("De werkplaats binnengaan?","Enter the workshop?"),wrap,48);
-            if(Button(new Rect(334,327,484,42),T("Binnengaan","Enter"),true))route.ConfirmLinkedDoor();
+            PixelUi.Frame("confirm",new Rect(310,192,532,268));Heading(new Rect(334,214,484,46),T("Rafs havenwerkplaats","Raf’s harbor workshop"));
+            Body(new Rect(334,264,484,52),T("De werkplaats binnengaan?","Enter the workshop?"));
+            if(Button(new Rect(348,327,470,42),T("Binnengaan","Enter"),true))route.ConfirmLinkedDoor();
             if(Button(new Rect(624,399,194,34),T("Annuleren","Cancel")))route.CloseModal();
         }
         private void DrawBoat()
         {
-            Panel(new Rect(260,150,632,390));Label(284,168,584,T("Overtocht","Crossing"),title);
-            Label(284,210,584,T("Deze overtocht is gratis. Je kunt altijd terugvaren.","This crossing is free. You can always sail back."),wrap,48);
+            PixelUi.Frame("confirm",new Rect(260,150,632,390));Heading(new Rect(284,172,584,40),T("Overtocht","Crossing"));
+            Body(new Rect(284,214,584,52),T("Deze overtocht is gratis. Je kunt altijd terugvaren.","This crossing is free. You can always sail back."),UiTones.InkQuiet);
             if(route.Modal=="boat")
-            {var choices=route.VoyageRoutes;for(int i=0;i<choices.Count;i++)if(Button(new Rect(284,270+i*48,584,40),route.DestinationName(choices[i].Require("to").AsString()),route.Selection==i))route.ConfirmVoyage(i);}
-            else {Label(284,274,584,T("Onderweg…","Sailing…"),title);GUI.color=new Color(.40f,.76f,.57f);GUI.DrawTexture(new Rect(284,323,584*(float)route.VoyageProgress,8),Texture2D.whiteTexture);GUI.color=Color.white;if(Button(new Rect(284,354,584,40),T("Meteen aankomen","Arrive now")))route.ArriveVoyage();}
+            {var choices=route.VoyageRoutes;for(int i=0;i<choices.Count;i++)if(Button(new Rect(300,270+i*48,568,40),route.DestinationName(choices[i].Require("to").AsString()),route.Selection==i))route.ConfirmVoyage(i);}
+            else {Heading(new Rect(284,270,584,46),T("Onderweg…","Sailing…"));PixelUi.Bar(new Rect(284,320,584,16),(float)route.VoyageProgress,"fill_voyage");if(Button(new Rect(300,354,568,40),T("Meteen aankomen","Arrive now")))route.ArriveVoyage();}
             if(Button(new Rect(674,484,194,34),T("Annuleren","Cancel")))route.CloseModal();
         }
         private void DrawSign()
-        {Panel(new Rect(230,180,692,330));Label(254,194,644,route.Translate(SignSpeaker),title);Label(254,240,644,string.Join("\n",SignLines),wrap,190);if(Button(new Rect(715,456,183,34),T("Sluiten","Close")))route.CloseModal();}
+        {
+            PixelUi.Frame("sign",new Rect(230,180,692,330));Heading(new Rect(254,192,644,46),route.Translate(SignSpeaker));
+            Body(new Rect(254,240,644,204),string.Join("\n",SignLines));
+            if(Button(new Rect(715,456,183,34),T("Sluiten","Close")))route.CloseModal();
+        }
     }
 }

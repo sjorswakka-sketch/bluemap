@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Phase6;
 using BlueMapMigration.Player;
@@ -17,6 +18,10 @@ namespace BlueMapMigration.Farm
   public const int StarterIndex=8;
   public static readonly string[] ActionIds={"plant","buy1","buy5","harvest","close"};
   public bool IsOpen {get;private set;} public int Draws {get;private set;} public bool DescriptionFits {get;private set;}=true;public int StagesDrawn {get;private set;}
+  /// <summary>Every list and action label fits its plate in the bitmap font, and the title, info and status lines fit (last draw).</summary>
+  public bool LabelsFit {get;private set;}=true;
+  /// <summary>All text of the last draw, for the glyph-coverage check.</summary>
+  public string ShownText {get;private set;}="";
   public IReadOnlyList<string> CropIds=>FarmModel.SeedBook;public string CropId=>crop<CropIds.Count?CropIds[crop]:CropIds[0];
   public int ListIndex=>crop;public bool OnActions=>onActions;public string ActionId=>ActionIds[action];public Rect RenderedSelectedBounds {get;private set;}=Rect.zero;
   public event Action CloseRequested;public event Action<string> ModeChosen;public event Action<string> SoundRequested;
@@ -110,31 +115,27 @@ namespace BlueMapMigration.Farm
    }
    if(frame.Pressed("ui_accept")||frame.Pressed("interact"))Activate();
   }
-  static void DrawSprite(Sprite sprite,Rect box,float alpha=1)
-  {
-   if(sprite==null||sprite.texture==null)return;var tr=sprite.textureRect;GUI.color=new Color(1,1,1,alpha);
-   GUI.DrawTextureWithTexCoords(box,sprite.texture,new Rect(tr.x/sprite.texture.width,tr.y/sprite.texture.height,tr.width/sprite.texture.width,tr.height/sprite.texture.height));GUI.color=Color.white;
-  }
   /// <summary>The growth stage the world would show for this share of the first growth.</summary>
   public static int StageAt(double ratio)=>ratio<.2?0:ratio<.55?1:ratio<1?2:3;
-  void DrawCard(GUIStyle small)
+  /// <summary>The growth card: a page inset with the four stages standing on a line of soil, each with its label.</summary>
+  bool DrawCard(System.Text.StringBuilder shown)
   {
-   StoryUi.Fill(CardRect,new Color(.16f,.26f,.22f));StoryUi.Border(CardRect,new Color(.47f,.57f,.48f),1);GUI.Label(new Rect(CardRect.x+14,CardRect.y+6,530,20),Tr("Groei op actieve speeltijd · droogte pauzeert veilig"),small);
+   PixelUi.Frame("window_inner",CardRect);var inner=PixelUi.Inset("window_inner",CardRect);string note=Tr("Groei op actieve speeltijd · droogte pauzeert veilig");
+   bool fits=FarmUi.Text(new Rect(inner.x+6,inner.y,inner.width-12,PixelText.LineHeight(TextTier.Small)),note,UiTones.InkQuiet,TextTier.Small,TextAnchor.UpperLeft,false);shown.Append('\n').Append(note);
    double seconds=FarmModel.Crop(CropId).Require("seconds").AsDouble();double[] shares={0,.3,.7,1};int drawn=0;
    for(int i=0;i<4;i++)
    {
-    var at=new Rect(CardRect.x+26+i*134,CardRect.y+30,64,64);StoryUi.Fill(new Rect(at.x-8,at.yMax-2,80,1),new Color(.33f,.45f,.34f));
-    if(CropId=="apple"){int frame=StageAt(shares[i]);var trunk=catalog.GetSprite("orchard:trunks:"+frame);var crown=catalog.GetSprite("orchard:canopies:"+frame);DrawSprite(trunk,at);DrawSprite(crown,at,.95f);if(trunk!=null&&crown!=null)drawn++;}
-    else if(FarmModel.Named(CropId)){var sprite=catalog.GetSprite("crop:"+CropId+":"+StageAt(shares[i]));DrawSprite(sprite,at);if(sprite!=null)drawn++;}
-    else{var sprite=GardenArt.Crop(CropId,shares[i]*seconds,seconds,false);DrawSprite(sprite,at);if(sprite!=null)drawn++;}
-    GUI.Label(new Rect(at.x-8,at.yMax+2,90,20),model.Format("Fase %d",i+1),small);
+    var at=new Rect(CardRect.x+26+i*134,CardRect.y+30,64,64);PixelUi.Fill(new Rect(at.x-8,at.yMax-2,80,PixelUi.UiPx.y),UiTones.Tone("dirt",2));
+    if(CropId=="apple"){int frame=StageAt(shares[i]);var trunk=catalog.GetSprite("orchard:trunks:"+frame);var crown=catalog.GetSprite("orchard:canopies:"+frame);FarmUi.Art(trunk,at,1,true);FarmUi.Art(crown,at,.95f,true);if(trunk!=null&&crown!=null)drawn++;}
+    else if(FarmModel.Named(CropId)){var sprite=catalog.GetSprite("crop:"+CropId+":"+StageAt(shares[i]));if(FarmUi.Art(sprite,at,1,true))drawn++;}
+    else{var sprite=GardenArt.Crop(CropId,shares[i]*seconds,seconds,false);if(FarmUi.Art(sprite,at,1,true))drawn++;}
+    string stage=model.Format("Fase %d",i+1);fits&=FarmUi.Text(new Rect(at.x-8,at.yMax+2,90,Math.Min(20,inner.yMax-at.yMax-2)),stage,UiTones.InkQuiet,TextTier.Small,TextAnchor.UpperLeft,false);shown.Append('\n').Append(stage);
    }
-   StagesDrawn=drawn;
+   StagesDrawn=drawn;return fits;
   }
   public void Draw()
   {
-   if(!IsOpen)return;Draws++;var heading=StoryUi.Text(catalog,26);heading.normal.textColor=new Color(.94f,.83f,.61f);var row=StoryUi.Text(catalog,17);var off=StoryUi.Text(catalog,17);off.normal.textColor=new Color(.55f,.62f,.68f);
-   var title=StoryUi.Text(catalog,22);var small=StoryUi.Text(catalog,14);small.normal.textColor=new Color(.85f,.87f,.74f);var info=StoryUi.Text(catalog,15,true);var quiet=StoryUi.Text(catalog,15,true);quiet.normal.textColor=StoryUi.Quiet;var e=Event.current;
+   if(!IsOpen)return;Draws++;var e=Event.current;
    if(controller&&(e.isMouse||e.type==EventType.ScrollWheel)){e.Use();return;}
    if(!controller&&(e.type==EventType.MouseDown||e.type==EventType.MouseUp))
    {
@@ -147,16 +148,25 @@ namespace BlueMapMigration.Farm
     }
     e.Use();if(!IsOpen)return;
    }
-   StoryUi.Panel(PanelRect);GUI.Label(new Rect(150,56,852,38),Tr("Zadenboek · gewassen en boomgaard"),heading);
-   for(int i=0;i<StarterIndex;i++){var r=ListRect(i);bool focus=!onActions&&crop==i;StoryUi.Button(r,model.CropName(CropIds[i]),row,true,focus||(onActions&&crop==i));if(focus)RenderedSelectedBounds=r;}
-   GUI.Label(CoinsRect,model.Format("Munten: %d",model.State.Coins),row);
-   {var r=ListRect(StarterIndex);bool focus=!onActions&&crop==StarterIndex;StoryUi.Button(r,Tr("Gratis beginpakket"),StarterReady?row:off,true,focus);if(focus)RenderedSelectedBounds=r;}
-   GUI.Label(new Rect(444,104,558,32),CropTitle,title);DrawCard(small);GUI.Label(InfoRect,Info,info);
-   var text=StoryUi.Text(catalog,17,true);var content=new GUIContent(Description);while(text.fontSize>13&&text.CalcHeight(content,DescriptionRect.width)>DescriptionRect.height)text.fontSize--;
-   DescriptionFits=text.CalcHeight(content,DescriptionRect.width)<=DescriptionRect.height+.5f;GUI.Label(DescriptionRect,Description,text);
-   GUI.Label(StatusRect,crop==StarterIndex&&!onActions?Tr("Eenmalig: twee van elke groente en kruid, één appelboompje en één bosbessenstek."):Status,quiet);
-   for(int i=0;i<ActionIds.Length;i++){var r=ActionRect(i);bool enabled=ActionEnabled(i),focus=onActions&&action==i;var label=new GUIStyle(enabled?row:off){fontSize=15};StoryUi.Button(r,ActionLabel(i),label,true,focus&&enabled);if(focus)RenderedSelectedBounds=r;}
-   GUI.Label(new Rect(150,578,852,20),binding("ui_prev_tab")+bilingual(" lijst · "," list · ")+binding("ui_next_tab")+bilingual(" knoppen · "," buttons · ")+binding("ui_cancel")+bilingual(" sluiten"," close"),small);
+   // The seed book is a page on a wooden sign board: crop list left, the growth card, info and description right, the actions below.
+   PixelUi.Frame("sign",PanelRect);var content=PixelUi.Inset("sign",PanelRect);var shown=new System.Text.StringBuilder();
+   string heading=Tr("Zadenboek · gewassen en boomgaard");bool fits=FarmUi.Title(new Rect(150,content.y,852,Math.Max(0,ListRect(0).y-2-content.y)),heading);shown.Append(heading);
+   for(int i=0;i<StarterIndex;i++){var r=ListRect(i);bool focus=!onActions&&crop==i;string name=model.CropName(CropIds[i]);fits&=FarmUi.Button(r,name,focus,true,true,onActions&&crop==i);if(focus)RenderedSelectedBounds=r;shown.Append('\n').Append(name);}
+   {
+    var coin=PixelUi.LogicalSize("coin");var icon=new Rect(CoinsRect.x+FarmUi.Gutter,CoinsRect.y,coin.x,CoinsRect.height);PixelUi.Icon("coin",icon);
+    string coins=model.Format("Munten: %d",model.State.Coins);float x=icon.xMax+4*PixelUi.UiPx.x;fits&=FarmUi.Text(new Rect(x,CoinsRect.y,CoinsRect.xMax-x,CoinsRect.height),coins,UiTones.Ink,TextTier.Body,TextAnchor.MiddleLeft,false);shown.Append('\n').Append(coins);
+   }
+   {var r=ListRect(StarterIndex);bool focus=!onActions&&crop==StarterIndex;string starter=Tr("Gratis beginpakket");fits&=FarmUi.Button(r,starter,focus,StarterReady);if(focus)RenderedSelectedBounds=r;shown.Append('\n').Append(starter);}
+   string title=CropTitle;fits&=FarmUi.Text(new Rect(444,104,558,32),title,UiTones.Ink,TextTier.Body,TextAnchor.MiddleLeft,false);shown.Append('\n').Append(title);
+   fits&=DrawCard(shown);string info=Info;fits&=FarmUi.Text(InfoRect,info,UiTones.Ink);shown.Append('\n').Append(info);
+   string description=Description;var tier=FarmUi.Fit(description,DescriptionRect.width,DescriptionRect.height);DescriptionFits=FarmUi.Fits(description,tier,DescriptionRect.width,DescriptionRect.height);
+   PixelText.Draw(DescriptionRect,description,tier,UiTones.Ink,null,TextAnchor.UpperLeft,true);shown.Append('\n').Append(description);
+   string status=crop==StarterIndex&&!onActions?Tr("Eenmalig: twee van elke groente en kruid, één appelboompje en één bosbessenstek."):Status;fits&=FarmUi.Text(StatusRect,status,UiTones.InkQuiet);shown.Append('\n').Append(status);
+   // The action row lies side by side with narrow gaps, so focus shows as the gold plate without an arrow.
+   for(int i=0;i<ActionIds.Length;i++){var r=ActionRect(i);bool enabled=ActionEnabled(i),focus=onActions&&action==i;string label=ActionLabel(i);fits&=FarmUi.Button(r,label,focus&&enabled,enabled,false);if(focus)RenderedSelectedBounds=r;shown.Append('\n').Append(label);}
+   string hint=binding("ui_prev_tab")+bilingual(" lijst · "," list · ")+binding("ui_next_tab")+bilingual(" knoppen · "," buttons · ")+binding("ui_cancel")+bilingual(" sluiten"," close");
+   var line=FarmUi.BottomLine(content);FarmUi.Hint(new Rect(150,line.y,852,line.height),hint);shown.Append('\n').Append(hint);
+   LabelsFit=fits;ShownText=shown.ToString();
   }
  }
 }
