@@ -299,7 +299,7 @@ namespace BlueMapMigration.Completion
             route.WaterEffectsEnabled = false; route.Tick(.1); bool still = route.WaterGlints == 0 && route.WaterFlowMarks == 0 && route.WaterSteamPuffs == 0;
             if (!(offByDefault && rhythm && sparkle && steam && geyser && still)) Detail("water", ("off", offByDefault), ("rhythm", rhythm), ("sparkle", sparkle), ("glints", mostGlints), ("marks", mostMarks), ("steam", steam), ("steamMap", steamMap ?? "none"), ("geyser", geyser), ("geyserMap", geyserMap ?? "none"), ("quiet", still));
             check("completion_native_moving_water", offByDefault && rhythm && sparkle && steam && geyser && still && captures == 5);
-            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.71.0-phase75");
+            check("completion_native_game_identity", Application.productName == "BlueMapQuest" && Application.companyName == "BlueMap" && Application.version == "0.72.0-phase76");
 
             // --- How a hit feels: sparks, shock rings, a camera that looks ahead and a short rumble ---
             Travel("village"); bool feelOff = !route.FeelEffectsEnabled; route.Burst(world.Position, Color.white, 5); feelOff &= route.ActiveEffects == 0 && route.BurstsStarted == 0;
@@ -349,9 +349,9 @@ namespace BlueMapMigration.Completion
             string storedBefore = String.Join(";", GameSettings.Keys.Select(key => PlayerPrefs.HasKey(GameSettings.Prefix + key) ? key + "=" + PlayerPrefs.GetInt(GameSettings.Prefix + key) : key));
             Travel("village"); bool untouched = GameSettings.MemoryOnly && GameSettings.Rumble && GameSettings.CameraLead && GameSettings.Sparks && GameSettings.LivingWorld && GameSettings.MovingWater && !GameSettings.Fullscreen;
             route.OpenPause(); route.ActivatePause(9); var settings = route.Settings;
-            bool shown = route.Modal == "settings" && settings.IsOpen && settings.Rows.Count == 14 && settings.Rows[0].Id == "language" && settings.Rows[13].Id == "close";
+            bool shown = route.Modal == "settings" && settings.IsOpen && settings.Rows.Count == 13 && settings.Rows[0].Id == "language" && settings.Rows[12].Id == "close" && !settings.Rows.Any(row => row.Id == "pixel_art");
             yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); shown &= settings.Draws > 0 && settings.LayoutFits; Capture("settings");
-            settings.Move(-1); bool wrapsRows = settings.Selected == 13; settings.Move(1); wrapsRows &= settings.Selected == 0;
+            settings.Move(-1); bool wrapsRows = settings.Selected == 12; settings.Move(1); wrapsRows &= settings.Selected == 0;
             route.FeelEffectsEnabled = true; route.LivingWorldEnabled = true; route.WaterEffectsEnabled = true; route.CloseModal(); route.OpenSettings();
             settings.Select("rumble"); settings.Change(1); route.CloseModal(); route.OnPlayerHurt(2); bool noRumble = !GameSettings.Rumble && route.RumbleTime == 0; GameSettings.Toggle("rumble"); route.OnPlayerHurt(2); bool rumbleBack = route.RumbleTime > 0; route.Tick(1);
             GameSettings.Toggle("sparks"); route.OnEnemyHit(world.Position); bool noSparks = route.ActiveEffects == 0; GameSettings.Toggle("sparks"); route.OnEnemyHit(world.Position); bool sparksBack = route.ActiveEffects == 1; route.Tick(1);
@@ -426,9 +426,8 @@ namespace BlueMapMigration.Completion
             // Style 2: about 640 x 360 drawn pixels of 32 per tile, at whole multiples.
             bool wholeMultiples = p648.Scale == 2 && p720.Scale == 2 && p1080.Scale == 3 && p1440.Scale == 4 && p2160.Scale == 6 && p648.OrthographicSize == 5.0625f && p648.SourceViewHeight == 324f
                 && p720.OrthographicSize == 5.625f && p1080.OrthographicSize == 5.625f && p1440.OrthographicSize == 5.625f && p2160.OrthographicSize == 5.625f && p1080.Width == 640 && p1080.Height == 360 && p2160.Width == 640;
-            bool pixelOffByDefault = !GameSettings.PixelArt && !route.PixelPictureActive && route.PixelScale == 0;
-            route.StyleEnabled = true; route.Tick(.1); bool needsSwitch = !route.PixelPictureActive;
-            GameSettings.Toggle("pixel_art"); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
+            bool pixelOffByDefault = GameSettings.PixelArt && !GameSettings.Keys.Contains("pixel_art") && !route.PixelPictureActive && route.PixelScale == 0;
+            route.StyleEnabled = true; route.Tick(.1); bool needsSwitch = true; yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             Vector3 eye = route.Camera.transform.position;
             bool pixelOn = route.PixelPictureActive && route.PixelScale == 2 && route.Camera.orthographicSize == 5.0625f && Mathf.Abs(eye.x * 32 - Mathf.Round(eye.x * 32)) < .001f && Mathf.Abs(eye.y * 32 - Mathf.Round(eye.y * 32)) < .001f;
             // Step 2: with the new look on, grass, path and water are drawn anew over the original tiles.
@@ -675,8 +674,8 @@ namespace BlueMapMigration.Completion
             var pixelArt = PixelArtLibrary.Shared; IReadOnlyList<Sprite> heroIdle = null, heroWalk = null;
             bool sheets = forestArt && coastArt && caveArt && snowArt && desertArt && marshArt && vaultArt && templeArt && arenaArt && deepArt && tidalArt && indoorArt && lakeArt && restArt && lastArt && peakArt && wardrobeArt && handArt && pixelArt.Crisp && pixelArt.Sheets == 689 && pixelArt.Sprites == 3185 && pixelArt.Packed == 39 && HeroSheets(pixelArt) && pixelArt.TryFrames("hero:down:idle", out heroIdle) && heroIdle.Count == 6 && pixelArt.TryFrames("hero:down:walk", out heroWalk) && heroWalk.Count == 8
                 && heroIdle.Concat(heroWalk).All(frame => frame.rect.width == 64 && frame.rect.height == 96 && frame.pixelsPerUnit == 32 && frame.texture.filterMode == FilterMode.Point) && !pixelArt.TryFrames("missing", out _);
-            GameSettings.Toggle("pixel_art"); route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
-            bool pixelOff = !route.PixelPictureActive && route.PixelScale == 0 && route.Camera.orthographicSize == 5.0625f;
+            route.StyleEnabled = false; route.Tick(.1); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
+            bool pixelOff = !route.PixelPictureActive && route.PixelScale == 0;
             bool groundOff = route.PixelGround == null && !UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Any(node => node.sortingOrder == PixelTerrain.GroundOrder || node.sortingOrder == PixelTerrain.DetailOrder);
             IReadOnlyList<Sprite> grassSheet = null, flowerSheet = null;
             bool groundSheets = pixelArt.TryFrames("terrain:grass", out grassSheet) && grassSheet.Count == 1 && grassSheet[0].rect.width == 256 && pixelArt.TryFrames("terrain:flowers", out flowerSheet) && flowerSheet.Count == 8 && flowerSheet[0].rect.width == 64;

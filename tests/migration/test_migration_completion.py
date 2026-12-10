@@ -83,6 +83,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[73], '0.69.0-phase73')
         self.assertEqual(package.PREVIEW_VERSIONS[74], '0.70.0-phase74')
         self.assertEqual(package.PREVIEW_VERSIONS[75], '0.71.0-phase75')
+        self.assertEqual(package.PREVIEW_VERSIONS[76], '0.72.0-phase76')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -91,7 +92,8 @@ class CompletionContractTests(unittest.TestCase):
         self.assertIn('var node = SpriteNode(sprite.sprite,FoundationCoordinates.TileCenter(cell.X,cell.Y),-20000,terrainRoot.transform);', world)
         settings = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Settings/GameSettings.cs').read_text(encoding='utf-8')
         # The new look is built in steps: it stays off until the player switches it on.
-        self.assertIn('static bool Default(string key)=>key!="pixel_art"&&', settings)
+        self.assertIn('static bool Default(string key)=>key!="fullscreen"||', settings)
+        self.assertIn('public static bool PixelArt=>true;', settings)
         picture = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelPicture.cs').read_text(encoding='utf-8')
         # Style 2 (0.60): 32 drawn pixels per tile, about 640 x 360, the nearest whole multiple.
         self.assertIn('public const int ArtPixelsPerTile=32,BaseHeight=360;', picture)
