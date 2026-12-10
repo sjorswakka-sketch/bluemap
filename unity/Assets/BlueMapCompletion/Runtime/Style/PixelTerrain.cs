@@ -128,6 +128,7 @@ namespace BlueMapMigration.Completion
   static bool IsDeepWall(string name)=>name=="void_wall"||name=="cave_wall";
   static bool IsVaultFloor(string name)=>name=="ruin_floor"||name=="ruin_cracked"||name=="ruin_pillar";
   static bool IsWall(string name)=>name=="house_wall"||name=="house_window"||name=="door";
+  static bool IsArenaWall(string name)=>name=="arena_wall"||name=="arena_gate"||name=="arena_arch";
   public static Result Build(Transform parent,FoundationWorldSnapshot snapshot,string[] tileNames,Material material)
   {
    var art=Load();var result=new Result{Root=new GameObject("New look: ground and objects")};result.Root.transform.SetParent(parent,false);
@@ -246,7 +247,7 @@ namespace BlueMapMigration.Completion
      else if(name=="ruin_stairs"&&(IsVaultFloor(NameAt(cell.X-1,cell.Y))||IsVaultFloor(NameAt(cell.X+1,cell.Y))||IsVaultFloor(NameAt(cell.X,cell.Y-1))||IsVaultFloor(NameAt(cell.X,cell.Y+1))))whole=art.RuinStairs[0];
      else if(stadium&&(name=="arena_sand"||name=="wood_floor"||name=="crate"||name=="counter"))
      {
-      int shade=(NameAt(cell.X,cell.Y-1)=="arena_wall"?1:0)+(NameAt(cell.X-1,cell.Y)=="arena_wall"?2:0);
+      int shade=(IsArenaWall(NameAt(cell.X,cell.Y-1))?1:0)+(IsArenaWall(NameAt(cell.X-1,cell.Y))?2:0);
       whole=(name=="arena_sand"?art.ArenaSand:art.ArenaWood)[shade*16+(cell.Y&3)*4+(cell.X&3)];
       if(name=="crate")front=art.Crate[cell.AtlasY%art.Crate.Count];
       else if(name=="counter"){bool before=NameAt(cell.X-1,cell.Y)=="counter",after=NameAt(cell.X+1,cell.Y)=="counter";front=art.ArenaCounter[!before&&after?0:before&&!after?2:1];}
