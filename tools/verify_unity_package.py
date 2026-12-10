@@ -350,6 +350,7 @@ STORY_DETAIL_CHECKS = {
 STORY_FIELDS = {"schemaVersion", "identity", "success", "gameSaveAccessed", "checks"}
 RESIDENTS_CHECKS = {"residents_runtime_verified", "automated_audio_silent"}
 RESIDENTS_DETAIL_CHECKS = {
+    "residents_ui_style2_kitchen_pixel_grid",
     "residents_motion_source_equivalence", "residents_motion_boundaries_and_pause",
     "residents_social_source_equivalence", "residents_social_ordered_actions_and_unknown_safety",
     "residents_native_shared_state_and_profile", "residents_native_village_motion_targets",
@@ -525,7 +526,7 @@ STORY_LAYER_DETAIL_CHECKS = {"completion_native_unity_owned_dialogue_quest_and_t
 # Added with version 0.25.
 STYLE_DETAIL_CHECKS = {"completion_native_warm_story_look_and_figure_outlines"}
 # Added with version 0.26.
-PIXEL_DETAIL_CHECKS = {"completion_native_pixel_picture_whole_multiples_and_sheets"}
+PIXEL_DETAIL_CHECKS = {"completion_native_pixel_picture_whole_multiples_and_sheets", "ui_style2_glyph_coverage", "ui_style2_no_default_skin", "ui_style2_pixel_grid"}
 # Added with version 0.27.
 TERRAIN_DETAIL_CHECKS = {"completion_native_pixel_terrain_joins_grass_path_and_water"}
 # Added with version 0.28.

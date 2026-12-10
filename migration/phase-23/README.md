@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.72](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase76-preview-9f76a6ae), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.73](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase77-preview-d942bde8), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -470,6 +470,14 @@ De nieuwe pixel-art look is geen schakelaar meer. `GameSettings.PixelArt` is alt
 Nog niet goed: de UI is nog de oude look.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase76-preview-9f76a6ae), versie 0.72.0-phase76. ZIP `BlueMapUnityPreview-phase-76-9f76a6ae-Windows-x64.zip`: 78,725,871 bytes, SHA256 `545758fb19d6bc28511f2c83d757d3e220d2e7083f5fc5bcc0401aa8c9782cf8`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.73: de UI in stijl 2
+
+De hele UI is opnieuw getekend in variant B, hout en perkament: vensters, knoppen, tabs, vakjes, balken, de HUD, dialogen, menu en kaart, met een eigen pixellettertype (`PixelUi`, `PixelText`, `UiTones` in BlueMapCompletion/Runtime/Style; 11 nieuwe ui-vellen). Alles staat op het pixelraster van de wereld; de controles in de game kijken naar het raster, de lettertekens en of er geen standaard-Unity-knoppen meer getekend worden.
+
+Nog niet goed: op 960x540 kunnen een paar labels krap zijn.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase77-preview-d942bde8), versie 0.73.0-phase77. ZIP `BlueMapUnityPreview-phase-77-d942bde8-Windows-x64.zip`: 78,841,144 bytes, SHA256 `cd9a0acb10d6799d7f8866ea47d799a4069ea65a8c89726db76f73bfd4684fb5`. De echte Windows-speler slaagt voor 842 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 

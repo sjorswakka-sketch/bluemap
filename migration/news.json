@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "De hele wereld staat nu in stijl 2, de nieuwe pixel-art look. Daarna volgen de menu's, vensters en de rest van de UI.",
-    "en": "The whole world is now in style 2, the new pixel-art look. Next come the menus, windows and the rest of the UI."
+    "nl": "Nu de wereld en de UI in stijl 2 staan, gaat de volgende versie over snelheid: geen haperingen meer en laadschermen met een voortgangsbalk.",
+    "en": "With the world and the UI in style 2, the next version is about speed: no more freezes and loading screens with a progress bar."
   },
   "updates": [
+    {
+      "version": "0.73",
+      "date": "11 dec 2026",
+      "text": {
+        "nl": "De hele UI is opnieuw getekend in hout en perkament, met een eigen pixellettertype.",
+        "en": "The whole UI is redrawn in wood and parchment, with its own pixel font."
+      }
+    },
     {
       "version": "0.72",
       "date": "10 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "Het moeras in stijl 2: het moeraswater, de modder, het riet, de treurwilgen, de moeraspuzzel en de moerasplanten zijn nieuw getekend.",
         "en": "The marsh in style 2: the bog water, the mud, the reed, the willows, the marsh puzzle and the marsh plants are newly drawn."
-      }
-    },
-    {
-      "version": "0.68",
-      "date": "9 dec 2026",
-      "text": {
-        "nl": "De woestijn in stijl 2: het woestijnzand, de zandsteen, de cactussen, de Zonnebron en de woestijnplanten zijn nieuw getekend.",
-        "en": "The desert in style 2: the desert sand, the sandstone, the cacti, the Sun well and the desert plants are newly drawn."
       }
     }
   ]

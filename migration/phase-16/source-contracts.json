@@ -22896,7 +22896,8 @@
     "residents_native_village_motion_targets",
     "residents_no_personal_saves_used",
     "residents_social_ordered_actions_and_unknown_safety",
-    "residents_social_source_equivalence"
+    "residents_social_source_equivalence",
+    "residents_ui_style2_kitchen_pixel_grid"
   ],
   "runtimeCatalog": {
     "bytes": 377155,
