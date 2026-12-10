@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "De hele wereld heeft nu stijl 2, de nieuwe pixel-art look. Daarna volgen de menu's, vensters en de rest van de UI, en tot slot wordt de nieuwe look de standaard. Zet de nieuwe look aan in het spel via Instellingen.",
-    "en": "The whole world now has style 2, the new pixel-art look. Next come the menus, windows and the rest of the UI, and finally the new look becomes the default. Turn the new look on in the game under Settings."
+    "nl": "De hele wereld staat nu in stijl 2, de nieuwe pixel-art look. Daarna volgen de menu's, vensters en de rest van de UI.",
+    "en": "The whole world is now in style 2, the new pixel-art look. Next come the menus, windows and the rest of the UI."
   },
   "updates": [
+    {
+      "version": "0.72",
+      "date": "10 dec 2026",
+      "text": {
+        "nl": "De nieuwe look is nu gewoon de game: de schakelaar bij Instellingen is weg en alles staat altijd in stijl 2.",
+        "en": "The new look is now simply the game: the switch in Settings is gone and everything is always in style 2."
+      }
+    },
     {
       "version": "0.71",
       "date": "10 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De woestijn in stijl 2: het woestijnzand, de zandsteen, de cactussen, de Zonnebron en de woestijnplanten zijn nieuw getekend.",
         "en": "The desert in style 2: the desert sand, the sandstone, the cacti, the Sun well and the desert plants are newly drawn."
-      }
-    },
-    {
-      "version": "0.67",
-      "date": "9 dec 2026",
-      "text": {
-        "nl": "De sneeuw in stijl 2: de sneeuw, het ijs, de dennen, de rotswanden van de stoompiek, de tenten, de lantaarns en alle bergplanten zijn nieuw getekend.",
-        "en": "The snow in style 2: the snow, the ice, the pines, the rock faces of the steam peak, the tents, the lanterns and all mountain plants are newly drawn."
       }
     }
   ]

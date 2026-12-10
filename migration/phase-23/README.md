@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.71](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase75-preview-4eb51324), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.72](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase76-preview-9f76a6ae), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -462,6 +462,14 @@ In één grote stap, door een zwerm tekenaars tegelijk (per groep tekenen, laten
 Nog niet goed: de UI is nog de oude look.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase75-preview-4eb51324), versie 0.71.0-phase75. ZIP `BlueMapUnityPreview-phase-75-4eb51324-Windows-x64.zip`: 78,725,492 bytes, SHA256 `a5d0c2ef2dd431fc08c81064d61ccba521a613d38a267dc3c740d6a864414511`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.72: stijl 2 is de game
+
+De nieuwe pixel-art look is geen schakelaar meer. `GameSettings.PixelArt` is altijd waar, `pixel_art` is geen instelling meer (wordt niet gelezen of geschreven; opgeslagen instellingen van spelers blijven onaangeroerd) en de rij Nieuwe look is uit het instellingenscherm (13 rijen). De controle in de game kijkt nu of het pixelbeeld er meteen is zodra de stijl aan staat.
+
+Nog niet goed: de UI is nog de oude look.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase76-preview-9f76a6ae), versie 0.72.0-phase76. ZIP `BlueMapUnityPreview-phase-76-9f76a6ae-Windows-x64.zip`: 78,725,871 bytes, SHA256 `545758fb19d6bc28511f2c83d757d3e220d2e7083f5fc5bcc0401aa8c9782cf8`. De echte Windows-speler slaagt voor 817 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
