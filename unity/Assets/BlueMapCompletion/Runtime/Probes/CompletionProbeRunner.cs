@@ -410,8 +410,9 @@ namespace BlueMapMigration.Completion
                 try { var centre = image.GetPixels(456, 224, 240, 200); var edge = image.GetPixels(4, 130, 56, 130); return new[] { centre.Average(p => p.r - p.b), centre.Average(p => (p.r + p.g + p.b) / 3f), edge.Average(p => (p.r + p.g + p.b) / 3f) }; }
                 finally { UnityEngine.Object.Destroy(image); }
             }
-            yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); var lookBefore = Measure();
-            route.StyleEnabled = true; route.Tick(.6); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); var lookAfter = Measure(); Capture("style");
+            // Style 2 is always the art once the style is on, so the warm light is measured against the same art without it.
+            route.StyleEnabled = true; GameSettings.Toggle("warm_style"); route.Tick(.6); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); var lookBefore = Measure();
+            GameSettings.Toggle("warm_style"); route.Tick(.6); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame(); var lookAfter = Measure(); Capture("style");
             bool warmer = lookAfter[0] > lookBefore[0] + .008f, corners = lookAfter[2] / lookAfter[1] < lookBefore[2] / lookBefore[1] * .97f;
             bool effect = route.WarmStoryActive && route.WarmStoryReady && route.WarmStoryApplied > 0;
             bool figureLines = route.OutlinesActive && route.OutlinedFigures >= 2 && route.OutlineCopiesShown >= 8;
