@@ -19,9 +19,12 @@ namespace BlueMapMigration.Inventory
     public sealed class InventoryPanel
     {
         public const int Columns = 6, PageSize = 24;
-        public const float RowHeight = 34f, LedgerHeight = 210f, StickRepeatSeconds = .13f;
-        // Ledger rows scroll inside the parchment of the window_inner card, clear of its wooden rim.
-        const float LedgerPad = 12f, LedgerInner = LedgerHeight - 2 * LedgerPad;
+        // Ledger rows scroll inside the parchment of the window_inner card, clear of its wooden rim. The scrolled area holds
+        // exactly LedgerRows whole rows and the scroll always stops on a row edge, so no row is ever cut at the top or bottom.
+        const int LedgerRows = 5;
+        const float LedgerPad = 12f;
+        public const float RowHeight = 34f, LedgerHeight = LedgerRows * RowHeight + 2 * LedgerPad, StickRepeatSeconds = .13f;
+        const float LedgerInner = LedgerHeight - 2 * LedgerPad;
         public static readonly Rect PanelRect = new Rect(76, 68, 1000, 556);
         public static readonly Rect BagGridRect = new Rect(98, 208, 496, 328);
         public static readonly Rect BagListRect = new Rect(98, 208, 468, LedgerHeight);
@@ -99,6 +102,10 @@ namespace BlueMapMigration.Inventory
             }
         }
         public Rect RenderedSelectedBounds { get; private set; }
+        /// <summary>The last item icon of the last repaint in screen px (style-2 icon or source fallback): square, a whole multiple of 16 ui px, on the ui-px grid.</summary>
+        public Rect IconScreenRect { get; private set; }
+        /// <summary>True when that icon was the style-2 icon; false when the source sheet was the fallback (new look off).</summary>
+        public bool IconStyle2 { get; private set; }
         public bool SelectionVisible => SelectedId == "" || Contains(ViewportRect, SelectedScreenRect);
         public bool LayoutFits => LayoutRects().All(r => Contains(new Rect(0, 0, 1152, 648), r));
         public string SummaryText { get; set; } = "";
@@ -134,12 +141,17 @@ namespace BlueMapMigration.Inventory
         static Color Ink => UiTones.Ink;
         static Color Quiet => UiTones.InkQuiet;
         static bool Contains(Rect outer, Rect inner) => inner.xMin >= outer.xMin - .5f && inner.yMin >= outer.yMin - .5f && inner.xMax <= outer.xMax + .5f && inner.yMax <= outer.yMax + .5f;
-        public IReadOnlyList<Rect> LayoutRects() => new[] { PanelRect, new Rect(98, 82, 380, 36), HeroRect, SearchRect, LettersRect, CategoryRect, SortRect, FavoritesRect, BagGridRect, BagListRect, StockListRect, new Rect(624, 208, 430, 328), new Rect(98, 516, 956, 34), new Rect(98, 558, 956, 34), HintRect, TabRect(0, true), TabRect(2, true), LettersBox, ConfirmBox };
+        public IReadOnlyList<Rect> LayoutRects() => new[] { PanelRect, new Rect(98, 82, 380, 36), HeroRect, SearchRect, LettersRect, CategoryRect, SortRect, FavoritesRect, BagGridRect, BagListRect, StockListRect, BagDetailRect, LedgerDetailRect, new Rect(98, ActionY, 956, ButtonHeight), new Rect(98, BulkY, 956, ButtonHeight), HintRect, TabRect(0, true), TabRect(2, true), LettersBox, ConfirmBox };
+        // Storage rows under the two ledgers: the detail card (name line + at least two small lines also at 960x540), the
+        // transfer buttons and the bulk buttons. Buttons are 36 high: Body fits the face at 1152 (18 ui px), Small at 960 (15 ui px).
+        const float ButtonHeight = 36f, ActionY = 508f, BulkY = 552f;
+        static readonly Rect BagDetailRect = new Rect(624, 208, 430, 328), LedgerDetailRect = new Rect(98, 410, 956, 90);
         // The overlay boxes leave the confirm frame's 11-ui-px inset clear of their content also at 960x540 (2.4 logical per ui px).
         static readonly Rect HintRect = new Rect(98, 628, 956, 18), LettersBox = new Rect(130, 190, 892, 278), ConfirmBox = new Rect(296, 210, 560, 236);
         // Filter row: each face fits its longest NL/EN label (Body at 1152, Small at 960); the hero button sits below the window's top band.
-        static readonly Rect HeroRect = new Rect(494, 90, 122, 28), SearchRect = new Rect(98, 150, 210, 30), LettersRect = new Rect(316, 150, 90, 30),
-            CategoryRect = new Rect(414, 150, 250, 30), SortRect = new Rect(672, 150, 205, 30), FavoritesRect = new Rect(885, 150, 167, 30);
+        // The filter row is 34 high, so Body sits on the face at 1152 (17 ui px); the hero button (30) uses Small at every size.
+        static readonly Rect HeroRect = new Rect(494, 90, 122, 30), SearchRect = new Rect(98, 148, 210, 34), LettersRect = new Rect(316, 148, 90, 34),
+            CategoryRect = new Rect(414, 148, 250, 34), SortRect = new Rect(672, 148, 205, 34), FavoritesRect = new Rect(885, 148, 167, 34);
         static Rect TabRect(int index, bool selected) { Vector2 ui = PixelUi.UiPx; return new Rect(628 + index * 132, PanelRect.y - 14 * ui.y, 122, (selected ? 20 : 16) * ui.y); }
 
         public void Open(string kind = "bag")
@@ -403,7 +415,12 @@ namespace BlueMapMigration.Inventory
             else if (fit) while (tier > TextTier.Small && PixelText.Height(value, tier, rect.width) > rect.height) tier--;
             PixelText.DrawAuto(rect, value, tier, ink, align, wrap);
         }
-        static TextTier ButtonTier(Rect rect, string label) => Fit(label, rect.height / PixelUi.UiPx.y >= 14 ? TextTier.Body : TextTier.Small, rect.width - 10 * PixelUi.UiPx.x);
+        /// <summary>Body only when its line fits the snapped face of button_normal (1 ui px of the lower lip as slack), else Small; then shrunk to the width.</summary>
+        static TextTier ButtonTier(Rect rect, string label)
+        {
+            float face = PixelUi.Inset("button_normal", rect).height + PixelUi.UiPx.y + .01f;
+            return Fit(label, PixelText.LineHeight(TextTier.Body) <= face ? TextTier.Body : TextTier.Small, rect.width - 10 * PixelUi.UiPx.x);
+        }
         bool Button(Rect rect, string label, bool focused = false, bool enabled = true)
         { PixelUi.ButtonFace(rect, label, focused, enabled, ButtonTier(rect, label)); return enabled && Live && PixelUi.Clicked(rect); }
         public void Draw()
@@ -424,7 +441,7 @@ namespace BlueMapMigration.Inventory
             if (!controller && !IsStorage && !letters && pending == "" && e.type == EventType.ScrollWheel && e.delta.y != 0 && BagGridRect.Contains(e.mousePosition))
             { if (lastHandledFrame == null || lastHandledFrame.UiScroll.y == 0) MoveSelection((e.delta.y > 0 ? 1 : -1) * Columns); e.Use(); }
             bool repaint = e.type == EventType.Repaint; int countedBefore = PixelUi.CountedFrame, framesBefore = PixelUi.Frames, glyphsBefore = PixelText.Glyphs;
-            LastRowsDrawn = 0; RenderedSelectedBounds = Rect.zero; blocked = letters || pending != "";
+            LastRowsDrawn = 0; RenderedSelectedBounds = Rect.zero; IconScreenRect = Rect.zero; IconStyle2 = false; blocked = letters || pending != "";
             PixelUi.Dim();
             string[] destinations = { "bag", "home", "coast" };
             string[] destinationNames = { T("Tas", "Backpack"), T("Huis", "Home"), T("Haven", "Harbor") };
@@ -507,17 +524,18 @@ namespace BlueMapMigration.Inventory
         }
         void DrawBagDetail()
         {
-            Rect card = new Rect(624, 208, 430, 328); PixelUi.Frame("window_inner", card);
+            Rect card = BagDetailRect; PixelUi.Frame("window_inner", card);
             if (focus == 7 && controller) PixelUi.FocusArrow(card);
             string id = SelectedId;
             if (id == "") { Text(new Rect(646, 230, 386, 80), T("Kies een voorwerp om de beschrijving te lezen.", "Select an item to read its description."), TextTier.Body, Quiet, TextAnchor.UpperLeft, true); return; }
             DrawIcon(id, new Rect(640, 224, 64, 64)); Text(new Rect(716, 226, 316, 58), Tr(model.ItemName(id)), TextTier.Body, Ink, TextAnchor.MiddleLeft, true, true);
             string body = Tr(model.ItemDescription(id)); string uses = ItemUses?.Invoke(id) ?? "";
             if (uses != "") body += "\n\n" + Tr(uses);
-            DrawDescription(new Rect(646, 296, 386, 140), body, TextTier.Body);
+            // Whole Body lines down to 432 (5 at 1152, 4 at 960), then the two 36-high buttons above the card's lower rim.
+            DrawDescription(new Rect(646, 296, 386, 136), body, TextTier.Body);
             bool usable = CanUse != null && CanUse(id);
-            if (Button(new Rect(646, 448, 386, 34), consumables.Contains(id) ? T("Gebruiken", "Use") : T("Bij je · ", "Carried · ") + model.State.Count(id), focus == 5 && actionIndex == 0 && controller, usable)) UseSelected();
-            if (Button(new Rect(646, 490, 386, 30), model.Favorite(id) ? T("★ Favoriet verwijderen", "★ Remove favorite") : T("☆ Favoriet bewaren", "☆ Keep as favorite"), focus == 5 && actionIndex == 1 && controller)) ToggleFavorite();
+            if (Button(new Rect(646, 440, 386, ButtonHeight), consumables.Contains(id) ? T("Gebruiken", "Use") : T("Bij je · ", "Carried · ") + model.State.Count(id), focus == 5 && actionIndex == 0 && controller, usable)) UseSelected();
+            if (Button(new Rect(646, 482, 386, ButtonHeight), model.Favorite(id) ? T("★ Favoriet verwijderen", "★ Remove favorite") : T("☆ Favoriet bewaren", "☆ Keep as favorite"), focus == 5 && actionIndex == 1 && controller)) ToggleFavorite();
         }
         void DrawLedger()
         {
@@ -525,44 +543,54 @@ namespace BlueMapMigration.Inventory
             int count = model.Stock(Kind).Entries.Count();
             Text(new Rect(586, 186, 468, 18), (Kind == "home" ? T("Huis", "Home") : T("Haven", "Harbor")) + " · " + count + (Kind == "home" ? "/144" : "/12") + T(" soorten · ", " kinds · ") + (Kind == "home" ? "999" : "99") + T(" per stapel", " per stack"), TextTier.Small, focus == 0 && ActivePane == 1 ? UiTones.GoldOnParchment : Quiet, TextAnchor.MiddleLeft, false, true);
             DrawList(0, BagListRect); DrawList(1, StockListRect);
-            Rect detail = new Rect(98, 430, 956, 76); PixelUi.Frame("window_inner", detail);
+            Rect detail = LedgerDetailRect; PixelUi.Frame("window_inner", detail);
             if (focus == 7 && controller) PixelUi.FocusArrow(detail);
+            // Everything inside the card's parchment: the name takes one Body line, the description the whole Small lines under it.
+            Rect content = PixelUi.Inset("window_inner", detail); content.xMin += 6; content.xMax -= 6;
             string id = SelectedId;
-            if (id == "") Text(new Rect(112, 444, 927, 48), T("Kies links wat je wilt opbergen, of rechts wat je wilt meenemen.", "Choose items to store on the left, or items to take on the right."), TextTier.Body, Quiet, TextAnchor.MiddleLeft, true, true);
+            if (id == "") Text(content, T("Kies links wat je wilt opbergen, of rechts wat je wilt meenemen.", "Choose items to store on the left, or items to take on the right."), TextTier.Body, Quiet, TextAnchor.MiddleLeft, true, true);
             else
             {
-                DrawIcon(id, new Rect(110, 446, 34, 34)); Text(new Rect(154, 438, 884, 24), Tr(model.ItemName(id)), TextTier.Body, Ink, TextAnchor.MiddleLeft, false, true);
+                float nameHeight = PixelText.LineHeight(TextTier.Body), textX = content.x + 48;
+                DrawIcon(id, new Rect(content.x, content.y, 40, 40));
+                Text(new Rect(textX, content.y, content.xMax - textX, nameHeight), Tr(model.ItemName(id)), TextTier.Body, Ink, TextAnchor.MiddleLeft, false, true);
                 string body = Tr(model.ItemDescription(id)); string uses = ItemUses?.Invoke(id) ?? ""; if (uses != "") body += "\n" + Tr(uses);
-                DrawDescription(new Rect(154, 462, 886, 34), body, TextTier.Small);
+                DrawDescription(new Rect(textX, content.y + nameHeight, content.xMax - textX - 4, content.yMax - content.y - nameHeight), body, TextTier.Small);
             }
             long movable = id == "" ? 0 : model.Movable(id, ActivePane == 0, Kind);
             string arrow = ActivePane == 0 ? " →" : " ←";
-            if (Button(new Rect(98, 516, 130, 34), "1" + arrow, focus == 5 && actionIndex == 0 && controller, movable >= 1)) ActivateTransfer(1);
-            if (Button(new Rect(236, 516, 142, 34), "10" + arrow, focus == 5 && actionIndex == 1 && controller, movable >= 10)) ActivateTransfer(10);
-            if (Button(new Rect(386, 516, 218, 34), T("Hele stapel", "Whole stack") + arrow, focus == 5 && actionIndex == 2 && controller, movable >= 1)) ActivateTransfer(0);
-            if (Button(new Rect(612, 516, 218, 34), id != "" && model.Favorite(id) ? T("★ Favoriet", "★ Favorite") : T("☆ Favoriet", "☆ Favorite"), focus == 5 && actionIndex == 3 && controller, id != "")) ToggleFavorite();
-            Text(new Rect(842, 521, 212, 26), movable + T(" verplaatsbaar", " movable"), TextTier.Body, Quiet, TextAnchor.MiddleLeft, false, true);
-            if (Button(new Rect(98, 558, 468, 34), T("Bestaande stapels aanvullen", "Top up existing stacks"), focus == 6 && actionIndex == 0 && controller, !IsReadOnly)) RequestBulk(true);
-            if (Button(new Rect(586, 558, 468, 34), T("Grondstoffen opbergen", "Store materials"), focus == 6 && actionIndex == 1 && controller, !IsReadOnly)) RequestBulk(false);
+            if (Button(new Rect(98, ActionY, 130, ButtonHeight), "1" + arrow, focus == 5 && actionIndex == 0 && controller, movable >= 1)) ActivateTransfer(1);
+            if (Button(new Rect(236, ActionY, 142, ButtonHeight), "10" + arrow, focus == 5 && actionIndex == 1 && controller, movable >= 10)) ActivateTransfer(10);
+            if (Button(new Rect(386, ActionY, 218, ButtonHeight), T("Hele stapel", "Whole stack") + arrow, focus == 5 && actionIndex == 2 && controller, movable >= 1)) ActivateTransfer(0);
+            if (Button(new Rect(612, ActionY, 218, ButtonHeight), id != "" && model.Favorite(id) ? T("★ Favoriet", "★ Favorite") : T("☆ Favoriet", "☆ Favorite"), focus == 5 && actionIndex == 3 && controller, id != "")) ToggleFavorite();
+            Text(new Rect(842, ActionY, 212, ButtonHeight), movable + T(" verplaatsbaar", " movable"), TextTier.Body, Quiet, TextAnchor.MiddleLeft, false, true);
+            if (Button(new Rect(98, BulkY, 468, ButtonHeight), T("Bestaande stapels aanvullen", "Top up existing stacks"), focus == 6 && actionIndex == 0 && controller, !IsReadOnly)) RequestBulk(true);
+            if (Button(new Rect(586, BulkY, 468, ButtonHeight), T("Grondstoffen opbergen", "Store materials"), focus == 6 && actionIndex == 1 && controller, !IsReadOnly)) RequestBulk(false);
         }
         void DrawList(int pane, Rect view)
         {
             PixelUi.Frame("window_inner", view);
             Rect inner = new Rect(view.x + LedgerPad, view.y + LedgerPad, view.width - 2 * LedgerPad, LedgerInner);
             float rowWidth = inner.width - 16, content = rows[pane].Count * RowHeight; Event e = Event.current;
+            // One wheel notch moves one whole row; the rail may be dragged freely but the list always rests on a row edge.
             if (Live && e.type == EventType.ScrollWheel && e.delta.y != 0 && view.Contains(e.mousePosition))
-            { scroll[pane] = Mathf.Clamp(scroll[pane] + e.delta.y * RowHeight / 3, 0, MaximumScroll(pane)); e.Use(); }
+            { scroll[pane] = Mathf.Clamp(scroll[pane] + Math.Sign(e.delta.y) * RowHeight, 0, MaximumScroll(pane)); e.Use(); }
             Rect railView = new Rect(inner.x, inner.y, rowWidth, inner.height);
             if (Live) scroll[pane] = PixelUi.Rail(railView, scroll[pane], content); else PixelUi.RailFace(railView, scroll[pane], content);
-            scroll[pane] = Mathf.Clamp(scroll[pane], 0, MaximumScroll(pane));
-            int first = Math.Max(0, (int)(scroll[pane] / RowHeight)), last = Math.Min(rows[pane].Count, (int)Math.Ceiling((scroll[pane] + inner.height) / RowHeight));
+            scroll[pane] = Mathf.Clamp(Mathf.Round(scroll[pane] / RowHeight) * RowHeight, 0, MaximumScroll(pane));
+            int first = Math.Max(0, Mathf.RoundToInt(scroll[pane] / RowHeight)), last = Math.Min(rows[pane].Count, first + LedgerRows);
             GUI.BeginGroup(inner);
+            // Row grounds first, so an icon that is a little taller than a row at 960x540 is not cut by the next row's ground.
             for (int i = first; i < last; i++)
             {
-                Rect row = new Rect(0, i * RowHeight - scroll[pane] + 1, rowWidth, RowHeight - 2); string id = rows[pane][i]; bool chosen = ActivePane == pane && i == indices[pane];
+                Rect row = new Rect(0, i * RowHeight - scroll[pane] + 1, rowWidth, RowHeight - 2); bool chosen = ActivePane == pane && i == indices[pane];
                 if (chosen) { PixelUi.Frame("button_focus", row); RenderedSelectedBounds = new Rect(inner.x + row.x, inner.y + row.y, row.width, row.height); }
                 else if (i % 2 == 0) PixelUi.Fill(row, UiTones.Tone("linen", 3));
-                DrawIcon(id, new Rect(4, row.y, 32, row.height));
+            }
+            for (int i = first; i < last; i++)
+            {
+                Rect row = new Rect(0, i * RowHeight - scroll[pane] + 1, rowWidth, RowHeight - 2); string id = rows[pane][i];
+                DrawIcon(id, new Rect(4, i * RowHeight - scroll[pane], 32, RowHeight));
                 Text(new Rect(42, row.y, rowWidth - 132, row.height), (model.Favorite(id) ? "★ " : "") + Tr(model.ItemName(id)), TextTier.Body, Ink, TextAnchor.MiddleLeft, false, true);
                 long amount = pane == 0 ? model.State.Count(id) : model.StockCount(id, Kind);
                 Text(new Rect(rowWidth - 86, row.y, 78, row.height), "×" + amount, TextTier.Body, Ink, TextAnchor.MiddleRight, false, true);
@@ -576,19 +604,32 @@ namespace BlueMapMigration.Inventory
         string EmptyText() => query != "" || category != 0 || onlyFavorites ? T("Geen voorwerpen met deze filters.", "No items match these filters.") : T("Hier is het nog leeg.", "There is nothing here yet.");
         void DrawDescription(Rect rect, string body, TextTier tier)
         {
-            float width = rect.width - 16, contentHeight = Math.Max(rect.height, PixelText.Height(body, tier, width));
-            detailScroll = Mathf.Clamp(detailScroll, 0, contentHeight - rect.height); Event e = Event.current;
-            if (Live && e.type == EventType.ScrollWheel && e.delta.y != 0 && contentHeight > rect.height && rect.Contains(e.mousePosition))
-            { detailScroll = Mathf.Clamp(detailScroll + e.delta.y * 8, 0, contentHeight - rect.height); e.Use(); }
-            Rect railView = new Rect(rect.x, rect.y, width, rect.height);
-            if (Live) detailScroll = PixelUi.Rail(railView, detailScroll, contentHeight); else PixelUi.RailFace(railView, detailScroll, contentHeight);
-            GUI.BeginGroup(rect); PixelText.Draw(new Rect(0, -detailScroll, width, contentHeight), body, tier, Ink); GUI.EndGroup();
+            // The view shows whole lines only and scrolls by whole lines, from a grid-snapped top: no line is ever cut or overlaps.
+            rect = PixelUi.Snap(rect);
+            float width = rect.width - 16, line = PixelText.LineHeight(tier);
+            int lines = Math.Max(1, Mathf.RoundToInt(PixelText.Height(body, tier, width) / line)), shown = Math.Max(1, (int)((rect.height + .01f) / line));
+            float view = Math.Min(lines, shown) * line, contentHeight = Math.Max(view, lines * line), maximum = contentHeight - view;
+            Event e = Event.current;
+            if (Live && e.type == EventType.ScrollWheel && e.delta.y != 0 && maximum > 0 && rect.Contains(e.mousePosition))
+            { detailScroll += Math.Sign(e.delta.y) * line; e.Use(); }
+            detailScroll = Mathf.Clamp(Mathf.Round(detailScroll / line) * line, 0, maximum);
+            Rect railView = new Rect(rect.x, rect.y, width, shown * line); float railContent = Math.Max(shown, lines) * line;
+            if (Live) detailScroll = PixelUi.Rail(railView, detailScroll, railContent); else PixelUi.RailFace(railView, detailScroll, railContent);
+            detailScroll = Mathf.Clamp(Mathf.Round(detailScroll / line) * line, 0, maximum);
+            GUI.BeginGroup(new Rect(rect.x, rect.y, width, view)); PixelText.Draw(new Rect(0, -detailScroll, width, contentHeight), body, tier, Ink); GUI.EndGroup();
         }
         void DrawIcon(string id, Rect rect)
         {
             // The style-2 icon comes first; the original sheet is only the fallback for an icon style 2 does not have.
-            if (id != "" && PixelIcons.Draw(model.ItemSheet(id), model.ItemIcon(id), rect)) return;
-            if (Event.current.type == EventType.Repaint && TryIcon(id, out Texture2D texture, out Rect atlasRect)) GUI.DrawTextureWithTexCoords(PixelUi.Snap(rect), texture, atlasRect);
+            if (id != "" && PixelIcons.Draw(model.ItemSheet(id), model.ItemIcon(id), rect)) { IconScreenRect = PixelIcons.LastScreenPlace; IconStyle2 = true; return; }
+            if (!TryIcon(id, out Texture2D texture, out Rect atlasRect)) return;
+            // The source icon (16 px a tile, times its density) gets the same placement as a style-2 icon: the largest whole
+            // multiple of 16 ui px that fits (at least 1), centred, on the screen ui-px grid, so its pixels stay square.
+            PixelUi.Map(); float u = PixelUi.Unit; Rect px = PixelUi.SnapPx(rect);
+            int times = Math.Max(1, Mathf.FloorToInt(Math.Min(px.width, px.height) / (16 * u) + .001f));
+            float size = 16 * times * u, x = px.x + Mathf.Floor((px.width / u - 16 * times) / 2) * u, y = px.y + Mathf.Floor((px.height / u - 16 * times) / 2) * u;
+            IconScreenRect = new Rect(x, y, size, size); IconStyle2 = false;
+            if (Event.current == null || Event.current.type == EventType.Repaint) GUI.DrawTextureWithTexCoords(PixelUi.FromPx(x, y, size, size), texture, atlasRect);
         }
         public bool HasSourceIcon(string id) => TryIcon(id, out _, out _);
         bool TryIcon(string id, out Texture2D texture, out Rect atlasRect)

@@ -29,12 +29,21 @@ namespace BlueMapMigration.Inventory
         static bool Contains(Rect outer, Rect inner) => inner.width > 0 && inner.height > 0 && inner.xMin >= outer.xMin - .5f && inner.yMin >= outer.yMin - .5f && inner.xMax <= outer.xMax + .5f && inner.yMax <= outer.yMax + .5f;
         static bool OnGrid(float value, float step) => step > 0 && Mathf.Abs(value - Mathf.Round(value / step) * step) < .01f;
         static bool OnGrid(Rect r, float step) => r.width > 0 && r.height > 0 && OnGrid(r.x, step) && OnGrid(r.y, step) && OnGrid(r.width, step) && OnGrid(r.height, step);
-        /// <summary>The style-2 panel of the last rendered frame: pieces and bitmap glyphs drawn, window and item icon on the screen ui-px grid.</summary>
-        static bool PixelGrid(InventoryPanel panel)
+        /// <summary>The style-2 panel of the last rendered frame: pieces and bitmap glyphs drawn, window and item icon on the screen ui-px grid.
+        /// The icon is the one this panel placed (style-2 icon, or the source icon when the new look is off, which happens in this probe's
+        /// world); PixelIcons.LastScreenPlace is only written by style-2 icons and would be stale or empty then. Returns "" when all hold,
+        /// else the failing sub-conditions.</summary>
+        static string PixelGridFailure(InventoryPanel panel, bool rows)
         {
-            int u = PixelUi.U; Rect icon = PixelIcons.LastScreenPlace;
-            return panel.Repaints > 0 && panel.PixelFramesDrawn > 0 && panel.GlyphsDrawn > 0 && OnGrid(panel.PanelScreenRect, u)
-                && icon.width > 0 && Mathf.Approximately(icon.width, icon.height) && OnGrid(icon.width, 16 * u) && OnGrid(icon.x, u) && OnGrid(icon.y, u);
+            int u = PixelUi.U; Rect icon = panel.IconScreenRect; var failed = new List<string>();
+            if (panel.Repaints <= 0) failed.Add("repaints=0");
+            if (panel.PixelFramesDrawn <= 0) failed.Add("frames=" + panel.PixelFramesDrawn);
+            if (panel.GlyphsDrawn <= 0) failed.Add("glyphs=" + panel.GlyphsDrawn);
+            if (!OnGrid(panel.PanelScreenRect, u)) failed.Add("window off grid " + panel.PanelScreenRect);
+            if (!(icon.width > 0 && Mathf.Approximately(icon.width, icon.height) && OnGrid(icon.width, 16 * u) && OnGrid(icon.x, u) && OnGrid(icon.y, u)))
+                failed.Add("icon " + icon + (panel.IconStyle2 ? " style2" : " source") + " pixelIconsOn=" + PixelIcons.On + " lastPixelIcon=" + PixelIcons.LastScreenPlace);
+            if (rows && panel.LastRowsDrawn <= 0) failed.Add("rows=0");
+            return string.Join(", ", failed);
         }
         static bool CoastStorage(RouteTarget target) => target.Kind == "coastal_workstation" && InventoryModel.Get(InventoryModel.Get(target.Fields, "obj", target.Fields), "role", S("")).AsString() == "storage";
         static void StandAt(PlayerWorld world, RouteWorldController route, RouteTarget target)
@@ -246,7 +255,12 @@ namespace BlueMapMigration.Inventory
 
                 // Private layout evidence exercises both languages at both actual window sizes.
                 string layoutFolder = Path.Combine(output, "private-ui-layout"); Directory.CreateDirectory(layoutFolder);
-                bool layouts = true, grid = true, coverage = true; string missing = "";
+                bool layouts = true, grid = true, coverage = true; string missing = "", gridDetail = "";
+                void Grid(string view, bool rows)
+                {
+                    string failure = PixelGridFailure(panel, rows); if (failure == "") return;
+                    grid = false; gridDetail += view + " u=" + PixelUi.U + " sx=" + (Screen.width / 1152f).ToString("0.###") + " sy=" + (Screen.height / 648f).ToString("0.###") + ": " + failure + "; ";
+                }
                 foreach (string locale in new[] { "nl", "en" }) foreach (int width in new[] { 1152, 960 })
                 {
                     int height = width == 1152 ? 648 : 540; yield return Resolution(width, height); Preferences(locale);
@@ -254,16 +268,18 @@ namespace BlueMapMigration.Inventory
                     int detail = panel.Ids.ToList().IndexOf("gear_pg_focus_plus"); if (detail >= 0) panel.SelectedIndex = detail;
                     yield return new WaitForEndOfFrame();
                     layouts &= panel.LayoutFits && panel.SelectionVisible && Contains(panel.ViewportRect, panel.RenderedSelectedBounds) && Screen.width == width && Screen.height == height;
-                    grid &= PixelGrid(panel);
+                    Grid("bag-" + locale + "-" + width, false);
                     string absent = PixelText.MissingGlyphs(panel.CoverageText()); coverage &= absent == ""; if (absent != "") missing += locale + ":" + absent + " ";
                     Capture(Path.Combine(layoutFolder, "bag-" + locale + "-" + width + ".png"), width, height); PrivateLayoutCaptures++;
                     route.CloseModal(); route.OpenStorage("home"); panel = route.InventoryPanel; panel.SwitchPane(1); panel.SelectedIndex = Math.Min(15, panel.Ids.Count - 1);
                     yield return new WaitForEndOfFrame(); layouts &= panel.LayoutFits && panel.SelectionVisible && Contains(panel.ViewportRect, panel.RenderedSelectedBounds);
-                    grid &= PixelGrid(panel) && panel.LastRowsDrawn > 0;
+                    Grid("home-" + locale + "-" + width, true);
                     Capture(Path.Combine(layoutFolder, "home-" + locale + "-" + width + ".png"), width, height); PrivateLayoutCaptures++;
                 }
                 check("inventory_ui_responsive_layout", layouts && PrivateLayoutCaptures == 8);
                 if (missing != "") Debug.Log("Inventory style-2 glyphs missing from the pixel font: " + missing);
+                if (!grid || PixelUi.MissingPieces != missingPieceStart)
+                    Debug.Log("Inventory detail style-2 pixel grid: " + (grid ? "all views on grid; " : gridDetail) + "missingPieces=+" + (PixelUi.MissingPieces - missingPieceStart));
                 check("inventory_ui_style2_pixel_grid", grid && PixelUi.MissingPieces == missingPieceStart);
                 check("inventory_ui_style2_glyph_coverage", coverage && PixelText.Ready);
                 check("inventory_ui_style2_no_default_skin", PixelUi.FallbackCalls == fallbackStart && PixelText.MissingFont == missingFontStart);

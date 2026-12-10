@@ -32,7 +32,8 @@ namespace BlueMapMigration.Completion
   /// <summary>The sheet texture of a ui:* library id (frames[0].texture covers the whole file), cached.</summary>
   public static Texture2D Texture(string sheet)
   {
-   if(string.IsNullOrEmpty(sheet))return null;if(textures.TryGetValue(sheet,out var known))return known;
+   // A miss or a texture that was destroyed (library rebuilt) is looked up again, so one early miss does not stick for the session.
+   if(string.IsNullOrEmpty(sheet))return null;if(textures.TryGetValue(sheet,out var known)&&known!=null)return known;
    Texture2D texture=null;if(PixelArtLibrary.Shared.TryFrames(sheet,out var frames)&&frames.Count>0&&frames[0]!=null)texture=frames[0].texture;
    textures[sheet]=texture;return texture;
   }
@@ -57,7 +58,8 @@ namespace BlueMapMigration.Completion
    var m=GUI.matrix;var m00=Math.Abs(m.m00)<1e-5f?1:m.m00;var m11=Math.Abs(m.m11)<1e-5f?1:m.m11;
    var a=GUIUtility.GUIToScreenPoint(Vector2.zero);var b=GUIUtility.GUIToScreenPoint(new Vector2(256,256));var d=(b-a)/256f;
    if(Math.Abs(d.x-m00)<.002f&&Math.Abs(d.y-m11)<.002f&&Math.Abs(d.x)>1e-5f&&Math.Abs(d.y)>1e-5f){origin=a;scale=d;}
-   else{origin=new Vector2(a.x*m00,a.y*m11);scale=new Vector2(m00,m11);}
+   // GUIToScreenPoint without the matrix: the group offset is in logical units, so the matrix (scale and translation) maps it.
+   else{origin=new Vector2(a.x*m00+m.m03,a.y*m11+m.m13);scale=new Vector2(m00,m11);}
   }
   internal static int Unit=>unit;
   internal static float ToPxX(float x)=>origin.x+x*scale.x;internal static float ToPxY(float y)=>origin.y+y*scale.y;
@@ -93,6 +95,8 @@ namespace BlueMapMigration.Completion
   public static void CountFallback()=>FallbackCalls++;
   /// <summary>Draws of a piece that is not in ui-pieces.json or whose sheet is missing. Cumulative.</summary>
   public static int MissingPieces {get;private set;}
+  /// <summary>The id (and sheet) of the last piece counted in MissingPieces, "" when none; for a one-line probe detail.</summary>
+  public static string LastMissing {get;private set;}="";
   /// <summary>The last frame rect drawn, in screen px; its edges are multiples of U.</summary>
   public static Rect LastFrameScreen {get;private set;}
   /// <summary>The last piece id drawn as a frame.</summary>
@@ -155,7 +159,7 @@ namespace BlueMapMigration.Completion
   }
   static bool Ready(string piece,out Piece p,out Texture2D texture)
   {
-   p=Find(piece);texture=p==null?null:Texture(p.sheet);if(texture!=null)return true;MissingPieces++;return false;
+   p=Find(piece);texture=p==null?null:Texture(p.sheet);if(texture!=null)return true;MissingPieces++;LastMissing=(piece??"(null)")+(p==null?" (not in ui-pieces)":" (sheet "+p.sheet+" missing)");return false;
   }
   /// <summary>Draws a piece by the 9-slice rules inside the rect (snapped inward). A fixed sprite is stretched to the snapped rect.</summary>
   public static void Frame(string piece,Rect rect)
@@ -200,7 +204,7 @@ namespace BlueMapMigration.Completion
   public static void Icon(string piece,Rect rect)=>Icon(piece,rect,0);
   public static void Icon(string piece,Rect rect,int frame)
   {
-   if(!Repaint)return;var p=Find(piece);if(p==null){MissingPieces++;return;}Map();float u=unit;var px=SnapPx(rect);
+   if(!Repaint)return;var p=Find(piece);if(p==null){MissingPieces++;LastMissing=(piece??"(null)")+" (not in ui-pieces)";return;}Map();float u=unit;var px=SnapPx(rect);
    int k=Math.Max(1,(int)Math.Floor(Math.Min(px.width/(p.w*u),px.height/(p.h*u))));
    float x=px.x+Mathf.Floor((px.width/u-p.w*k)/2)*u,y=px.y+Mathf.Floor((px.height/u-p.h*k)/2)*u;SpriteAtPx(piece,x,y,k,frame);
   }
@@ -244,10 +248,14 @@ namespace BlueMapMigration.Completion
    var state=!enabled?UiState.Disabled:Held(rect)?UiState.Pressed:focus?UiState.Focus:UiState.Normal;
    Frame("button",rect,state);if(focus&&enabled)FocusArrow(rect);
    if(string.IsNullOrEmpty(label))return;
-   var inner=Inset("button_normal",rect);if(state==UiState.Pressed)inner.y+=2*UiPx.y;
-   // A label never wraps; when it is wider than the face it may use the outer margin, where only flat paper lies.
-   if(PixelText.Measure(label,tier).x>inner.width){var wide=Inset("button_normal",rect);float m=3*UiPx.x;inner.xMin=Math.Max(rect.x+m,wide.xMin-m);inner.xMax=Math.Min(rect.xMax-m,wide.xMax+m);}
-   PixelText.Draw(inner,label,tier,enabled?UiTones.Ink:UiTones.InkDisabled,null,align,false);
+   // The label area is the content inset of the face in this state (pressed sits 2 ui px lower) plus the last face row above the lip.
+   // PixelText centres the capitals in it and drops to a smaller tier when the face is too low, so the label never runs over the lip.
+   Map();var px=SnapPx(rect);var p=Find(PieceFor("button",state))??Find("button_normal");float u=unit;
+   int il=p?.il??5,it=p?.it??2,ir=p?.ir??5,ib=p?.ib??4;
+   float l=px.x+il*u,t=px.y+it*u,r=Math.Max(l,px.xMax-ir*u),b=Math.Max(t,px.yMax-Math.Max(0,ib-1)*u);
+   // A label never wraps; when it is wider than the face it may use the outer margin (3 ui px from the edge), where only flat paper lies.
+   if(PixelText.LineWidthUiPx(label,tier)*u>r-l){l=Math.Min(l,px.x+3*u);r=Math.Max(r,px.xMax-3*u);}
+   PixelText.Draw(FromPx(l,t,r-l,b-t),label,tier,enabled?UiTones.Ink:UiTones.InkDisabled,null,align,false);
   }
   /// <summary>A button: true on MouseUp inside the rect while enabled (the click rule of StoryUi.Button).</summary>
   public static bool Button(Rect rect,string label,bool focus=false,bool enabled=true,TextTier tier=TextTier.Body,TextAnchor align=TextAnchor.MiddleCenter)
@@ -266,7 +274,10 @@ namespace BlueMapMigration.Completion
     var piece=selected?"tab_selected":"tab_normal";Frame(piece,rect);
     if(!string.IsNullOrEmpty(label))
     {
-     var p=Find(piece);var px=Snap(rect);var ui=UiPx;var area=new Rect(px.x+(p?.il??4)*ui.x,px.y+(selected?3:2)*ui.y,Math.Max(0,px.width-((p?.il??4)+(p?.ir??4))*ui.x),PixelText.LineHeight(TextTier.Body));
+     // Line top at y+2 (normal) or y+3 (selected) ui px as in the contract; the area ends at the tab bottom, so PixelText lifts or
+     // shrinks a label that would run past it instead of drawing under the tab.
+     var p=Find(piece);Map();var px=SnapPx(rect);float u=unit;int il=p?.il??4,ir=p?.ir??4;
+     float l=px.x+il*u,r=Math.Max(l,px.xMax-ir*u),t=Math.Min(px.yMax,px.y+(selected?3:2)*u);var area=FromPx(l,t,r-l,px.yMax-t);
      var ink=selected?UiTones.Ink:UiTones.InkOnWood;PixelText.Draw(area,label,TextTier.Body,ink,UiTones.ShadowFor(ink),TextAnchor.UpperCenter,false);
     }
    }
@@ -377,7 +388,7 @@ namespace BlueMapMigration.Completion
   /// <summary>Clears the screen to ScreenClear and draws the title backdrop (640x360 ui px) anchored bottom-centre.</summary>
   public static void TitleBackdrop()
   {
-   if(!Repaint)return;Map();ClearScreen();var p=Find("title_backdrop");if(p==null){MissingPieces++;return;}float u=unit;
+   if(!Repaint)return;Map();ClearScreen();var p=Find("title_backdrop");if(p==null){MissingPieces++;LastMissing="title_backdrop (not in ui-pieces)";return;}float u=unit;
    float x=Mathf.Floor((Screen.width/u-p.w)/2)*u,y=Mathf.Floor(Screen.height/u-p.h)*u;SpriteAtPx("title_backdrop",x,y);Count();frames++;
   }
   /// <summary>The logo (260x60 ui px) centred in the rect, at 2x when the screen is at least 1280 ui px wide.</summary>

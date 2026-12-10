@@ -44,6 +44,18 @@ namespace BlueMapMigration.Completion
   public static bool Ready{get{Load();return body!=null&&small!=null&&PixelUi.Texture(body.data.sheet)!=null&&PixelUi.Texture(small.data.sheet)!=null;}}
   /// <summary>Line height of a tier in ui px (8, 12, 24, 36).</summary>
   public static int LineUiPx(TextTier tier){var f=FaceOf(tier);return (f==null?12:f.data.lineHeight)*Times(tier);}
+  // Vertical metrics of a tier in ui px from the line top (x Times for Large and Huge). A face without metrics counts its whole cell as ink.
+  static int CapTopUi(Face f)=>f==null||f.data.capHeight<=0?0:Mathf.Clamp(f.data.capTop,0,f.data.lineHeight);
+  static int CapHeightUi(Face f)=>f==null?12:f.data.capHeight>0?f.data.capHeight:f.data.baseline>0?f.data.baseline:f.data.lineHeight;
+  static int BaselineUi(Face f)=>f==null?12:f.data.baseline>0?Math.Min(f.data.baseline,f.data.lineHeight):f.data.lineHeight;
+  /// <summary>The row under the lowest ink (descenders included), at most the line height.</summary>
+  static int InkBottomUi(Face f)=>f==null?12:f.data.baseline>0?Mathf.Clamp(f.data.baseline+Math.Max(0,f.data.descent),1,f.data.lineHeight):f.data.lineHeight;
+  /// <summary>Rows from the top of the capitals to the lowest descender (the room a line needs when it may rise into the empty rows above the capitals).</summary>
+  internal static int InkRowsUiPx(TextTier tier){var f=FaceOf(tier);return (InkBottomUi(f)-CapTopUi(f))*Times(tier);}
+  /// <summary>Height of the capitals in ui px.</summary>
+  internal static int CapRowsUiPx(TextTier tier)=>CapHeightUi(FaceOf(tier))*Times(tier);
+  /// <summary>Rows from the line top to the baseline in ui px.</summary>
+  internal static int BaselineUiPx(TextTier tier)=>BaselineUi(FaceOf(tier))*Times(tier);
   static float SX=>Math.Max(1,Screen.width)/1152f;static float SY=>Math.Max(1,Screen.height)/648f;
   /// <summary>Line height of a tier in logical units: lineHeight x U / sy.</summary>
   public static float LineHeight(TextTier tier)=>LineUiPx(tier)*PixelUi.U/SY;
@@ -84,8 +96,13 @@ namespace BlueMapMigration.Completion
   /// <summary>Greedy word wrap at a logical width (keeps '\n', splits a word longer than a line); cached per text, tier, width and screen.</summary>
   public static IReadOnlyList<string> Wrap(string text,TextTier tier,float width)
   {
-   text=text??"";int u=PixelUi.U;float limit=width*SX/u/Times(tier);
-   string key=((int)tier)+"|"+Mathf.Round(width*100)+"|"+Screen.width+"x"+Screen.height+"|"+text;
+   int u=PixelUi.U;return WrapAt(text,tier,width*SX/u/Times(tier));
+  }
+  /// <summary>The wrap at a limit in ui px of the base face (line width x Times(tier) is at most limit x Times(tier) screen ui px).</summary>
+  static IReadOnlyList<string> WrapAt(string text,TextTier tier,float limit)
+  {
+   text=text??"";
+   string key=((int)tier)+"|"+Mathf.Round(limit*1000)+"|"+text;
    if(wraps.TryGetValue(key,out var known))return known;
    var face=FaceOf(tier);var output=new List<string>();
    foreach(var para in text.Split(newline))
@@ -133,42 +150,108 @@ namespace BlueMapMigration.Completion
   public static int Glyphs=>glyphs;
   /// <summary>Text draws that could not happen because the font or a sheet is missing. Cumulative.</summary>
   public static int MissingFont=>missingDraws;
+  /// <summary>Screen-px top of the first line and the tier of the last Draw that drew (for a caret next to the text).</summary>
+  internal static float LastLineTopPx {get;private set;}
+  internal static TextTier LastTier {get;private set;}=TextTier.Body;
+  /// <summary>
+  /// The tier a text gets in a screen-px area of roomUi x availUi ui px: the asked tier when a line (capitals to descenders) fits the
+  /// height and, without wrap, the widest line fits the width; else the largest smaller tier that does; else the largest whose
+  /// capitals fit (descenders are cropped); else Small. A label in a too low button so shrinks instead of running over the lip.
+  /// </summary>
+  static TextTier Choose(string text,TextTier tier,bool wrap,float roomUi,float availUi)
+  {
+   int widest(TextTier t){int w=0;foreach(var line in text.Split(newline))w=Math.Max(w,LineWidthUiPx(line,t));return w;}
+   for(int pass=0;pass<4;pass++)
+    for(var t=tier;t>=TextTier.Small;t--)
+    {
+     bool tall=pass%2==0?InkRowsUiPx(t)<=availUi+.001f:CapRowsUiPx(t)<=availUi+.001f;
+     if(tall&&(pass>=2||wrap||widest(t)<=roomUi+.001f))return t;
+    }
+   return TextTier.Small;
+  }
+  /// <summary>The tier Draw will use for the text in this rect (see Choose); the asked tier outside OnGUI or for an empty rect.</summary>
+  internal static TextTier TierIn(Rect rect,string text,TextTier tier,bool wrap)
+  {
+   if(string.IsNullOrEmpty(text)||FaceOf(tier)==null)return tier;PixelUi.Map();float u=PixelUi.Unit;
+   if(!Area(rect,u,out float left,out float right,out float top,out float bottom))return tier;
+   return Choose(text,tier,wrap,(right-left)/u,(bottom-top)/u);
+  }
+  /// <summary>
+  /// The drawing area of a logical rect in screen px on the ui-px grid. Top and bottom round inward, so nothing is drawn under the
+  /// rect. The width keeps every whole ui px of the rect (left rounds up, the width rounds down), so a line that Measure says fits
+  /// the rect width never loses its last glyph to the inward rounding of both edges.
+  /// </summary>
+  static bool Area(Rect rect,float u,out float left,out float right,out float top,out float bottom)
+  {
+   float lx=PixelUi.ToPxX(rect.xMin),rx=PixelUi.ToPxX(rect.xMax),ty=PixelUi.ToPxY(rect.yMin),by=PixelUi.ToPxY(rect.yMax);
+   if(rx<lx){var t=lx;lx=rx;rx=t;}if(by<ty){var t=ty;ty=by;by=t;}
+   left=Mathf.Ceil(lx/u-.001f)*u;right=Math.Max(Mathf.Floor(rx/u+.001f)*u,left+Mathf.Floor((rx-lx)/u+.001f)*u);
+   top=Mathf.Ceil(ty/u-.001f)*u;bottom=Mathf.Floor(by/u+.001f)*u;
+   return right>left&&bottom>top;
+  }
+  /// <summary>Screen-px top of the first of n lines (row 0 upper, 1 middle, 2 lower) between top and bottom; see Draw.</summary>
+  static float BlockTop(Face face,int k,float u,int n,int row,float top,float bottom)
+  {
+   float K=k*u,cell=face.data.lineHeight*K,capTop=CapTopUi(face)*K,cap=CapHeightUi(face)*K,inkBottom=InkBottomUi(face)*K;
+   float y=row==0?top:row==1?top+Mathf.Floor((bottom-top-((n-1)*cell+cap))/2/u)*u-capTop:bottom-((n-1)*cell+inkBottom);
+   float over=y+(n-1)*cell+inkBottom-bottom;if(over>0)y-=over;
+   if(y<top-capTop)y=top-capTop;
+   return y;
+  }
+  /// <summary>Screen-px top of a single line of the tier placed in the rect as Draw places it (the tier is taken as given). Map first.</summary>
+  internal static float LineTopPx(Rect rect,TextTier tier,TextAnchor align)
+  {
+   var face=FaceOf(tier);float u=PixelUi.Unit;if(face==null||!Area(rect,u,out _,out _,out float top,out float bottom))return PixelUi.ToPxY(rect.y);
+   return BlockTop(face,Times(tier),u,1,(int)align/3,top,bottom);
+  }
   /// <summary>
   /// Draws text in the rect (Repaint only) with a 1-ui-px shadow down-right when shadow is set. wrap = word wrap at the rect width.
-  /// Glyphs past the right edge and lines past the bottom (except the first line) are clipped whole, like the old Clip style.
+  /// Vertical placement uses the capitals: Middle centres the band from the first cap top to the last baseline, Upper puts the line
+  /// top at the rect top, Lower puts the lowest descender on the rect bottom. Nothing is drawn under the rect: a block that would run
+  /// past the bottom is lifted (at most into the empty rows above the capitals), a tier whose line does not fit the height (or,
+  /// without wrap, the width) falls back to a smaller tier, further lines that do not fit are left out and the last rows are cropped.
+  /// Glyphs past the right edge are clipped whole, like the old Clip style.
   /// </summary>
   public static void Draw(Rect rect,string text,TextTier tier,Color ink,Color? shadow=null,TextAnchor align=TextAnchor.UpperLeft,bool wrap=true)
   {
    if(Event.current==null||Event.current.type!=EventType.Repaint||string.IsNullOrEmpty(text))return;
+   if(FaceOf(tier)==null){missingDraws++;return;}
+   PixelUi.Map();float u=PixelUi.Unit;
+   if(!Area(rect,u,out float left,out float right,out float top,out float bottom))return;
+   float roomUi=(right-left)/u;tier=Choose(text,tier,wrap,roomUi,(bottom-top)/u);
    var face=FaceOf(tier);var texture=face==null?null:PixelUi.Texture(face.data.sheet);if(texture==null){missingDraws++;return;}
-   PixelUi.Map();float u=PixelUi.Unit;int k=Times(tier);float cell=face.data.lineHeight*k*u;
-   IReadOnlyList<string> lines=wrap?Wrap(text,tier,rect.width):text.Split(newline);
-   float left=Mathf.Ceil(PixelUi.ToPxX(rect.xMin)/u-.001f)*u,right=Mathf.Floor(PixelUi.ToPxX(rect.xMax)/u+.001f)*u,top=Mathf.Ceil(PixelUi.ToPxY(rect.yMin)/u-.001f)*u,bottom=Mathf.Floor(PixelUi.ToPxY(rect.yMax)/u+.001f)*u;
-   float block=lines.Count*cell,y=top;
-   int column=(int)align%3,row=(int)align/3;
-   if(row==1)y=top+Mathf.Floor((bottom-top-block)/2/u)*u;else if(row==2)y=bottom-block;if(y<top&&row!=0)y=top;
+   int k=Times(tier);float K=k*u,cell=face.data.lineHeight*K,baseline=BaselineUi(face)*K;
+   IReadOnlyList<string> lines=wrap?WrapAt(text,tier,roomUi/k):text.Split(newline);
+   int n=Math.Max(1,lines.Count);int column=(int)align%3;
+   float y=BlockTop(face,k,u,n,(int)align/3,top,bottom);
+   LastLineTopPx=y;LastTier=tier;
    var old=GUI.color;
    for(int pass=shadow.HasValue?0:1;pass<2;pass++)
    {
-    GUI.color=pass==0?shadow.Value:ink;float off=pass==0?k*u:0;
+    GUI.color=pass==0?shadow.Value:ink;float off=pass==0?K:0;
     for(int i=0;i<lines.Count;i++)
     {
-     float ly=y+i*cell;if(i>0&&ly+cell>bottom+cell*.5f)break;
-     var codes=Resolve(lines[i]);float width=Width(face,codes,0,codes.Count)*k*u;
+     float ly=y+i*cell;if(i>0&&ly+baseline>bottom+.01f)break;
+     var codes=Resolve(lines[i]);float width=Width(face,codes,0,codes.Count)*K;
      float x=column==0?left:column==1?left+Mathf.Floor((right-left-width)/2/u)*u:right-width;if(x<left)x=left;
      int prev=-1;float pen=0;
      for(int c=0;c<codes.Count;c++)
      {
-      int code=codes[c];if(prev>=0)pen+=face.Kern(prev,code)*k*u;var g=face.Glyph(code);prev=code;if(g==null)continue;
-      float gx=x+pen;if(gx+g.w*k*u>right+u*.5f)break;
-      if(g.w>0){GUI.DrawTextureWithTexCoords(PixelUi.FromPx(gx+off,ly+off,g.w*k*u,g.h*k*u),texture,Uv(face,texture,g));PixelUi.CountQuad();glyphs++;}
-      pen+=g.advance*k*u;
+      int code=codes[c];if(prev>=0)pen+=face.Kern(prev,code)*K;var g=face.Glyph(code);prev=code;if(g==null)continue;
+      float gx=x+pen;if(gx+g.w*K>right+u*.5f)break;
+      if(g.w>0)
+      {
+       // Rows of the glyph cell (shadow included) that lie under the rect bottom are cropped.
+       int rows=Math.Min(g.h,(int)Mathf.Floor((bottom-(ly+off))/K+.001f));
+       if(rows>0){GUI.DrawTextureWithTexCoords(PixelUi.FromPx(gx+off,ly+off,g.w*K,rows*K),texture,Uv(texture,g.x,g.y,g.w,rows));PixelUi.CountQuad();glyphs++;}
+      }
+      pen+=g.advance*K;
      }
     }
    }
    GUI.color=old;
   }
-  static Rect Uv(Face face,Texture2D texture,GlyphData g){float s=PixelUi.SheetScale,W=texture.width,H=texture.height;return new Rect(g.x*s/W,1-(g.y+g.h)*s/H,g.w*s/W,g.h*s/H);}
+  static Rect Uv(Texture2D texture,int x,int y,int w,int h){float s=PixelUi.SheetScale,W=texture.width,H=texture.height;return new Rect(x*s/W,1-(y+h)*s/H,w*s/W,h*s/H);}
   /// <summary>Draws with the shadow of the text colour (UiTones.ShadowFor).</summary>
   public static void DrawAuto(Rect rect,string text,TextTier tier,Color ink,TextAnchor align=TextAnchor.UpperLeft,bool wrap=true)=>Draw(rect,text,tier,ink,UiTones.ShadowFor(ink),align,wrap);
   /// <summary>The logical width of one line without wrapping (for a caret after it).</summary>

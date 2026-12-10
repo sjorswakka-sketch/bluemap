@@ -15,7 +15,9 @@ namespace BlueMapMigration.Progression
     {
         public static readonly Rect PanelRect = new Rect(76,68,1000,556);
         public static readonly Rect GearSlotsRect = new Rect(350,180,222,352);
-        public static readonly Rect CandidatesRect = new Rect(586,180,468,116);
+        public static readonly Rect CandidatesRect = new Rect(586,180,468,150);
+        /// <summary>The detail card under the two alternatives on the equipment tab.</summary>
+        public static readonly Rect GearDetailRect = new Rect(586,340,468,192);
         public static readonly Rect AppearanceRect = new Rect(360,184,694,370);
         readonly ProgressionModel model;
         readonly Phase6Catalog catalog;
@@ -26,6 +28,7 @@ namespace BlueMapMigration.Progression
         static readonly HashSet<string> glyphChecked=new HashSet<string>(StringComparer.Ordinal);
         static string missingGlyphs="";
         int overflows;
+        readonly List<string> overflowParts=new List<string>();
         InputFrame lastHandled;
         float stickWait,repeatWait,detailScroll,maxDetailsScroll;
         int selectedSlot,selectedCandidate,selectedOverview,selectedAppearance,selectedUpgrade,zone,action;
@@ -57,10 +60,13 @@ namespace BlueMapMigration.Progression
         public string MissingGlyphText => missingGlyphs;
         /// <summary>True when every label of the last Repaint fit its rect (after shrinking to the Small tier).</summary>
         public bool TextFits {get;private set;}
+        /// <summary>One line naming the labels that did not fit in the last Repaint ("" when TextFits).</summary>
+        public string OverflowDetail {get;private set;}="";
         /// <summary>The selected tab stands 14 ui px above the window (tab_selected is 20 ui px high, tab_normal 16).</summary>
         public static Rect TabRect(int index,bool selected){var ui=PixelUi.UiPx;return new Rect(410+index*154,PanelRect.y-14*ui.y,146,(selected?20:16)*ui.y);}
-        /// <summary>The controls hint lies on the bottom wood band of the window frame.</summary>
-        public static Rect FooterRect{get{var ui=PixelUi.UiPx;return new Rect(98,PanelRect.yMax-9*ui.y,956,9*ui.y);}}
+        /// <summary>The controls hint lies on the bottom wood band of the window frame (the last 7 ui px of the window, outline included).
+        /// The Small line cell (8 ui px, empty top row) starts one ui px above the band, so its caps (rows 1-5), descent and shadow all sit on the wood, not on the parchment edge.</summary>
+        public static Rect FooterRect{get{var ui=PixelUi.UiPx;return new Rect(98,PanelRect.yMax-8*ui.y,956,8*ui.y);}}
         public Rect ViewportRect => Tab=="equipment"?(zone==1?CandidatesRect:GearSlotsRect):Tab=="appearance"?AppearanceRect:Tab=="overview"?new Rect(98,260,244,330):new Rect(98,180,244,352);
         public Rect SelectedScreenRect => Tab=="equipment"?(zone==1?CandidateRect(selectedCandidate):SlotRect(selectedSlot)):Tab=="appearance"?AppearanceRowRect(selectedAppearance):Tab=="overview"?OverviewRowRect(selectedOverview):UpgradeRowRect(selectedUpgrade);
         public bool SelectionVisible => Contains(ViewportRect,SelectedScreenRect);
@@ -87,7 +93,7 @@ namespace BlueMapMigration.Progression
         string Name(string id)=>id==""?T("Leeg","Empty"):model.Inventory.ItemName(id);
         static bool Contains(Rect outer,Rect inner)=>inner.xMin>=outer.xMin-.5f&&inner.yMin>=outer.yMin-.5f&&inner.xMax<=outer.xMax+.5f&&inner.yMax<=outer.yMax+.5f;
         static int Mod(int value,int count)=>count<=0?0:(value%count+count)%count;
-        public IReadOnlyList<Rect> LayoutRects()=>new[]{PanelRect,new Rect(98,92,170,26),new Rect(280,92,114,26),new Rect(410,TabRect(0,true).y,608,TabRect(0,true).height),PixelUi.CloseRect(PanelRect),new Rect(98,122,956,22),new Rect(98,150,956,96),new Rect(98,260,244,330),new Rect(358,260,696,330),new Rect(98,180,240,352),GearSlotsRect,CandidatesRect,new Rect(586,308,468,224),AppearanceRect,new Rect(586,544,468,38),FooterRect};
+        public IReadOnlyList<Rect> LayoutRects()=>new[]{PanelRect,new Rect(98,92,170,26),new Rect(280,92,114,26),new Rect(410,TabRect(0,true).y,608,TabRect(0,true).height),PixelUi.CloseRect(PanelRect),new Rect(98,122,956,22),new Rect(98,150,956,96),new Rect(98,260,244,330),new Rect(358,260,696,330),new Rect(98,180,240,352),GearSlotsRect,CandidatesRect,GearDetailRect,AppearanceRect,new Rect(586,544,468,38),FooterRect};
         public void Open(string tab="overview")
         {if(!tabs.Contains(tab))throw new ArgumentOutOfRangeException(nameof(tab));IsOpen=true;Tab=tab;zone=action=0;dyeMode=false;pendingKind="";message="";detailScroll=0;stickWait=repeatWait=0;lastHandled=null;SelectSlot(selectedSlot);}
         public void Close(){if(!IsOpen)return;IsOpen=false;dyeMode=false;pendingKind="";Closed?.Invoke();}
@@ -102,7 +108,7 @@ namespace BlueMapMigration.Progression
         public void SelectUpgrade(int index){selectedUpgrade=Mathf.Clamp(index,0,UpgradeIds.Count);zone=0;detailScroll=0;}
         public void Refresh(){selectedSlot=Mathf.Clamp(selectedSlot,0,GearSlots.Count-1);selectedCandidate=Mathf.Clamp(selectedCandidate,0,Math.Max(0,Alternatives.Count-1));}
         Rect SlotRect(int index)=>new Rect(360,190+index*47,202,43);
-        Rect CandidateRect(int index)=>new Rect(596,190+(index%2)*51,448,47);
+        Rect CandidateRect(int index)=>new Rect(596,188+(index%2)*70,448,66);
         Rect OverviewRowRect(int index)=>new Rect(98,260+index*30,244,28);
         Rect AppearanceRowRect(int index)=>new Rect(360,184+index*37,694,34);
         Rect UpgradeRowRect(int index)=>new Rect(98,180+index*52,244,48);
@@ -178,22 +184,28 @@ namespace BlueMapMigration.Progression
         bool Pointer(Rect rect){if(!Allow()||!PixelUi.Clicked(rect))return false;Event.current.Use();return true;}
         void Note(string value)
         {if(string.IsNullOrEmpty(value)||glyphChecked.Contains(value))return;if(glyphChecked.Count>2048)glyphChecked.Clear();glyphChecked.Add(value);foreach(char c in PixelText.MissingGlyphs(value))if(missingGlyphs.IndexOf(c)<0)missingGlyphs+=c;}
+        /// <summary>Counts a label that does not fit and remembers what it was (rect, tier, measured size) for OverflowDetail.</summary>
+        void Overflow(string kind,Rect rect,string value,TextTier tier,bool wrap)
+        {
+            overflows++;if(overflowParts.Count>=6)return;var size=PixelText.Measure(value,tier,wrap?rect.width:0);string text=value.Replace("\n"," / ");if(text.Length>48)text=text.Substring(0,45)+"...";
+            overflowParts.Add(Tab+" "+kind+" '"+text+"' "+tier+" "+size.x.ToString("0.#")+"x"+size.y.ToString("0.#")+" in "+rect.width.ToString("0.#")+"x"+rect.height.ToString("0.#"));
+        }
         static bool Fits(Rect rect,string value,TextTier tier,bool wrap){var size=PixelText.Measure(value,tier,wrap?rect.width:0);return size.x<=rect.width+.5f&&size.y<=rect.height+3f;}
         /// <summary>Bitmap text in the rect; the tier shrinks until the text fits (Small at the least), shadow by the ink colour.</summary>
         void Label(Rect rect,string value,TextTier tier,Color ink,TextAnchor align=TextAnchor.UpperLeft,bool wrap=false)
         {
             if(!Repaint||string.IsNullOrEmpty(value))return;while(tier>TextTier.Small&&!Fits(rect,value,tier,wrap))tier--;
-            if(!Fits(rect,value,tier,wrap))overflows++;Note(value);PixelText.Draw(rect,value,tier,ink,UiTones.ShadowFor(ink),align,wrap);
+            if(!Fits(rect,value,tier,wrap))Overflow("label",rect,value,tier,wrap);Note(value);PixelText.Draw(rect,value,tier,ink,UiTones.ShadowFor(ink),align,wrap);
         }
         /// <summary>A button face with its label (Body when the face holds a Body line plus 5 ui px of rims, else Small) and the focus arrow.</summary>
         bool Button(Rect rect,string label,bool selected=false,bool enabled=true)
         {
             var ui=PixelUi.UiPx;var tier=rect.height>=PixelText.LineHeight(TextTier.Body)+5*ui.y&&PixelText.Measure(label,TextTier.Body).x<=rect.width-10*ui.x?TextTier.Body:TextTier.Small;
-            if(Repaint){Note(label);if(PixelText.Measure(label,tier).x>rect.width-6*ui.x+.5f)overflows++;}
+            if(Repaint){Note(label);if(PixelText.Measure(label,tier).x>rect.width-6*ui.x+.5f)Overflow("button",new Rect(rect.x,rect.y,rect.width-6*ui.x,rect.height),label,tier,false);}
             PixelUi.ButtonFace(rect,label,selected,enabled,tier);return enabled&&Pointer(rect);
         }
         /// <summary>A tab label (Body, never shrinks) must fit the snapped tab between its side rims (il+ir ui px).</summary>
-        void TabFit(Rect rect,string label,int rims){Note(label);if(PixelText.Measure(label,TextTier.Body).x>PixelUi.Snap(rect).width-rims*PixelUi.UiPx.x+.5f)overflows++;}
+        void TabFit(Rect rect,string label,int rims){Note(label);float room=PixelUi.Snap(rect).width-rims*PixelUi.UiPx.x;if(PixelText.Measure(label,TextTier.Body).x>room+.5f)Overflow("tab",new Rect(rect.x,rect.y,room,rect.height),label,TextTier.Body,false);}
         /// <summary>A detail card or ledger (window_inner); a focused card gets the gold arrow on its left.</summary>
         static void Card(Rect rect,bool chosen=false){PixelUi.Frame("window_inner",rect);if(chosen)PixelUi.FocusArrow(rect);}
         void Icon(string id,Rect rect)
@@ -210,7 +222,7 @@ namespace BlueMapMigration.Progression
         {
             if(!IsOpen)return;if(controller&&(Event.current.isMouse||Event.current.type==EventType.ScrollWheel))Event.current.Use();
             if(!controller&&Event.current.type==EventType.MouseDown&&Event.current.button==1){if(pendingKind!="")pendingKind="";else if(dyeMode)dyeMode=false;else Close();Event.current.Use();if(!IsOpen)return;}
-            bool paint=Repaint;PreviewDraws=0;RenderedSelectedBounds=Rect.zero;if(paint)overflows=0;
+            bool paint=Repaint;PreviewDraws=0;RenderedSelectedBounds=Rect.zero;if(paint){overflows=0;overflowParts.Clear();}
             PixelUi.Dim();int frames0=PixelUi.Frames,glyphs0=PixelText.Glyphs;
             bool oldEnabled=GUI.enabled;GUI.enabled=oldEnabled&&!dyeMode&&pendingKind=="";
             string[] labels={T("Overzicht","Overview"),T("Uitrusting","Equipment"),T("Uiterlijk","Appearance"),T("Verbeteren","Upgrades")};
@@ -224,9 +236,9 @@ namespace BlueMapMigration.Progression
             if(Button(new Rect(280,92,114,26),T("Naar tas","Backpack")))InventoryRequested?.Invoke();
             Label(new Rect(98,122,956,22),Tab=="equipment"?T("Bladeren verandert niets. Kies uitrusten of afdoen om je gedragen set te wijzigen.","Browsing changes nothing. Choose Equip or Remove to change your worn set."):Tab=="appearance"?T("Uiterlijk verandert direct; kleding is zichtbaar over je uitrusting en geeft geen bonussen.","Appearance choices apply immediately; clothes cover equipment and give no bonuses."):Tab=="upgrade"?T("Originele kosten en locaties. Verbeteren kan alleen bij de juiste persoon of werkbank.","Original costs and locations. Upgrades require the right person or workbench."):T("Ervaring, je gedragen set en duidelijke routes naar de volgende verbetering.","Experience, your worn set, and clear routes to your next upgrade."),TextTier.Small,UiTones.InkQuiet,TextAnchor.MiddleLeft);
             if(Tab=="overview")DrawOverview();else if(Tab=="equipment")DrawGear();else if(Tab=="appearance")DrawAppearance();else DrawUpgrade();
-            Label(FooterRect,message!=""?message:controller?T("LB / RB: tabblad · rechterstick: bladeren · A: kiezen · B: stap terug","LB / RB: tab · right stick: browse · A: select · B: back"):T("PageUp / PageDown: tabblad · pijlen: kiezen · Enter: bevestigen · Esc: stap terug","PageUp / PageDown: tab · arrows: select · Enter: confirm · Esc: back"),TextTier.Small,message!=""?UiTones.GoldFocus:UiTones.InkOnWood,TextAnchor.MiddleCenter);
+            Label(FooterRect,message!=""?message:controller?T("LB / RB: tabblad · rechterstick: bladeren · A: kiezen · B: stap terug","LB / RB: tab · right stick: browse · A: select · B: back"):T("PageUp / PageDown: tabblad · pijlen: kiezen · Enter: bevestigen · Esc: stap terug","PageUp / PageDown: tab · arrows: select · Enter: confirm · Esc: back"),TextTier.Small,message!=""?UiTones.GoldFocus:UiTones.InkOnWood,TextAnchor.UpperCenter);
             GUI.enabled=oldEnabled;if(dyeMode)DrawDyes();if(pendingKind!="")DrawConfirmation();
-            if(paint){PixelFrames=PixelUi.Frames-frames0;PixelGlyphs=PixelText.Glyphs-glyphs0;TextFits=overflows==0;}
+            if(paint){PixelFrames=PixelUi.Frames-frames0;PixelGlyphs=PixelText.Glyphs-glyphs0;TextFits=overflows==0;OverflowDetail=overflows==0?"":overflows+" overflow(s): "+string.Join("; ",overflowParts);}
         }
         void DrawOverview()
         {
@@ -244,12 +256,13 @@ namespace BlueMapMigration.Progression
         }
         void DrawPreviewCard()
         {
-            Card(new Rect(98,180,240,352));Label(new Rect(112,194,212,26),T("Je gedragen uiterlijk","Your worn appearance"),TextTier.Body,UiTones.Ink);
+            // Stacked so every block fits at 960x540 too (Body is 28.8 and Small 19.2 logical per line there): title, three previews, stats, note.
+            Card(new Rect(98,180,240,352));Label(new Rect(112,190,212,30),T("Je gedragen uiterlijk","Your worn appearance"),TextTier.Body,UiTones.Ink);
             string[] directions={"down","up","right"};string[] names={T("Voor","Front"),T("Achter","Back"),T("Zij","Side")};
-            for(int i=0;i<3;i++){Preview(new Rect(108+i*74,242,72,112),directions[i]);Label(new Rect(108+i*74,358,72,20),names[i],TextTier.Small,UiTones.InkQuiet,TextAnchor.UpperCenter);}
+            for(int i=0;i<3;i++){Preview(new Rect(108+i*74,224,72,100),directions[i]);Label(new Rect(108+i*74,326,72,20),names[i],TextTier.Small,UiTones.InkQuiet,TextAnchor.UpperCenter);}
             string stats=T("Pantser ","Armor ")+model.Bonus("armor")+" · "+(100+model.Bonus("stamina_max"))+T(" stamina"," stamina")+"\n"+T("Set-snelheid ","Set speed ")+((model.State.Count("boots")>0?ProgressionModel.SourceBootsMultiplier:1)*(1+model.Bonus("move_speed"))*100).ToString("0")+"%\n"+T("Oppakbereik ","Pickup range ")+(54+model.Bonus("magnet_range"));
-            Label(new Rect(112,396,212,74),stats,TextTier.Body,UiTones.Ink,TextAnchor.UpperLeft,true);
-            Label(new Rect(112,474,212,48),T("Kleding kan harnas bedekken; de echte bonus blijft actief.","Clothes can cover armor; its actual bonus remains active."),TextTier.Small,UiTones.InkQuiet,TextAnchor.UpperLeft,true);
+            Label(new Rect(112,352,212,78),stats,TextTier.Body,UiTones.Ink,TextAnchor.UpperLeft,true);
+            Label(new Rect(112,436,212,84),T("Kleding kan harnas bedekken; de echte bonus blijft actief.","Clothes can cover armor; its actual bonus remains active."),TextTier.Small,UiTones.InkQuiet,TextAnchor.UpperLeft,true);
         }
         void DrawGear()
         {
@@ -257,12 +270,12 @@ namespace BlueMapMigration.Progression
             for(int i=0;i<GearSlots.Count;i++)
             {
                 string slot=GearSlots[i],item=model.CurrentItem(slot);Rect rect=SlotRect(i);PixelUi.Frame("slot",rect,i==selectedSlot?UiState.Selected:UiState.Normal);Icon(item,new Rect(rect.x+6,rect.y+5,32,32));
-                Label(new Rect(rect.x+44,rect.y+3,150,17),SlotName(slot),TextTier.Small,UiTones.InkQuiet);Label(new Rect(rect.x+44,rect.y+19,150,22),Name(item),TextTier.Body,UiTones.Ink);
+                Label(new Rect(rect.x+44,rect.y+1,150,19),SlotName(slot),TextTier.Small,UiTones.InkQuiet);Label(new Rect(rect.x+44,rect.y+20,152,22),Name(item),TextTier.Body,UiTones.Ink);
                 if(Pointer(rect))SelectSlot(i);if(i==selectedSlot&&zone!=1)RenderedSelectedBounds=rect;
             }
             var alternatives=Alternatives;
             if(alternatives.Count==0)
-            {Card(CandidatesRect);Label(new Rect(602,194,436,30),T("Automatisch actief","Automatically active"),TextTier.Large,UiTones.Ink);Label(new Rect(602,232,436,52),T("Deze plek volgt je verdiende of gekochte verbetering.","This slot follows your earned or purchased upgrade."),TextTier.Body,UiTones.Ink,TextAnchor.UpperLeft,true);}
+            {Card(CandidatesRect);Label(new Rect(602,194,436,30),T("Automatisch actief","Automatically active"),TextTier.Large,UiTones.Ink);Label(new Rect(602,232,436,86),T("Deze plek volgt je verdiende of gekochte verbetering.","This slot follows your earned or purchased upgrade."),TextTier.Body,UiTones.Ink,TextAnchor.UpperLeft,true);}
             else
             {
                 Label(new Rect(586,153,328,23),T("Alternatieven · ","Alternatives · ")+((selectedCandidate/2)+1)+" / "+((alternatives.Count+1)/2),TextTier.Small,UiTones.InkQuiet,TextAnchor.MiddleLeft);
@@ -271,15 +284,16 @@ namespace BlueMapMigration.Progression
                 if(selectedCandidate/2*2+2<alternatives.Count){PixelUi.Step(next,true);if(Pointer(next))SelectCandidate(Math.Min(alternatives.Count-1,selectedCandidate+2));}
                 for(int i=selectedCandidate/2*2;i<Math.Min(selectedCandidate/2*2+2,alternatives.Count);i++)
                 {
-                    string id=alternatives[i];Rect rect=CandidateRect(i);PixelUi.Frame("slot",rect,i==selectedCandidate?UiState.Selected:UiState.Normal);Icon(id,new Rect(rect.x+8,rect.y+7,32,32));
-                    Label(new Rect(rect.x+50,rect.y+4,250,24),Name(id),TextTier.Body,UiTones.Ink);
-                    Label(new Rect(rect.x+50,rect.y+27,380,17),Tr(model.StatsText(id)),TextTier.Small,UiTones.InkQuiet);
+                    string id=alternatives[i];Rect rect=CandidateRect(i);PixelUi.Frame("slot",rect,i==selectedCandidate?UiState.Selected:UiState.Normal);Icon(id,new Rect(rect.x+8,rect.y+17,32,32));
+                    // Name on the first line, the stats wrap over up to two Small lines under it (a long stat line no longer runs off the slot).
+                    Label(new Rect(rect.x+50,rect.y+4,252,24),Name(id),TextTier.Body,UiTones.Ink);
+                    Label(new Rect(rect.x+50,rect.y+28,390,36),Tr(model.StatsText(id)),TextTier.Small,UiTones.InkQuiet,TextAnchor.UpperLeft,true);
                     bool equipped=model.Equipped(SlotId)==id,owned=model.State.Count(id)>0;string status=equipped?T("Uitgerust","Equipped"):owned?T("In bezit","Owned"):T("Niet in bezit","Not owned");
                     Label(new Rect(rect.x+304,rect.y+6,136,20),status,TextTier.Small,equipped?UiTones.Good:owned?UiTones.GoldOnParchment:UiTones.InkQuiet,TextAnchor.MiddleRight);
                     if(Pointer(rect))SelectCandidate(i);if(i==selectedCandidate&&zone==1)RenderedSelectedBounds=rect;
                 }
             }
-            Card(new Rect(586,308,468,224),zone==3);Description(new Rect(602,322,436,196),GearDetail());
+            Card(GearDetailRect,zone==3);Description(new Rect(GearDetailRect.x+16,GearDetailRect.y+14,436,GearDetailRect.height-28),GearDetail());
             if(Button(new Rect(586,544,224,38),T("Uitrusten","Equip"),zone==2&&action==0,CanEquip))ApplyGearAction(0);
             if(Button(new Rect(830,544,224,38),T("Afdoen","Remove"),zone==2&&action==1,CanRemove))ApplyGearAction(1);
         }

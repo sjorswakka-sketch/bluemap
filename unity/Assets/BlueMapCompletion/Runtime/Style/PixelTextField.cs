@@ -27,15 +27,21 @@ namespace BlueMapMigration.Completion
    }
    if(e.type!=EventType.Repaint)return value;
    PixelUi.Frame(focused?"text_field_focus":"text_field",rect);
+   // The text sits in the content inset with its capitals centred; a field lower than a body line takes the small tier (PixelText
+   // picks it), and the trimming below measures in that same tier so the end of the text and the caret stay visible.
    var inner=PixelUi.Inset("text_field",rect);var ui=PixelUi.UiPx;
-   // Long text shows its end, so the caret stays visible.
+   var tier=PixelText.TierIn(inner,"Ag",TextTier.Body,false);
    string shown=value;float room=Math.Max(0,inner.width-2*ui.x);
-   while(shown.Length>0&&PixelText.Advance(shown,TextTier.Body)>room){int cut=char.IsHighSurrogate(shown[0])&&shown.Length>1?2:1;shown=shown.Substring(cut);}
-   PixelText.Draw(new Rect(inner.x,inner.y,inner.width,Math.Max(inner.height,PixelText.LineHeight(TextTier.Body))),shown,TextTier.Body,UiTones.Ink,null,TextAnchor.UpperLeft,false);
+   while(shown.Length>0&&PixelText.Advance(shown,tier)>room){int cut=char.IsHighSurrogate(shown[0])&&shown.Length>1?2:1;shown=shown.Substring(cut);}
+   PixelText.Draw(inner,shown,tier,UiTones.Ink,null,TextAnchor.MiddleLeft,false);
    if(focused&&Mathf.Repeat(Time.realtimeSinceStartup,1f)<.5f)
    {
-    var field=PixelUi.Snap(rect);float x=inner.x+(shown.Length>0?PixelText.Advance(shown,TextTier.Body)+ui.x:0);
-    PixelUi.SpriteAt("caret",new Vector2(Math.Min(x,inner.xMax-ui.x),field.y+3*ui.y));
+    // The caret (1x9 ui px) ends on the baseline of the line, one ui px after the text, inside the field.
+    PixelUi.Map();float u=PixelUi.Unit;var field=PixelUi.SnapPx(rect);var area=PixelUi.SnapPx(inner);
+    float x=area.x+(shown.Length>0?PixelText.LineWidthUiPx(shown,tier)*u+u:0);
+    float y=PixelText.LineTopPx(inner,tier,TextAnchor.MiddleLeft)+PixelText.BaselineUiPx(tier)*u-9*u;
+    y=Mathf.Clamp(y,field.y+u,Math.Max(field.y+u,field.yMax-10*u));
+    PixelUi.SpriteAtPx("caret",Math.Min(x,Math.Max(area.x,area.xMax-u)),y);
    }
    return value;
   }
