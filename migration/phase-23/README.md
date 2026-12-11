@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.73](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase77-preview-d942bde8), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.74](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase78-preview-13f731ca), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -478,6 +478,14 @@ De hele UI is opnieuw getekend in variant B, hout en perkament: vensters, knoppe
 Nog niet goed: op 960x540 kunnen een paar labels krap zijn.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase77-preview-d942bde8), versie 0.73.0-phase77. ZIP `BlueMapUnityPreview-phase-77-d942bde8-Windows-x64.zip`: 78,841,144 bytes, SHA256 `cd9a0acb10d6799d7f8866ea47d799a4069ea65a8c89726db76f73bfd4684fb5`. De echte Windows-speler slaagt voor 842 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.74: sneller en met laadschermen
+
+Opstarten, Nieuw spel, Doorgaan en reizen lopen nu via een gefaseerde lader met een laadscherm in stijl 2 en een voortgangsbalk (`LoadingScreen`, `LoadingContract`). Tekeningen worden bij het opstarten klaargezet, kaartdata wordt in een cache bewaard en buren worden vooraf voorbereid, grote gebieden worden in stukjes opgebouwd, opslaan gebeurt op de achtergrond, en de wereldkaart en HUD rekenen niet meer elk beeld alles opnieuw uit. Een nieuwe meting (`--probe-perf`) legt de tijden vast.
+
+Nog niet goed: heel grote gebieden kunnen bij binnenkomst nog één korte hapering geven.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase78-preview-13f731ca), versie 0.74.0-phase78. ZIP `BlueMapUnityPreview-phase-78-13f731ca-Windows-x64.zip`: 78,912,842 bytes, SHA256 `76b122b7d6217153080c3941acaf214cfd3bb3a63e6293116d27a6e1c36357c9`. De echte Windows-speler slaagt voor 842 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 

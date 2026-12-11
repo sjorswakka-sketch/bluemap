@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "Nu de wereld en de UI in stijl 2 staan, gaat de volgende versie over snelheid: geen haperingen meer en laadschermen met een voortgangsbalk.",
-    "en": "With the world and the UI in style 2, the next version is about speed: no more freezes and loading screens with a progress bar."
+    "nl": "Nu alles in stijl 2 staat en sneller laadt, ruimen we op: oude onderdelen die niet meer gebruikt worden gaan eruit.",
+    "en": "With everything in style 2 and loading faster, we are cleaning up: old parts that are no longer used are removed."
   },
   "updates": [
+    {
+      "version": "0.74",
+      "date": "11 dec 2026",
+      "text": {
+        "nl": "Sneller en met laadschermen: een voortgangsbalk bij opstarten, Nieuw spel en Doorgaan, en geen vastlopers meer bij reizen en opslaan.",
+        "en": "Faster, with loading screens: a progress bar at start-up, New game and Continue, and no more freezes when travelling or saving."
+      }
+    },
     {
       "version": "0.73",
       "date": "11 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De kluis en de ruïnes in stijl 2: de vloer, de muren, de zuilen, de archiefkasten, de platen, de schietschijven en de gedenksteen zijn nieuw getekend.",
         "en": "The vault and the ruins in style 2: the floor, the walls, the pillars, the archive shelves, the plates, the targets and the memorial are newly drawn."
-      }
-    },
-    {
-      "version": "0.69",
-      "date": "9 dec 2026",
-      "text": {
-        "nl": "Het moeras in stijl 2: het moeraswater, de modder, het riet, de treurwilgen, de moeraspuzzel en de moerasplanten zijn nieuw getekend.",
-        "en": "The marsh in style 2: the bog water, the mud, the reed, the willows, the marsh puzzle and the marsh plants are newly drawn."
       }
     }
   ]
