@@ -2,7 +2,7 @@
 
 Eén klein programma dat de nieuwste versie van de game ophaalt en start. Spelers hoeven daarna niets meer zelf te downloaden: bij elke start kijkt de launcher of er een nieuwere versie is. In het venster staan ook de laatste updates en waar nu aan gewerkt wordt.
 
-**Heb je de launcher van vóór 5 december 2026 (1.0 of 1.1)? Download hem dan één keer opnieuw** en zet hem over de oude heen. Je game en je opslag blijven staan.
+**Vanaf versie 2.0 werkt de launcher zichzelf bij.** Heb je nog een launcher 1.x (1.0, 1.1 of 1.2)? **Download hem dan nog één keer opnieuw** en zet hem over de oude heen. Daarna hoeft dat nooit meer. Je game en je opslag blijven staan.
 
 **[Download BlueMapLauncher.exe](https://github.com/sjorswakka-sketch/bluemap/releases/latest/download/BlueMapLauncher.exe)**
 
@@ -25,11 +25,17 @@ Zonder internet kun je gewoon verder spelen met de versie die er al staat. Je op
 - De versie die je speelt wordt pas gewisseld als de nieuwe compleet is. De vorige versie blijft bewaard; oudere worden opgeruimd.
 - Elke update is de hele download opnieuw; alleen de wijzigingen ophalen kan hij niet.
 - Hij toont het nieuws uit `migration/news.json` op de hoofdbranch, alleen als tekst: het nieuws bepaalt nooit wat er wordt gedownload of gestart. Zonder internet zie je het nieuws van de vorige keer.
-- De launcher werkt zichzelf niet bij. Komt er een nieuwe launcher, dan zegt hij dat vanaf versie 1.2 zelf in het venster en download je die opnieuw via de link hierboven.
+- Vanaf 2.0 werkt de launcher zichzelf bij, nog vóór hij naar de game kijkt. Hij leest `migration/launcher.json` op de hoofdbranch, haalt een nieuwere launcher alleen van de releases van deze repository, zet hem naast zichzelf neer en controleert grootte, SHA256-controlesom en versie. Het adres moet precies de release `launcher-v<versie>` zijn; een ander adres wordt geweigerd. Pas dan wisselt hij: de oude heet even `BlueMapLauncher.exe.old`, de nieuwe start meteen en meldt "Launcher bijgewerkt naar …". Sluit je het venster tijdens het wisselen, dan maakt hij het wisselen eerst af.
+- Gaat er iets mis (geen internet, foute download, de nieuwe launcher start niet of loopt meteen vast), dan zet hij alles terug en speel je gewoon verder met de launcher die je had. Die update probeert hij dan pas de volgende dag opnieuw; tot dan staat er een link "Nieuwe launcher …: klik om hem te downloaden." Staat de launcher in een map waarin hij niet mag schrijven (zoals `Program Files`), dan toont hij dezelfde link.
+- Staat er ooit alleen nog `BlueMapLauncher.exe.old` in de map, hernoem die dan naar `BlueMapLauncher.exe`, of download de launcher opnieuw met de link bovenaan.
 - Alleen Windows. Hij gebruikt .NET Framework 4, dat bij Windows 10 en 11 hoort; er hoeft niets geïnstalleerd te worden.
 
 ## Bouwen en testen
 
 `python tools/build_launcher.py --output <map>` bouwt de launcher met de C#-compiler die bij Windows hoort en bewijst de regels hierboven op nagemaakte pakketten in een eigen tijdelijke map. Daarbij wordt niets gedownload en de game wordt niet gestart.
 
-Voor een proef zonder venster: `BlueMapLauncher.exe --headless --no-start --root <eigen map>`.
+Het venster heeft vanaf 2.0 de stijl van de game (hout en perkament, het eigen pixellettertype, een eigen icoontje). Alles komt uit de bestanden in deze map (`ui.png`, `ui.json`, `font-*.png`, `font.json`, `banner.png`, `icon.ico`) en zit in het programma ingebouwd. Een plaatje van het venster met verzonnen gegevens, zonder iets te installeren of te starten: `BlueMapLauncher.exe --screenshot <bestand.png> --root <eigen map>`.
+
+Voor een proef zonder venster: `BlueMapLauncher.exe --headless --no-start --root <eigen map>`. Met een eigen map werkt de launcher zichzelf nooit bij en vraagt hij internet niet om een nieuwere launcher.
+
+Bij een launcher-release maakt `python tools/write_launcher_manifest.py --exe <gebouwde exe> --version <versie>` het bestand `migration/launcher.json` (met de controlesom van precies die exe) en zet dezelfde versie in `migration/news.json`. Het weigert een exe die zelf een andere versie is. Upload die exe als `BlueMapLauncher.exe` bij de release `launcher-v<versie>` en push pas daarna `launcher.json` en `news.json`, zodat geen launcher naar een bestand wordt gestuurd dat er nog niet is.
