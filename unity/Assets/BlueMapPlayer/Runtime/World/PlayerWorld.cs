@@ -47,7 +47,11 @@ namespace BlueMapMigration.Player
         public RouteSourcePresentation RoutePresentation { get; private set; }
         /// <summary>The player's picture with all its layers; the look draws one line around the whole figure.</summary>
         public GameObject FigureVisual=>visual;
-        /// <summary>Set by the new look: the height of the view in original pixels, chosen so one drawn pixel covers a whole number of screen pixels. Zero keeps the original view.</summary>
+        /// <summary>Set by style 2: the height of the view in original pixels, chosen so one drawn pixel covers a whole number of screen pixels.
+        /// In the game it is set by the loading screen before the map is put in place and stays set while an adventure runs (style 2 is not a switch).
+        /// Zero is left by the end of an adventure and by the standalone world of the migration proofs (Phase2Probe), which prove the original Godot
+        /// pictures and view on purpose. An automated (synchronous) start right after such an end shows the original ground only until its first
+        /// tick, which sets it again and lays the new ground.</summary>
         public float PixelViewHeight {get;set;}
         private GameObject pixelGround;
         // The crowns of ordinary trees and of pines with their original drawing and variant, so the new look can show its own tree and give the original back.
@@ -71,14 +75,14 @@ namespace BlueMapMigration.Player
         public IEnumerator SyncPixelGroundRoutine(float from=0,float to=1,LoadingRun.Slice slice=null)
         {
             bool wanted=PixelViewHeight>0&&terrainRoot!=null&&Snapshot!=null;
+            // Not wanted only when an adventure stops (the teardown) or in the migration proof's own world; the game itself never turns style 2 off.
             if(!wanted)
             {
                 if(pixelGround!=null){BlueMapMigration.Completion.PixelTerrain.Release(PixelGround);pixelGround.SetActive(false);Destroy(pixelGround);foreach(var tree in treeCrowns)if(tree.Item1!=null)catalog.Apply(tree.Item1,tree.Item2);}
                 RoutePresentation?.SetPixelLook(false);
-                pixelGround=null;PixelGround=null;PixelTrees=0;BlueMapMigration.Combat.EncounterPresentation.PixelLook=false;BlueMapMigration.Completion.PixelIcons.On=false;yield break;
+                pixelGround=null;PixelGround=null;PixelTrees=0;yield break;
             }
             // Each frame: a loose drawing may have been given another original picture in the meantime.
-            BlueMapMigration.Combat.EncounterPresentation.PixelLook=true;BlueMapMigration.Completion.PixelIcons.On=true;
             if(pixelGround!=null){RoutePresentation?.SetPixelLook(true);yield break;}
             if(groundLaying)yield break;
             BlueMapMigration.Completion.PixelTerrain.Result laid=null;var under=terrainRoot;
@@ -527,6 +531,8 @@ namespace BlueMapMigration.Player
             {
                 // In the game the hero wears what the player chose: the wardrobe paints its sheet when the clothing changes.
                 if(heroWardrobe==null)heroWardrobe=new HeroWardrobe();
+                // The menu preview shows the same painted sheet, so the dressed hero is painted once (0.75).
+                routeAppearance.Wardrobe=heroWardrobe;
                 heroWardrobe.Show(routeAppearance.Wears(Session.State));frames=heroWardrobe.Frames(key);
             }
             else
@@ -547,14 +553,31 @@ namespace BlueMapMigration.Player
                 // An acting frame shows only a sleeve at the shoulder of the arm that strikes (make_wardrobe.py, SHOULDER: pixels in the frame of 64 by 96; the hero stands on pixel 90).
                 // The picture of the sword or the bow brings the arm. Seen from the front or the back the hero is mirrored when he aims to the left, so the arm does not cross his face.
                 Vector2 aim=striking?Combat.Player.AttackDirection:Combat.Player.BowDirection;if(view<2&&aim.x<0)actor.flipX=true;
-                // Style 2: the wardrobe index says where the shoulder is, how dense the frames are and where the feet stand.
-                if(heroWardrobe==null)heroWardrobe=new HeroWardrobe();
-                float x=view==2?33:42,y=38,density=64,middle=32,feet=90;
-                if(heroWardrobe.TryShoulder(HeroViews[view],out var shoulder)){x=shoulder.x;y=shoulder.y;density=heroWardrobe.PixelsPerUnit;middle=heroWardrobe.FrameWidth/2f;feet=heroWardrobe.FeetRow;}
-                heroHand=new Vector2((actor.flipX?middle-x:x-middle)/density,(feet-y)/density);
+                heroHand=HeroHand(view,actor.flipX);
             }
             return true;
         }
+        /// <summary>Where the shoulder of the style-2 hero is, seen from his feet, for one view (mirrored when he is).</summary>
+        private Vector2 HeroHand(int view,bool flip)
+        {
+            // Style 2: the wardrobe index says where the shoulder is, how dense the frames are and where the feet stand.
+            if(heroWardrobe==null){heroWardrobe=new HeroWardrobe();if(routeAppearance!=null)routeAppearance.Wardrobe=heroWardrobe;}
+            float x=view==2?33:42,y=38,density=64,middle=32,feet=90;
+            if(heroWardrobe.TryShoulder(HeroViews[view],out var shoulder)){x=shoulder.x;y=shoulder.y;density=heroWardrobe.PixelsPerUnit;middle=heroWardrobe.FrameWidth/2f;feet=heroWardrobe.FeetRow;}
+            return new Vector2((flip?middle-x:x-middle)/density,(feet-y)/density);
+        }
+        /// <summary>Where the style-2 sword or bow is held while the hero strikes or shoots; never null while he acts, so the picture never sits at the hero's root.</summary>
+        private Vector2? CombatGrip(bool newHero)
+        {
+            if(newHero&&heroHand.HasValue)return (Vector2)visual.transform.localPosition+heroHand.Value;
+            if(Combat==null)return null;bool striking=Combat.Player.AttackTimer>0;if(!striking&&!(Combat.Player.BowAnim>0))return null;
+            // The short moment before the ground of the new look is laid (behind the loading screen): the shoulder where the style-2 hero would hold it.
+            int view=DirectionRow=="down"?0:DirectionRow=="up"?1:2;Vector2 aim=striking?Combat.Player.AttackDirection:Combat.Player.BowDirection;
+            bool flip=DirectionRow=="right"||(view<2&&aim.x<0);
+            return (Vector2)visual.transform.localPosition+HeroRest+HeroHand(view,flip);
+        }
+        /// <summary>True when the last hero preview in a menu stayed inside its box.</summary>
+        public bool AvatarPreviewInside=>routeAppearance==null||routeAppearance.LastPreviewInside;
         public void UpdateAppearance()
         {
             Vector2 facing=Motor.Facing;
@@ -579,7 +602,7 @@ namespace BlueMapMigration.Player
                 visual.transform.localPosition=new Vector3(stand.x,stand.y,0);
             }
             if(Combat!=null&&Combat.Player.AttackTimer>0){Vector2 lean=Combat.Player.AttackDirection*Mathf.Sin((float)(1-Combat.Player.AttackTimer/.18)*Mathf.PI)*3;visual.transform.localPosition+=new Vector3(lean.x/32,-lean.y/32,0);}
-            bool flicker=Combat!=null&&Combat.Player.Invulnerable>0&&((int)(Combat.Player.Invulnerable*12)%2==0);visual.SetActive(!flicker);if(combatArt!=null){combatArt.PixelLook=pixelGround!=null;combatArt.PixelGrip=newHero&&heroHand.HasValue?(Vector2)visual.transform.localPosition+heroHand.Value:(Vector2?)null;}combatArt?.Draw(Combat,Position);
+            bool flicker=Combat!=null&&Combat.Player.Invulnerable>0&&((int)(Combat.Player.Invulnerable*12)%2==0);visual.SetActive(!flicker);if(combatArt!=null){combatArt.PixelGrip=CombatGrip(newHero);}combatArt?.Draw(Combat,Position);
             actor.color=new Color(1,1,1,Motor.IsRollSafe?.8f:1);actor.sortingOrder=RouteMode?0:Mathf.RoundToInt(Position.y)+1;
             if(routeSort!=null){routeSort.enabled=RouteMode;routeSort.sortingOrder=Mathf.RoundToInt(Position.y)+1;}
         }

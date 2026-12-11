@@ -65,8 +65,8 @@ namespace BlueMapMigration.Route
   }
   void FxRect(float x,float y,float size,Color colour)
   {
-   // In the new look a spark is a square of whole pixels on the grid, in a colour of the palette; it does not fade but goes out.
-   if(PixelPictureActive){if(colour.a<.2f)return;colour=PixelLines.Snap(colour);size=Mathf.Max(1,Mathf.Round(size));x=Mathf.Round(x*2)/2;y=Mathf.Round(y*2)/2;}
+   // In the new look a spark is a square of whole pixels on the 32 grid, in a colour of the palette; it does not fade but goes out.
+   if(PixelPictureActive){if(colour.a<.2f)return;colour=PixelLines.Snap(colour);size=Mathf.Max(1,Mathf.Round(size));x=Mathf.Round(x-size/2)+size/2;y=Mathf.Round(y-size/2)+size/2;}
    SpriteRenderer renderer;
    if(fxUsed<fxPool.Count)renderer=fxPool[fxUsed];
    else{var node=new GameObject("spark");node.transform.SetParent(fxRoot.transform,false);renderer=node.AddComponent<SpriteRenderer>();renderer.sprite=fxPixel;renderer.sortingOrder=21000;fxPool.Add(renderer);}

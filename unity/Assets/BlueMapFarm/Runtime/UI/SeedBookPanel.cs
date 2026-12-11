@@ -9,10 +9,10 @@ using BlueMapMigration.Story;
 using UnityEngine;
 namespace BlueMapMigration.Farm
 {
- /// <summary>The seed book: every crop with its four growth stages, its yield, and seeds to buy at the garden guide.</summary>
+ /// <summary>The seed book: every crop with its four growth stages (style-2 garden pictures), its yield, and seeds to buy at the garden guide.</summary>
  public sealed class SeedBookPanel
  {
-  readonly Phase6Catalog catalog;readonly FarmModel model;readonly Func<string,string,string> bilingual;readonly Func<string,string> binding;
+  readonly FarmModel model;readonly Func<string,string,string> bilingual;readonly Func<string,string> binding;
   InputFrame lastHandled,openingFrame;bool controller;int crop,action,pressedList=-1,pressedAction=-1,openedFrame=-1;bool onActions;
   public static readonly Rect PanelRect=new Rect(126,44,900,560),CardRect=new Rect(444,140,558,128),InfoRect=new Rect(444,274,558,46),DescriptionRect=new Rect(444,324,558,150),StatusRect=new Rect(150,484,852,40),CoinsRect=new Rect(150,412,270,24);
   public const int StarterIndex=8;
@@ -30,7 +30,7 @@ namespace BlueMapMigration.Farm
   public bool LayoutFits=>StoryUi.Contains(new Rect(0,0,1152,648),PanelRect)&&new[]{CardRect,InfoRect,DescriptionRect,StatusRect,CoinsRect}.All(r=>StoryUi.Contains(PanelRect,r))&&Enumerable.Range(0,9).All(i=>StoryUi.Contains(PanelRect,ListRect(i)))
    &&Enumerable.Range(0,5).All(i=>StoryUi.Contains(PanelRect,ActionRect(i)))&&ListRect(7).yMax<=CoinsRect.y&&CoinsRect.yMax<=ListRect(StarterIndex).y&&ListRect(StarterIndex).yMax<=StatusRect.y&&StatusRect.yMax<=ActionRect(0).y&&DescriptionRect.yMax<=StatusRect.y;
   public SeedBookPanel(Phase6Catalog sourceCatalog,FarmModel sourceModel,Func<string,string,string> textTranslator,Func<string,string> bindingLabel)
-  {catalog=sourceCatalog;model=sourceModel??throw new ArgumentNullException(nameof(sourceModel));bilingual=textTranslator??((nl,en)=>nl);binding=bindingLabel??(s=>s);}
+  {model=sourceModel??throw new ArgumentNullException(nameof(sourceModel));bilingual=textTranslator??((nl,en)=>nl);binding=bindingLabel??(s=>s);}
   string Tr(string source)=>model.Tr(source);
   public bool Open()
   {
@@ -115,6 +115,8 @@ namespace BlueMapMigration.Farm
    }
    if(frame.Pressed("ui_accept")||frame.Pressed("interact"))Activate();
   }
+  /// <summary>One frame of a style-2 garden sheet (nearest frame of the same sheet when the index is short), or null when the sheet is missing.</summary>
+  static Sprite Picture(string id,int frame)=>PixelArtLibrary.Shared.TryFrames(id,out var frames)&&frames!=null&&frames.Count>0?frames[Mathf.Clamp(frame,0,frames.Count-1)]:null;
   /// <summary>The growth stage the world would show for this share of the first growth.</summary>
   public static int StageAt(double ratio)=>ratio<.2?0:ratio<.55?1:ratio<1?2:3;
   /// <summary>The growth card: a page inset with the four stages standing on a line of soil, each with its label.</summary>
@@ -122,13 +124,14 @@ namespace BlueMapMigration.Farm
   {
    PixelUi.Frame("window_inner",CardRect);var inner=PixelUi.Inset("window_inner",CardRect);string note=Tr("Groei op actieve speeltijd · droogte pauzeert veilig");
    bool fits=FarmUi.Text(new Rect(inner.x+6,inner.y,inner.width-12,PixelText.LineHeight(TextTier.Small)),note,UiTones.InkQuiet,TextTier.Small,TextAnchor.UpperLeft,false);shown.Append('\n').Append(note);
-   double seconds=FarmModel.Crop(CropId).Require("seconds").AsDouble();double[] shares={0,.3,.7,1};int drawn=0;
+   double[] shares={0,.3,.7,1};int drawn=0;
    for(int i=0;i<4;i++)
    {
     var at=new Rect(CardRect.x+26+i*134,CardRect.y+30,64,64);PixelUi.Fill(new Rect(at.x-8,at.yMax-2,80,PixelUi.UiPx.y),UiTones.Tone("dirt",2));
-    if(CropId=="apple"){int frame=StageAt(shares[i]);var trunk=catalog.GetSprite("orchard:trunks:"+frame);var crown=catalog.GetSprite("orchard:canopies:"+frame);FarmUi.Art(trunk,at,1,true);FarmUi.Art(crown,at,.95f,true);if(trunk!=null&&crown!=null)drawn++;}
-    else if(FarmModel.Named(CropId)){var sprite=catalog.GetSprite("crop:"+CropId+":"+StageAt(shares[i]));if(FarmUi.Art(sprite,at,1,true))drawn++;}
-    else{var sprite=GardenArt.Crop(CropId,shares[i]*seconds,seconds,false);if(FarmUi.Art(sprite,at,1,true))drawn++;}
+    // The style-2 garden pictures the world shows (garden:* sheets). The grape vine and the bee flowers show stage i directly,
+    // so the book always shows all four of their stages.
+    if(CropId=="apple"){int frame=StageAt(shares[i]);var trunk=Picture("garden:apple_trunk",frame);var crown=Picture("garden:apple_crown",frame);FarmUi.Art(trunk,at,1,true);FarmUi.Art(crown,at,.95f,true);if(trunk!=null&&crown!=null)drawn++;}
+    else{var sprite=Picture("garden:"+CropId,FarmModel.Named(CropId)?StageAt(shares[i]):i);if(FarmUi.Art(sprite,at,1,true))drawn++;}
     string stage=model.Format("Fase %d",i+1);fits&=FarmUi.Text(new Rect(at.x-8,at.yMax+2,90,Math.Min(20,inner.yMax-at.yMax-2)),stage,UiTones.InkQuiet,TextTier.Small,TextAnchor.UpperLeft,false);shown.Append('\n').Append(stage);
    }
    StagesDrawn=drawn;return fits;

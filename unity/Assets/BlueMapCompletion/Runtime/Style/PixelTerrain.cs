@@ -8,8 +8,9 @@ using LoadingRun = BlueMapMigration.Route.LoadingRun;
 namespace BlueMapMigration.Completion
 {
  /// <summary>
- /// The tiles of the new look. Step 2 is the ground, drawn at 64 pixels per tile: grass, path and water from the
- /// sheet terrain.png and, for the coast, sea, shallows, beach, dune and cliff from the sheet coast. Where two kinds
+ /// The tiles of the new look. Step 2 is the ground, stored at 1x like every sheet since 0.75: 32 texture pixels per tile, one per drawn
+ /// pixel, so on screen it lies on the 32 grid of style 2 like everything else (until 0.74 the sheets were stored at 64 per tile and
+ /// drawn in blocks of 2x2; the joined ground is the same pixel for pixel, see Compose): grass, path and water from the sheet terrain.png and, for the coast, sea, shallows, beach, dune and cliff from the sheet coast. Where two kinds
  /// meet, the higher one (rock over cave floor over sandstone over cliff over snow over grass over desert over dune over path over beach over mud over ice over bog over water
  /// over shallows over sea) grows
  /// a ragged edge into the lower one, so there is no straight seam along the grid. Step 3 is the objects that are part of the map:
@@ -21,7 +22,10 @@ namespace BlueMapMigration.Completion
  /// </summary>
  public static class PixelTerrain
  {
-  public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;
+  public const int Tile=32,Period=128,GroundOrder=-19999,DetailOrder=-19998;
+  // The ragged edges are measured in half drawn pixels (the texture pixels of the 2x sheets of 0.74), so their reach and the rounding
+  // of the corners keep the numbers they were tuned with and the ground joins exactly as before.
+  const int Fine=2;
   const float Round=26f;const int PageTiles=16;
   // Style 2: the edges use the ladders of grass, dirt and water (stijlproef8); WaterDeep is the base tone of the water picture.
   // The coast (0.65): the beach shade, the surf and the cliff rim come from the style-2 ladders of sand, sea and cliff.
@@ -62,8 +66,19 @@ namespace BlueMapMigration.Completion
    public Texture2D[] Textures=new Texture2D[Noise+1];public Color32[][] Pixels=new Color32[Noise+1][];public Rect[] Area=new Rect[Noise+1];
    public IReadOnlyList<Sprite> Flowers,Tufts,Tree,DeadTree,Bush,Rock,Fence,Well,Crate,Bridge,Roof,Wall,Window,Door,StoneWall,RuinWall,RuinStairs,CaveMouth,Boardwalk,CaveCrystal,Stalagmite,SnowTufts,SnowBush,SnowRock,Pine,DuneTufts,Cactus,MarshTufts,Reed,Willow,VaultFloor,VaultWall,VaultFace,VaultCrack,VaultPillar,TempleFloor,TempleTop,TempleFace,TempleRune,TempleCarpet,TempleStairs,TempleDoor,ArenaSand,ArenaWood,ArenaTop,ArenaFace,ArenaBench,ArenaGate,ArenaArch,ArenaCounter,DeepFloor,DeepTop,DeepFace,DeepPad,DeepCrystal,TidalFloor,TidalTop,TidalFace,TidalQuay,TidalWash,IndoorParquet,IndoorTop,IndoorFace,IndoorShelf,IndoorRug,IndoorMat,IndoorBed,IndoorCounter,LakePost,LakeLily,PeakFace,PeakStairs;
    public readonly Dictionary<int,Sprite> Plain=new Dictionary<int,Sprite>();
+   /// <summary>The grass of a map that has its own (marsh, oasis, coast); index 0 is the ordinary grass. A grass whose sheet is missing stays the ordinary one.</summary>
+   public readonly GrassSkin[] Grasses=new GrassSkin[GrassSkinIds.Length];
    // One pixel of a kind of ground or of the edge noise; x and y run from the top left and repeat.
    public Color32 At(int kind,int x,int y)=>Pixels[kind][(Period-1-(y&(Period-1)))*Period+(x&(Period-1))];
+   /// <summary>The same, with the grass of this map in place of the ordinary grass.</summary>
+   public Color32 At(int kind,int x,int y,GrassSkin grass)=>kind==Grass&&grass!=null?grass.Pixels[(Period-1-(y&(Period-1)))*Period+(x&(Period-1))]:At(kind,x,y);
+  }
+  /// <summary>The grass picture of one kind of map, with the shade and the light of its own rim.</summary>
+  sealed class GrassSkin
+  {
+   public string Id;public int Index;public Texture2D Texture;public Rect Area;public Color32[] Pixels;public Color32 Shade,Lit;
+   /// <summary>True when Texture was blown up from a 1x sheet here (and is dropped with the sheet).</summary>
+   public bool BlownUp;
   }
   static Sheet sheet;static PixelArtLibrary sheetLibrary;
   static IReadOnlyList<Sprite> Frames(string id,int count,int width,int height)
@@ -76,7 +91,7 @@ namespace BlueMapMigration.Completion
    var library=PixelArtLibrary.Shared;
    if(sheet!=null&&ReferenceEquals(sheetLibrary,library))return sheet;
    // A library loaded anew (after a failed load) has new pictures: what was cut from the old one goes.
-   if(sheet!=null){Clear();foreach(var plain in sheet.Plain.Values)Drop(plain);sheet=null;}
+   if(sheet!=null){Clear();foreach(var plain in sheet.Plain.Values)Drop(plain);foreach(var skin in sheet.Grasses)if(skin!=null&&skin.BlownUp)Drop(skin.Texture);sheet=null;}
    var loaded=new Sheet();var whole=new Dictionary<Texture2D,Color32[]>();
    for(int i=0;i<=Noise;i++)
    {
@@ -88,20 +103,21 @@ namespace BlueMapMigration.Completion
     for(int y=0;y<Period;y++)Array.Copy(all,(bottom+y)*stride+left,own,y*Period,Period);
     loaded.Pixels[i]=own;
    }
+   for(int i=1;i<GrassSkinIds.Length;i++)loaded.Grasses[i]=LoadGrass(i,whole);
    loaded.Flowers=Frames("terrain:flowers",8,Tile,Tile);loaded.Tufts=Frames("terrain:tufts",8,Tile,Tile);
-   loaded.Tree=Frames("objects:tree",4,96,128);loaded.DeadTree=Frames("objects:dead_tree",2,Tile,96);loaded.Bush=Frames("objects:bush",4,Tile,Tile);loaded.Rock=Frames("objects:rock",4,Tile,Tile);
+   loaded.Tree=Frames("objects:tree",4,Tile*3/2,Tile*2);loaded.DeadTree=Frames("objects:dead_tree",2,Tile,Tile*3/2);loaded.Bush=Frames("objects:bush",4,Tile,Tile);loaded.Rock=Frames("objects:rock",4,Tile,Tile);
    loaded.Fence=Frames("objects:fence",1,Tile,Tile);loaded.Well=Frames("objects:well",1,Tile,Tile);loaded.Crate=Frames("objects:crate",2,Tile,Tile);loaded.Bridge=Frames("objects:bridge",2,Tile,Tile);
    loaded.Roof=Frames("objects:roof",9,Tile,Tile);loaded.Wall=Frames("objects:wall",9,Tile,Tile);loaded.Window=Frames("objects:window",1,Tile,Tile);loaded.Door=Frames("objects:door",1,Tile,Tile);
    loaded.StoneWall=Frames("objects:stonewall",2,Tile,Tile);
    loaded.RuinWall=Frames("objects:ruinwall",4,Tile,Tile);loaded.RuinStairs=Frames("objects:ruinstairs",1,Tile,Tile);loaded.CaveMouth=Frames("objects:cavemouth",1,Tile,Tile);
    loaded.Boardwalk=Frames("objects:boardwalk",2,Tile,Tile);
    loaded.CaveCrystal=Frames("objects:cavecrystal",2,Tile,Tile);loaded.Stalagmite=Frames("objects:stalagmite",2,Tile,Tile);
-   loaded.SnowTufts=Frames("terrain:snowtufts",8,Tile,Tile);loaded.SnowBush=Frames("objects:snowbush",4,Tile,Tile);loaded.SnowRock=Frames("objects:snowrock",4,Tile,Tile);loaded.Pine=Frames("objects:pine",4,96,128);
-   loaded.DuneTufts=Frames("terrain:dunetufts",8,Tile,Tile);loaded.Cactus=Frames("objects:cactus",2,Tile,96);
-   loaded.MarshTufts=Frames("terrain:marshtufts",8,Tile,Tile);loaded.Reed=Frames("objects:reed",4,Tile,96);loaded.Willow=Frames("objects:willow",4,96,128);
+   loaded.SnowTufts=Frames("terrain:snowtufts",8,Tile,Tile);loaded.SnowBush=Frames("objects:snowbush",4,Tile,Tile);loaded.SnowRock=Frames("objects:snowrock",4,Tile,Tile);loaded.Pine=Frames("objects:pine",4,Tile*3/2,Tile*2);
+   loaded.DuneTufts=Frames("terrain:dunetufts",8,Tile,Tile);loaded.Cactus=Frames("objects:cactus",2,Tile,Tile*3/2);
+   loaded.MarshTufts=Frames("terrain:marshtufts",8,Tile,Tile);loaded.Reed=Frames("objects:reed",4,Tile,Tile*3/2);loaded.Willow=Frames("objects:willow",4,Tile*3/2,Tile*2);
    // The vault and the ruins: sixteen flagstone tiles in each of four states of shade (none, wall above, wall to the left, both).
    var vaultFloor=new List<Sprite>();for(int state=0;state<4;state++)vaultFloor.AddRange(Frames("objects:vaultfloor"+state,16,Tile,Tile));loaded.VaultFloor=vaultFloor;
-   loaded.VaultWall=Frames("objects:vaultwall",16,Tile,Tile);loaded.VaultFace=Frames("objects:vaultface",4,Tile,Tile);loaded.VaultCrack=Frames("objects:vaultcrack",4,Tile,Tile);loaded.VaultPillar=Frames("objects:vaultpillar",2,Tile,96);
+   loaded.VaultWall=Frames("objects:vaultwall",16,Tile,Tile);loaded.VaultFace=Frames("objects:vaultface",4,Tile,Tile);loaded.VaultCrack=Frames("objects:vaultcrack",4,Tile,Tile);loaded.VaultPillar=Frames("objects:vaultpillar",2,Tile,Tile*3/2);
    // The temple hall: a chequered floor in the same four states of shade, the wall, the runner (three columns by three rows), runes, stairs and door.
    var templeFloor=new List<Sprite>();for(int state=0;state<4;state++)templeFloor.AddRange(Frames("objects:templefloor"+state,16,Tile,Tile));loaded.TempleFloor=templeFloor;
    loaded.TempleTop=Frames("objects:templetop",16,Tile,Tile);loaded.TempleFace=Frames("objects:templeface",4,Tile,Tile);loaded.TempleRune=Frames("objects:templerune",4,Tile,Tile);
@@ -113,7 +129,7 @@ namespace BlueMapMigration.Completion
    loaded.ArenaBench=Frames("objects:arenabench",4,Tile,Tile);loaded.ArenaGate=Frames("objects:arenagate",1,Tile,Tile);loaded.ArenaArch=Frames("objects:arenaarch",1,Tile,Tile);loaded.ArenaCounter=Frames("objects:arenacounter",3,Tile,Tile);
    // The depths: dark slabs in the four states of shade, the wall, the rune plate and the crystal that stands taller than a tile.
    var deepFloor=new List<Sprite>();for(int state=0;state<4;state++)deepFloor.AddRange(Frames("objects:deepfloor"+state,16,Tile,Tile));loaded.DeepFloor=deepFloor;
-   loaded.DeepTop=Frames("objects:deeptop",16,Tile,Tile);loaded.DeepFace=Frames("objects:deepface",4,Tile,Tile);loaded.DeepPad=Frames("objects:deeppad",4,Tile,Tile);loaded.DeepCrystal=Frames("objects:deepcrystal",2,Tile,96);
+   loaded.DeepTop=Frames("objects:deeptop",16,Tile,Tile);loaded.DeepFace=Frames("objects:deepface",4,Tile,Tile);loaded.DeepPad=Frames("objects:deeppad",4,Tile,Tile);loaded.DeepCrystal=Frames("objects:deepcrystal",2,Tile,Tile*3/2);
    // The tidal hollow: wet slabs in the four states of shade, the sea wall, and the strips that lie on the sea under a floor and under a wall.
    var tidalFloor=new List<Sprite>();for(int state=0;state<4;state++)tidalFloor.AddRange(Frames("objects:tidalfloor"+state,16,Tile,Tile));loaded.TidalFloor=tidalFloor;
    loaded.TidalTop=Frames("objects:tidaltop",16,Tile,Tile);loaded.TidalFace=Frames("objects:tidalface",4,Tile,Tile);loaded.TidalQuay=Frames("objects:tidalquay",4,Tile,Tile);loaded.TidalWash=Frames("objects:tidalwash",4,Tile,Tile);
@@ -122,10 +138,53 @@ namespace BlueMapMigration.Completion
    loaded.IndoorTop=Frames("objects:indoortop",16,Tile,Tile);loaded.IndoorFace=Frames("objects:indoorface",4,Tile,Tile);loaded.IndoorShelf=Frames("objects:indoorshelf",4,Tile,Tile);loaded.IndoorRug=Frames("objects:indoorrug",9,Tile,Tile);
    loaded.IndoorMat=Frames("objects:indoormat",2,Tile,Tile);loaded.IndoorBed=Frames("objects:indoorbed",2,Tile,Tile);loaded.IndoorCounter=Frames("objects:indoorcounter",3,Tile,Tile);
    // The lake: the mooring post that stands in the water, taller than a tile, and the water lily.
-   loaded.LakePost=Frames("objects:lakepost",2,Tile,96);loaded.LakeLily=Frames("objects:lakelily",4,Tile,Tile);
+   loaded.LakePost=Frames("objects:lakepost",2,Tile,Tile*3/2);loaded.LakeLily=Frames("objects:lakelily",4,Tile,Tile);
    // The steam peak: the rock face under a terrace (four upper tiles, four lower ones) and the stairs in the path.
    loaded.PeakFace=Frames("objects:peakface",8,Tile,Tile);loaded.PeakStairs=Frames("objects:peakstairs",2,Tile,Tile);
    sheetLibrary=library;return sheet=loaded;
+  }
+  // ---- The grass of each kind of map: the marsh, the oasis in the desert and the coast each have their own grass sheet (style 2).
+  /// <summary>The grass sheets by index: 0 the ordinary grass, then marsh, oasis and coast grass.</summary>
+  public static readonly string[] GrassSkinIds={"terrain:grass","terrain:marshgrass","terrain:oasisgrass","terrain:coastgrass"};
+  /// <summary>Which grass a map with these tiles uses: marsh grass where the marsh lies, oasis grass in the desert, coast grass on the coast, otherwise ordinary grass.</summary>
+  public static int GrassSkinFor(string[] names)
+  {
+   if(names==null)return 0;int marsh=0,oasis=0,coast=0;
+   foreach(var name in names){if(name=="marsh_grass"||name=="marsh_tufts")marsh++;else if(name=="oasis_grass")oasis++;else if(name=="ce_grass")coast++;}
+   if(marsh==0&&oasis==0&&coast==0)return 0;
+   return marsh>=oasis&&marsh>=coast?1:oasis>=coast?2:3;
+  }
+  /// <summary>The id of the grass sheet a map with these tiles shows (the ordinary grass when its own sheet is not there yet).</summary>
+  public static string GrassSheetFor(string[] names){var skin=Load().Grasses[GrassSkinFor(names)];return skin==null?GrassSkinIds[0]:skin.Id;}
+  static GrassSkin LoadGrass(int index,Dictionary<Texture2D,Color32[]> whole)
+  {
+   // Delivered by the art of 0.75 (terrain:marshgrass, terrain:oasisgrass, terrain:coastgrass: one square of 4x4 tiles). The art is stored at
+   // 1x (32 pixels per tile, a square of 128), like the ground, which is laid at Period: a square of Period is used as it is. A smaller
+   // square whose side divides Period is blown up by whole pixels into a picture of its own, so it lies on the same 32 grid as the
+   // ordinary grass. A missing sheet, or one of another shape, leaves the ordinary style-2 grass (terrain:grass), never an original tile.
+   if(!PixelArtLibrary.Shared.TryFrames(GrassSkinIds[index],out var frames)||frames.Count!=1)return null;
+   var frame=frames[0];int side=(int)frame.rect.width;
+   if(side<1||(int)frame.rect.height!=side||side>Period||Period%side!=0)return null;
+   if(!whole.TryGetValue(frame.texture,out var all)){all=frame.texture.GetPixels32();whole.Add(frame.texture,all);}
+   var own=new Color32[Period*Period];int left=(int)frame.rect.x,bottom=(int)frame.rect.y,stride=frame.texture.width,times=Period/side;
+   for(int y=0;y<Period;y++)
+   {
+    if(times==1){Array.Copy(all,(bottom+y)*stride+left,own,y*Period,Period);continue;}
+    int row=(bottom+y/times)*stride+left;for(int x=0;x<Period;x++)own[y*Period+x]=all[row+x/times];
+   }
+   Texture2D texture=frame.texture;Rect area=frame.rect;
+   if(times>1)
+   {
+    // The plain grass squares are cut from this picture at Tile per cell, exactly as from the ordinary grass.
+    texture=new Texture2D(Period,Period,TextureFormat.RGBA32,false){name="New look: "+GrassSkinIds[index],filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+    texture.SetPixels32(own);texture.Apply(false,true);area=new Rect(0,0,Period,Period);
+   }
+   // The rim where this grass grows over lower ground: a dark and a light tone of its own picture (about the darkest and lightest tenth),
+   // so the edge stays in the colours of the grass itself.
+   var tones=new List<Color32>(own.Length);foreach(var pixel in own)if(pixel.a>0)tones.Add(new Color32(pixel.r,pixel.g,pixel.b,255));
+   if(tones.Count==0){if(times>1)Drop(texture);return null;}
+   tones.Sort((a,b)=>(a.r*2+a.g*4+a.b*3).CompareTo(b.r*2+b.g*4+b.b*3));
+   return new GrassSkin{Id=GrassSkinIds[index],Index=index,Texture=texture,Area=area,Pixels=own,Shade=tones[tones.Count/10],Lit=tones[tones.Count*9/10],BlownUp=times>1};
   }
   /// <summary>The whole tree of the new look (trunk and crown) for one of the original crown variants; PineVariant and up is the pine in the snow, WillowVariant and up the willow in the marsh.</summary>
   public const int PineVariant=8,WillowVariant=16;
@@ -194,7 +253,7 @@ namespace BlueMapMigration.Completion
    Sweep();
   }
   // ---- The page cache: the joined tiles of recently laid maps, so going back (or rebuilding in place) does not compose them again.
-  /// <summary>How many laid maps the cache keeps, and how many 1024x1024 pages (4 MB each on the GPU) at most; maps in use are never dropped.</summary>
+  /// <summary>How many laid maps the cache keeps, and how many 512x512 pages (1 MB each on the GPU; 16x16 tiles of 32 pixels) at most; maps in use are never dropped.</summary>
   public static int CacheCapacity=8,PageBudget=24;
   public static int CacheHits {get;private set;}
   public static int CacheMisses {get;private set;}
@@ -289,6 +348,8 @@ namespace BlueMapMigration.Completion
     int x=i%width,y=i/width;bool Beside(int kind)=>Rank(NameAt(x-1,y))==kind||Rank(NameAt(x+1,y))==kind||Rank(NameAt(x,y-1))==kind||Rank(NameAt(x,y+1))==kind;
     if(Beside(Grass))ranks[i]=Grass;else if(Beside(Cave))ranks[i]=Cave;
    }
+   // The grass of this map (marsh, oasis, coast), or the ordinary grass.
+   var grass=art.Grasses[GrassSkinFor(names)];
    var joined=new Dictionary<long,Sprite>();var pages=entry.Textures;var placed=new List<Placement>(snapshot.TerrainCells.Count+64);Color32[] page=null;int slot=0;int done=0,total=snapshot.TerrainCells.Count;
    void Add(Sprite sprite,Vector2 point,int order)=>placed.Add(new Placement{Sprite=sprite,At=point,Order=order});
    void Flush(){if(page==null)return;pages[pages.Count-1].SetPixels32(page);pages[pages.Count-1].Apply(false,true);page=null;}
@@ -396,12 +457,13 @@ namespace BlueMapMigration.Completion
     Sprite ground;
     if(ring==0)
     {
-     int plain=rank<<4|(cell.Y&3)<<2|(cell.X&3);
+     var skin=rank==Grass?grass:null;int plain=(skin==null?0:skin.Index)<<8|rank<<4|(cell.Y&3)<<2|(cell.X&3);
      if(!art.Plain.TryGetValue(plain,out ground))
      {
-      var area=art.Area[rank];
-      ground=Sprite.Create(art.Textures[rank],new Rect(area.x+(cell.X&3)*Tile,area.yMax-((cell.Y&3)+1)*Tile,Tile,Tile),new Vector2(.5f,.5f),Tile,0,SpriteMeshType.FullRect);
-      ground.name="terrain:"+Kinds[rank]+":"+(cell.X&3)+":"+(cell.Y&3);art.Plain.Add(plain,ground);
+      var area=skin==null?art.Area[rank]:skin.Area;
+      ground=Sprite.Create(skin==null?art.Textures[rank]:skin.Texture,new Rect(area.x+(cell.X&3)*Tile,area.yMax-((cell.Y&3)+1)*Tile,Tile,Tile),new Vector2(.5f,.5f),Tile,0,SpriteMeshType.FullRect);
+      // A map's own grass keeps the name of grass (the probes count grass by it) and says which sheet it comes from after an @.
+      ground.name="terrain:"+Kinds[rank]+":"+(cell.X&3)+":"+(cell.Y&3)+(skin==null?"":"@"+skin.Id);art.Plain.Add(plain,ground);
      }
     }
     else
@@ -415,7 +477,7 @@ namespace BlueMapMigration.Completion
        pages.Add(texture);page=new Color32[PageTiles*Tile*PageTiles*Tile];slot=0;
       }
       int column=slot%PageTiles,row=slot/PageTiles;slot++;
-      Compose(art,rank,ring,cell.X,cell.Y,page,column*Tile,row*Tile);
+      Compose(art,rank,ring,cell.X,cell.Y,page,column*Tile,row*Tile,grass);
       ground=Sprite.Create(pages[pages.Count-1],new Rect(column*Tile,row*Tile,Tile,Tile),new Vector2(.5f,.5f),Tile,0,SpriteMeshType.FullRect);
       ground.name="terrain:joined:"+Kinds[rank];joined.Add(key,ground);entry.Sprites.Add(ground);
      }
@@ -446,28 +508,31 @@ namespace BlueMapMigration.Completion
    finally{if(!planned)entry.Free();}
   }
   /// <summary>Draws one tile where a higher kind of ground grows into this one. Rows in the page run upward.
-  /// Style 2: it decides per drawn pixel, a block of 2x2 texture pixels, so no edge falls between two drawn pixels.</summary>
-  static void Compose(Sheet art,int rank,long ring,int cellX,int cellY,Color32[] page,int left,int bottom)
+  /// Style 2: it decides per drawn pixel (one texture pixel at 1x), so no edge falls between two drawn pixels. Distances are in half drawn
+  /// pixels (Fine) and each drawn pixel is measured at the top-left half of it, exactly as the blocks of 2x2 of the 2x sheets were until 0.74.</summary>
+  static void Compose(Sheet art,int rank,long ring,int cellX,int cellY,Color32[] page,int left,int bottom,GrassSkin grass=null)
   {
+   // The rim of this map's own grass (marsh, oasis, coast) in two tones of that grass; the ordinary grass keeps its ladder.
+   Color32 grassShade=grass==null?GrassShade:grass.Shade,grassLit=grass==null?GrassLit:grass.Lit;
    int stride=PageTiles*Tile;
-   for(int py=0;py<Tile;py+=2)for(int px=0;px<Tile;px+=2)
+   for(int py=0;py<Tile;py++)for(int px=0;px<Tile;px++)
    {
-    int gx=cellX*Tile+px,gy=cellY*Tile+py;float fx=px+.5f,fy=py+.5f;
+    int gx=cellX*Tile+px,gy=cellY*Tile+py;float fx=px*Fine+.5f,fy=py*Fine+.5f;
     float best=1e9f,side=1e9f,level=1e9f;int other=-1;bool lit=false;int bit=0;
     for(int oy=-1;oy<=1;oy++)for(int ox=-1;ox<=1;ox++)
     {
      if(ox==0&&oy==0)continue;int neighbour=(int)(ring>>bit&15);bit+=4;if(neighbour==0)continue;
-     float dx=ox<0?fx+1:ox>0?Tile-fx:0,dy=oy<0?fy+1:oy>0?Tile-fy:0,d=Mathf.Sqrt(dx*dx+dy*dy);
+     float dx=ox<0?fx+1:ox>0?Tile*Fine-fx:0,dy=oy<0?fy+1:oy>0?Tile*Fine-fy:0,d=Mathf.Sqrt(dx*dx+dy*dy);
      if(oy==0)side=Mathf.Min(side,d);if(ox==0)level=Mathf.Min(level,d);
      if(d<best||(d==best&&neighbour>other)){best=d;other=neighbour;lit=ox<0||oy<0;}
     }
     // Two sides meet: round the corner off.
     if(side<Round&&level<Round)best=Mathf.Min(best,Round-Mathf.Sqrt((Round-side)*(Round-side)+(Round-level)*(Round-level)));
-    float n=art.At(Noise,gx,gy).r/255f;Color32 colour=art.At(rank,gx,gy);
+    float n=art.At(Noise,gx,gy).r/255f;Color32 colour=art.At(rank,gx,gy,grass);
     if(other>=0)
     {
      float reach=rank==Path?4+10*n:3+7*n;
-     if(best<reach){colour=art.At(other,gx,gy);if(best>=reach-2f){if(other==Grass)colour=lit?GrassShade:GrassLit;else if(other==Cliff)colour=lit?CliffDark:CliffLit;else if(other==Rock)colour=lit?RockDark:RockMid;else if(other==Sandstone)colour=lit?SandstoneDark:SandstoneLit;else if(other==Snow)colour=lit?SnowShade:SnowEdge;else if(other==Ice)colour=lit?IceShade:SnowEdge;}}
+     if(best<reach){colour=art.At(other,gx,gy,grass);if(best>=reach-2f){if(other==Grass)colour=lit?grassShade:grassLit;else if(other==Cliff)colour=lit?CliffDark:CliffLit;else if(other==Rock)colour=lit?RockDark:RockMid;else if(other==Sandstone)colour=lit?SandstoneDark:SandstoneLit;else if(other==Snow)colour=lit?SnowShade:SnowEdge;else if(other==Ice)colour=lit?IceShade:SnowEdge;}}
      else if(rank==Path){if(best<reach+(lit?4f:2f))colour=best<reach+2f?EarthDark:EarthDeep;}
      else if(rank==Water)
      {
@@ -492,9 +557,9 @@ namespace BlueMapMigration.Completion
      // The cave floor lies in the shade of the rock above and left of it.
      else if(rank==Cave){if(best<reach+(lit?6f:2f))colour=best<reach+(lit?4f:2f)?RockDark:RockDeep;}
      // Beach, dune, grass, ice and snow: the shade of the higher ground beside them.
-     else if(best<reach+(lit?4f:2f))colour=rank==Grass?GrassShade:rank==Mud?MudShade:rank==Ice?IceShade:rank==Snow?SnowShade:rank==Desert?(best<reach+2f?DesertShade:DesertShadeMid):SandShade;
+     else if(best<reach+(lit?4f:2f))colour=rank==Grass?grassShade:rank==Mud?MudShade:rank==Ice?IceShade:rank==Snow?SnowShade:rank==Desert?(best<reach+2f?DesertShade:DesertShadeMid):SandShade;
     }
-    colour.a=255;int top=(bottom+Tile-1-py)*stride+left+px;page[top]=page[top+1]=page[top-stride]=page[top-stride+1]=colour;
+    colour.a=255;page[(bottom+Tile-1-py)*stride+left+px]=colour;
    }
   }
   /// <summary>Holds the cached pages of one laid ground while it is shown; destroying the ground (or Release) lets go of them.</summary>

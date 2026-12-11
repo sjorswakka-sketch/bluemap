@@ -17,7 +17,7 @@ namespace BlueMapMigration.Home
  /// </summary>
  public sealed class HouseEditorPanel
  {
-  readonly Phase6Catalog catalog;readonly HomeModel model;readonly Func<string,string,string> bilingual;readonly Func<string,string> binding;readonly Func<Vector2> player;
+  readonly HomeModel model;readonly Func<string,string,string> bilingual;readonly Func<string,string> binding;readonly Func<Vector2> player;
   InputFrame lastHandled,openingFrame;bool controller;int zone,kindIndex,actionIndex,pressedZone=-1,pressedIndex=-1,openedFrame=-1;double repeatWait;long tint;
   FoundationValue draft;string editingId="";HomeCell cursor=new HomeCell(4,9);
   public const float Step=34,RowHeight=27,ActionHeight=37;
@@ -32,7 +32,7 @@ namespace BlueMapMigration.Home
   public event Action CloseRequested;public event Action Applied;public event Action<string> SoundRequested;
   public bool LayoutFits=>StoryUi.Contains(new Rect(0,0,1152,648),PanelRect)&&new[]{ListRect,DetailRect,PlanRect,ActionsRect,StatusRect,CounterRect,HintRect}.All(r=>StoryUi.Contains(PanelRect,r))&&ListRect.xMax<=PlanRect.x&&PlanRect.xMax<=ActionsRect.x&&ListRect.yMax<=DetailRect.y&&PlanRect.yMax<=StatusRect.y&&StatusRect.yMax<=CounterRect.y&&DetailRect.yMax<=HintRect.y;
   public HouseEditorPanel(Phase6Catalog sourceCatalog,HomeModel sourceModel,Func<string,string,string> textTranslator,Func<string,string> bindingLabel,Func<Vector2> playerPosition)
-  {catalog=sourceCatalog;model=sourceModel??throw new ArgumentNullException(nameof(sourceModel));bilingual=textTranslator??((nl,en)=>nl);binding=bindingLabel??(s=>s);player=playerPosition??(()=>Vector2.zero);}
+  {model=sourceModel??throw new ArgumentNullException(nameof(sourceModel));bilingual=textTranslator??((nl,en)=>nl);binding=bindingLabel??(s=>s);player=playerPosition??(()=>Vector2.zero);}
   string T(string nl,string en)=>bilingual(nl,en);string Tr(string source)=>model.Tr(source);
   static string Fill(string text,params object[] values){foreach(var v in values){int a=text.IndexOf("%s",StringComparison.Ordinal),b=text.IndexOf("%d",StringComparison.Ordinal),i=a<0?b:b<0?a:Math.Min(a,b);if(i<0)break;text=text.Substring(0,i)+Convert.ToString(v,System.Globalization.CultureInfo.InvariantCulture)+text.Substring(i+2);}return text;}
   FoundationValue Layout=>draft.Require("layout");
@@ -154,14 +154,23 @@ namespace BlueMapMigration.Home
    return Fill(Tr("Meubels %d/12 · vrije vloer %d/100"),Layout.Entries.Count,100-model.HouseFixedCells().Count-solid);
   }
   static Rect CellRect(HomeCell cell,int w=1,int h=1)=>new Rect(PlanRect.x+(cell.X-2)*Step,PlanRect.y+(cell.Y-2)*Step,w*Step,h*Step);
-  /// <summary>The four floors as style-2 tones: oak, light planks, slate and terracotta.</summary>
-  static Color FloorColor(long floor){switch(floor){case 1:return UiTones.Tone("sandstone",3);case 2:return UiTones.Tone("stone",2);case 3:return UiTones.Tone("brick",3);}return UiTones.Tone("wood",2);}
+  /// <summary>The four floors as the main tone of their style-2 floor pictures (home:floor0-3): oak, light herringbone, slate and terracotta.</summary>
+  static Color FloorColor(long floor){switch(floor){case 1:return new Color32(0xb8,0xa4,0x7d,255);case 2:return new Color32(0x65,0x7b,0x7c,255);case 3:return new Color32(0xa7,0x81,0x6d,255);}return new Color32(0xa1,0x82,0x5e,255);}
+  /// <summary>
+  /// The style-2 picture of a furniture piece or the rug (home:&lt;kind&gt; or home:rug, one frame per tint 0-2), the same drawing the
+  /// room shows. A tint past the end gives the nearest tint; a missing sheet gives null (the plan then shows a plain wooden block).
+  /// </summary>
+  public static Sprite PiecePicture(string kind,long tint)
+  {
+   if(string.IsNullOrEmpty(kind)||!PixelArtLibrary.Shared.TryFrames("home:"+kind,out var frames)||frames==null||frames.Count==0)return null;
+   return frames[(int)Math.Max(0,Math.Min(Math.Min(2,frames.Count-1),tint))];
+  }
   /// <summary>A rect cut to the content of the window, so nothing lies on the wooden frame.</summary>
   static Rect Clip(Rect r,Rect content){float x=Math.Max(r.x,content.x),y=Math.Max(r.y,content.y);return new Rect(x,y,Math.Max(0,Math.Min(r.xMax,content.xMax)-x),Math.Max(0,Math.Min(r.yMax,content.yMax)-y));}
   void DrawPiece(FoundationValue entry,float alpha)
   {
    string kind=entry.Require("kind").AsString();var r=model.PieceRect(entry);var box=CellRect(new HomeCell(r.X,r.Y),r.W,r.H);long shade=entry.TryGet("tint",out var saved)?saved.AsInt64():0;
-   Sprite sprite=null;try{sprite=catalog?.GetSprite((kind=="rug"?"rug:":"furniture:"+kind+":")+Math.Max(0,Math.Min(2,shade)));}catch(Exception){sprite=null;}
+   Sprite sprite=null;try{sprite=PiecePicture(kind,shade);}catch(Exception){sprite=null;}
    if(!FarmUi.Art(sprite,box,alpha)){var c=FarmUi.Cell(box);var inset=PixelUi.UiPx*2;PixelUi.Fill(new Rect(c.x+inset.x,c.y+inset.y,c.width-2*inset.x,c.height-2*inset.y),UiTones.Tone("wood",3));}
   }
   public void Draw()

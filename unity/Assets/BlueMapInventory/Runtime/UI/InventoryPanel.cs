@@ -104,7 +104,7 @@ namespace BlueMapMigration.Inventory
         public Rect RenderedSelectedBounds { get; private set; }
         /// <summary>The last item icon of the last repaint in screen px (style-2 icon or source fallback): square, a whole multiple of 16 ui px, on the ui-px grid.</summary>
         public Rect IconScreenRect { get; private set; }
-        /// <summary>True when that icon was the style-2 icon; false when the source sheet was the fallback (new look off).</summary>
+        /// <summary>True when that icon was the style-2 icon; false when the source sheet was the fallback (only for an icon style 2 does not have; style 2 is always on).</summary>
         public bool IconStyle2 { get; private set; }
         public bool SelectionVisible => SelectedId == "" || Contains(ViewportRect, SelectedScreenRect);
         public bool LayoutFits => LayoutRects().All(r => Contains(new Rect(0, 0, 1152, 648), r));

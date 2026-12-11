@@ -5,10 +5,11 @@ namespace BlueMapMigration.Completion
  /// <summary>
  /// A thin dark line around a figure: four dark copies of its picture, one pixel up, down, left and right, drawn
  /// just behind it. For a figure made of layers the copies sit behind the lowest layer, so no line shows inside.
+ /// Part of style 2 since 0.75: there is no setting for it.
  /// </summary>
  public sealed class FigureOutline : MonoBehaviour
  {
-  /// <summary>One switch for every figure; off means no copy is drawn.</summary>
+  /// <summary>True while an adventure runs (the route sets it on every tick); only the end of an adventure sets it off, and then no copy is drawn.</summary>
   public static bool Enabled;
   public static readonly Color Ink=new Color(.08f,.07f,.12f,.7f);
   const string CopyName="outline";
@@ -16,10 +17,14 @@ namespace BlueMapMigration.Completion
   /// <summary>Only the picture on this object itself, not those of its children (a resident's tools and steam stay plain).</summary>
   public bool OwnOnly;
   public int Visible {get;private set;}
-  /// <summary>Sheets of style 2 drawn at 32 pixels per tile, like the originals, but with their own lines: the hero's wardrobe and the fixed hero.</summary>
-  public static readonly HashSet<string> OwnLineSheets=new HashSet<string>{"hero-wardrobe","hero","people"};
-  /// <summary>True for a picture of the new look: the look of 0.26-0.59 (64 pixels per tile) or a sheet of style 2.</summary>
-  public static bool OwnLines(Sprite sprite)=>sprite.pixelsPerUnit>=64||(sprite.texture!=null&&OwnLineSheets.Contains(sprite.texture.name));
+  /// <summary>Sheets of style 2 drawn at 32 pixels per tile, like the originals, but with their own lines: the hero's wardrobe and the fixed hero,
+  /// the villagers, and every picture file of 0.75 (the memory residents and their tools, supper, home, garden, yard, coast stamps and the rest).
+  /// Since the restore to 1x (0.75) every picture file of the art library is at 32 per tile too; OwnLines knows those by their texture.</summary>
+  public static readonly HashSet<string> OwnLineSheets=new HashSet<string>{"hero-wardrobe","hero","people","people-memory","supper","home","garden","yard","coast-stamps","objects-clean","loose-clean","grass-region"};
+  /// <summary>True for a picture of the new look: any picture of the art library (all style 2, stored at 1x since 0.75), a sheet named in
+  /// OwnLineSheets (the hero's wardrobe is made in the game), or a picture at 64 pixels per tile or more (the retained pixel_ sheets of the
+  /// original drawn twice as large, and the creatures, shown at twice the density).</summary>
+  public static bool OwnLines(Sprite sprite)=>sprite.pixelsPerUnit>=64||(sprite.texture!=null&&(PixelArtLibrary.Holds(sprite.texture)||OwnLineSheets.Contains(sprite.texture.name)));
   readonly List<SpriteRenderer> sources=new List<SpriteRenderer>();readonly Dictionary<SpriteRenderer,SpriteRenderer[]> copies=new Dictionary<SpriteRenderer,SpriteRenderer[]>();int refreshIn;
   void Refresh()
   {

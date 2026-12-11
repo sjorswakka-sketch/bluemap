@@ -8,7 +8,8 @@ namespace BlueMapMigration.Completion
 {
  /// <summary>
  /// The drawings of the new look: ordinary PNG sprite sheets in Resources/BlueMapPixelArt with one list (index.json)
- /// that names the frames. A sheet may set its own pixelsPerUnit (style 2 draws 32 per tile). A sheet can be replaced by hand-made art without touching code, as long as the frame
+ /// that names the frames. Every sheet is stored at 1x, 32 pixels per unit like the original tiles (style 2 draws 32 per tile;
+ /// until 0.74 most sheets were stored twice as large at 64, see restore_1x.py of phase 79). A sheet can be replaced by hand-made art without touching code, as long as the frame
  /// size stays the same. The original Godot drawings are never changed; this is a layer of the Unity version.
  /// Loading: Shared loads whatever is still missing in place (probes and the synchronous APIs). WarmupAsync loads the same
  /// list one picture file per frame for the loading screen and the idle title screen; both drive the same steps, so the
@@ -16,7 +17,7 @@ namespace BlueMapMigration.Completion
  /// </summary>
  public sealed class PixelArtLibrary
  {
-  [Serializable] sealed class Index{public int pixelsPerUnit=64;public Sheet[] sheets=new Sheet[0];}
+  [Serializable] sealed class Index{public int pixelsPerUnit=32;public Sheet[] sheets=new Sheet[0];}
   [Serializable] sealed class Sheet{public string id="",file="";public int x=0,y=0,width=0,height=0,frames=1,pixelsPerUnit=0;public float pivotX=.5f,pivotY=0;}
   public const string Folder="BlueMapPixelArt/";
   /// <summary>Sheets whose pixels code reads back (PixelTerrain copies the ground squares with GetPixels32): their files stay readable.
@@ -42,6 +43,9 @@ namespace BlueMapMigration.Completion
   public int Sheets=>sheets.Count;public int Sprites {get;private set;}
   // One texture per picture file, however many sheets point into it: each file is looked up and decoded once.
   readonly Dictionary<string,Texture2D> files=new Dictionary<string,Texture2D>(StringComparer.Ordinal);
+  readonly HashSet<Texture> pictures=new HashSet<Texture>();
+  /// <summary>True when this texture is one of the picture files of the loaded library (whatever sprite was cut from it).</summary>
+  public static bool Holds(Texture texture)=>texture!=null&&instance!=null&&instance.pictures.Contains(texture);
   readonly List<UnityEngine.Object> made=new List<UnityEngine.Object>();
   readonly HashSet<string> readable=new HashSet<string>(StringComparer.Ordinal);
   readonly Index index;readonly int fileCount;int next;bool done;
@@ -66,7 +70,7 @@ namespace BlueMapMigration.Completion
   bool Step()
   {
    var sheet=index.sheets[next];bool fresh=!files.TryGetValue(sheet.file,out var texture);
-   if(fresh){texture=Picture(sheet.file);files.Add(sheet.file,texture);}
+   if(fresh){texture=Picture(sheet.file);files.Add(sheet.file,texture);pictures.Add(texture);}
    if(string.IsNullOrEmpty(sheet.id)||sheets.ContainsKey(sheet.id)||sheet.frames<1||sheet.width<1||sheet.height<1||sheet.x<0||sheet.y<0||sheet.x+sheet.width*sheet.frames>texture.width||sheet.y+sheet.height>texture.height)
     throw new InvalidDataException("Pixel art sheet does not fit its picture: "+sheet.id);
    Crisp&=texture.filterMode==FilterMode.Point&&texture.mipmapCount==1;

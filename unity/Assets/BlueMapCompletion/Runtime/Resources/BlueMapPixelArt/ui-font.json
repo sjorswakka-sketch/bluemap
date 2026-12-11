@@ -1,6 +1,6 @@
 {
  "version": 1,
- "about": "BlueMap Quest style-2 UI pixel font. Rects are 1x ui px; the shipped sheets (tiers[].sheet = library id) are 2x: multiply rects by sheetScale for texels (draw at u screen px per px, point filtered). Rects are in sheet px with the origin at the TOP-LEFT of the PNG (flip y for Unity UVs: v = 1 - (y + h) / sheetHeight). Every glyph rect is a full line cell: x, y, w and h = lineHeight; draw it with its top at the line top, then move the pen by advance (+ kerning amount for the pair left,right). baseline = rows from the line top to the first row under the letters. Codes are Unicode code points; a code above 0xFFFF arrives in C# as a surrogate pair (char.ConvertToUtf32). Characters without a glyph: use fallbacks (to = string to draw instead, \"\" = nothing, zero advance), else the notdef glyph. \\n breaks the line.",
+ "about": "BlueMap Quest style-2 UI pixel font. Rects are 1x ui px; the shipped sheets (tiers[].sheet = library id) are 1x (sheetScale 1, since 0.75): multiply rects by sheetScale for texels (draw at u screen px per px, point filtered). Rects are in sheet px with the origin at the TOP-LEFT of the PNG (flip y for Unity UVs: v = 1 - (y + h) / sheetHeight). Every glyph rect is a full line cell: x, y, w and h = lineHeight; draw it with its top at the line top, then move the pen by advance (+ kerning amount for the pair left,right). baseline = rows from the line top to the first row under the letters. Codes are Unicode code points; a code above 0xFFFF arrives in C# as a surrogate pair (char.ConvertToUtf32). Characters without a glyph: use fallbacks (to = string to draw instead, \"\" = nothing, zero advance), else the notdef glyph. \\n breaks the line.",
  "notdef": 65533,
  "newline": 10,
  "tiers": [
@@ -13169,5 +13169,5 @@
    "note": "herb emoji: only in probe save-file fixtures, never shown"
   }
  ],
- "sheetScale": 2
+ "sheetScale": 1
 }

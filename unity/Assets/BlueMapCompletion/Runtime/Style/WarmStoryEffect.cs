@@ -4,12 +4,13 @@ namespace BlueMapMigration.Completion
  /// <summary>
  /// Puts the "warm story" look over what the world camera draws: warm highlights, cool shadows, a soft glow on
  /// bright spots and darker corners. Menus and the HUD are drawn afterwards and stay as they are.
+ /// Part of style 2 since 0.75: there is no setting for it, it is on for as long as an adventure runs.
  /// </summary>
  [RequireComponent(typeof(Camera))]
  public sealed class WarmStoryEffect : MonoBehaviour
  {
-  /// <summary>Off until the game switches it on; an inactive effect passes the picture through untouched.</summary>
-  public bool Active;
+  /// <summary>On from the moment the effect is put on a camera; only the end of an adventure sets it off (the picture then passes through untouched).</summary>
+  public bool Active=true;
   public float Strength=1;
   public int Applied {get;private set;}
   Material material;bool missing;

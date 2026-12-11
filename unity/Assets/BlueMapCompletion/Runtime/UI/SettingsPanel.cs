@@ -21,7 +21,8 @@ namespace BlueMapMigration.Completion
   }
   readonly Phase6Catalog catalog;readonly Func<string,string,string> bilingual;readonly List<Row> rows=new List<Row>();
   InputFrame lastHandled,openingFrame;float nextMove,nextUse;bool wasAccept=true,wasBack=true;int lastFrame=-1;
-  public static readonly Rect PanelRect=new Rect(256,44,640,560);public const float RowTop=96,RowStep=33,RowHeight=29;
+  // 11 rows since 0.75: the card is two rows (66 px, rounded to 64) lower than the 560 of 0.74, so no empty band shows above the hint.
+  public static readonly Rect PanelRect=new Rect(256,44,640,496);public const float RowTop=96,RowStep=33,RowHeight=29;
   public bool IsOpen {get;private set;} public int Selected {get;private set;} public int Draws {get;private set;} public bool LayoutFits {get;private set;}=true;
   public IReadOnlyList<Row> Rows=>rows;public event Action CloseRequested;
   public SettingsPanel(Phase6Catalog sourceCatalog,Func<string,string,string> textTranslator,Hooks hooks)
@@ -37,7 +38,7 @@ namespace BlueMapMigration.Completion
    Switch("fullscreen","Volledig scherm","Full screen");Switch("rumble","Controller trilt bij klappen","Controller rumble on hits");
    Switch("camera_lead","Camera kijkt vooruit","Camera looks ahead");Switch("sparks","Vonken en schokgolven","Sparks and shock rings");
    Switch("living_world","Vuurvliegjes, vlinders, bladeren en voetsporen","Fireflies, butterflies, leaves and footprints");Switch("moving_water","Bewegend water","Moving water");
-   Switch("warm_style","Warm licht met zachte gloed","Warm light with a soft glow");Switch("outlines","Lijn om figuren en vijanden","Line around figures and enemies");
+   // The warm light and the line around figures are part of style 2 since 0.75: always on, so they have no row here.
    Add("close",()=>bilingual("Terug","Back"),d=>CloseRequested?.Invoke());
   }
   public void Open(){IsOpen=true;Selected=0;wasAccept=true;wasBack=true;nextUse=Time.unscaledTime+.25f;nextMove=nextUse;}
@@ -74,8 +75,8 @@ namespace BlueMapMigration.Completion
    if(accept&&!wasAccept&&Time.unscaledTime>=nextUse){Change(1);nextUse=Time.unscaledTime+.2f;}
    wasAccept=accept;wasBack=back;
   }
-  /// <summary>The light paper card behind the rows (window_inner).</summary>
-  public static readonly Rect ListRect=new Rect(PanelRect.x+26,RowTop-6,PanelRect.width-52,RowStep*13+8);
+  /// <summary>The light paper card behind the rows (window_inner): room for the 11 rows.</summary>
+  public static readonly Rect ListRect=new Rect(PanelRect.x+26,RowTop-6,PanelRect.width-52,RowStep*11+8);
   public string Hint=>bilingual("Omhoog/omlaag kiezen  ·  links/rechts of Enter wijzigen  ·  Esc terug","Up/down select  ·  left/right or Enter change  ·  Esc back");
   public string Heading=>bilingual("Instellingen","Settings");
   /// <summary>Every text this screen can show in the current language (for the glyph census).</summary>

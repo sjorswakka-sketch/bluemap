@@ -211,6 +211,7 @@ namespace BlueMapMigration.Progression
         void Icon(string id,Rect rect)
         {
             if(id=="")return;if(ItemIcon!=null){ItemIcon(id,rect);return;}
+            // Style 2 is always on: its icon comes first. The original sheet below is only the fallback for an icon style 2 does not have.
             if(PixelIcons.Draw(model.Inventory.ItemSheet(id),model.Inventory.ItemIcon(id),rect))return;
             if(!Repaint)return;string sheet=model.Inventory.ItemSheet(id),key=sheet=="items_equipment"?"generated:equipment-icons":"png:assets/"+sheet+".png";
             if(!textures.TryGetValue(key,out var texture)){texture=catalog?.textures.FirstOrDefault(t=>t.definition.id==key)?.texture;textures[key]=texture;}
@@ -246,7 +247,7 @@ namespace BlueMapMigration.Progression
             Label(new Rect(360,164,420,24),progress.AtMax?T("Alle heldlevels behaald","All hero levels reached"):progress.Current+" / "+progress.Needed+" XP",TextTier.Body,UiTones.Ink);
             PixelUi.Bar(new Rect(360,190,420,18),progress.AtMax?1:Mathf.Clamp01((float)progress.Current/Math.Max(1,progress.Needed)),"fill_xp");
             Label(new Rect(800,163,150,43),progress.AtMax?T("Maximaal niveau","Maximum level"):T("Volgend niveau\n+","Next level\n+")+progress.NextReward+T(" munten"," coins"),TextTier.Small,UiTones.GoldOnParchment);
-            Label(new Rect(114,216,820,20),T("XP uit opdrachten en gevechten buiten de arena; levels geven munten, geen gratis gear.","XP comes from quests and fights outside the arena; levels award coins, not free gear."),TextTier.Small,UiTones.InkQuiet);Preview(new Rect(968,159,64,70),"down");
+            Label(new Rect(114,216,820,20),T("XP uit opdrachten en gevechten buiten de arena; levels geven munten, geen gratis gear.","XP comes from quests and fights outside the arena; levels award coins, not free gear."),TextTier.Small,UiTones.InkQuiet);Preview(new Rect(966,152,76,92),"down");
             string[] baseLabels={T("Zwaard & upgrades","Sword & upgrades"),T("Laarzen & snelheid","Boots & speed"),T("Hartjes & overleven","Hearts & survival"),T("Gereedschap & boog","Tools & bow")};
             int total=4+SkillIds.Count;
             for(int i=0;i<total;i++)

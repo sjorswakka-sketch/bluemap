@@ -15,17 +15,13 @@ namespace BlueMapMigration.Combat
         readonly Dictionary<string,SpriteRenderer> renderers=new Dictionary<string,SpriteRenderer>(StringComparer.Ordinal);
         readonly Dictionary<string,Sprite> sprites=new Dictionary<string,Sprite>(StringComparer.Ordinal);
         readonly List<GameObject> objects=new List<GameObject>();
-        readonly List<LineRenderer> lines=new List<LineRenderer>();
         readonly HashSet<string> live=new HashSet<string>(StringComparer.Ordinal);
         Sprite circle;
         Texture2D circleTexture,thornTexture;
         Sprite thorn;
-        int lineIndex;
         public int VisibleActors {get;private set;}
         public int WarningCount {get;private set;}
-        /// <summary>True while the new look is on: creatures that have a new drawing show it.</summary>
-        public static bool PixelLook {get;set;}
-        // While the new look is on, warnings, rings, lanes and trails are painted on the pixel grid instead of drawn as smooth lines.
+        // Style 2 is always on: creatures that have a new drawing show it, and warnings, rings, lanes and trails are painted on the pixel grid.
         BlueMapMigration.Completion.PixelLines pixelLines;
         /// <summary>How many lines and pixels the new look painted in the last frame.</summary>
         public int PixelStrokes=>pixelLines==null?0:pixelLines.Strokes;public int PixelLinePixels=>pixelLines==null?0:pixelLines.Pixels;
@@ -40,7 +36,8 @@ namespace BlueMapMigration.Combat
         static readonly float[] ChargeAngles={0f},VolleyAngles={-.45f,0,.45f};
         /// <summary>
         /// The drawing of the new look for one frame of an original creature sheet, or null when that creature is still old.
-        /// A new cell is twice the original one and is shown at twice the density, so size, place and scale stay as they were.
+        /// A new cell is as large as the original one (the sheet is stored at 1x, 32 per unit) and is shown at twice the sheet's density,
+        /// like the original cell under the creature's scale of 2, so size, place and scale stay as they were.
         /// </summary>
         public static Sprite PixelFrame(string sheet,int frame,int row=0)
         {
@@ -52,7 +49,7 @@ namespace BlueMapMigration.Combat
                 if(BlueMapMigration.Completion.PixelArtLibrary.Shared.TryFrames("foe:"+sheet,out var frames))
                 {
                     list=new Sprite[frames.Count];
-                    for(int i=0;i<list.Length;i++){list[i]=Sprite.Create(frames[i].texture,frames[i].rect,Vector2.one*.5f,128,0,SpriteMeshType.FullRect);list[i].name="foe:"+sheet+":"+i;}
+                    for(int i=0;i<list.Length;i++){list[i]=Sprite.Create(frames[i].texture,frames[i].rect,Vector2.one*.5f,frames[i].pixelsPerUnit*2,0,SpriteMeshType.FullRect);list[i].name="foe:"+sheet+":"+i;}
                 }
                 pixelFoes.Add(key,list);
             }
@@ -86,14 +83,10 @@ namespace BlueMapMigration.Combat
         void Line(Vector2[] points,Color color,float width,int order,bool warning=true)
         {
             if(points.Length<2)return;
-            if(PixelLook)
-            {
-                if(pixelLines==null)pixelLines=new BlueMapMigration.Completion.PixelLines(parent,"encounter");
-                // Every caller passes a fresh array, so it is turned into grid units in place (PixelLines.Add copies it).
-                for(int i=0;i<points.Length;i++)points[i]=FoundationCoordinates.ToUnity(points[i]);
-                pixelLines.Add(points,color,width/32,order<0);if(warning)WarningCount++;return;
-            }
-            LineRenderer line;if(lineIndex>=lines.Count){var go=new GameObject("Original attack telegraph");go.transform.SetParent(parent,false);objects.Add(go);line=go.AddComponent<LineRenderer>();line.useWorldSpace=false;line.sharedMaterial=catalog.straightMaterial;line.numCapVertices=0;line.alignment=LineAlignment.View;lines.Add(line);}else line=lines[lineIndex];lineIndex++;line.gameObject.SetActive(true);line.positionCount=points.Length;line.startColor=line.endColor=color;line.startWidth=line.endWidth=width/32;line.sortingOrder=order;for(int i=0;i<points.Length;i++)line.SetPosition(i,FoundationCoordinates.ToUnity(points[i]));if(warning)WarningCount++;
+            if(pixelLines==null)pixelLines=new BlueMapMigration.Completion.PixelLines(parent,"encounter");
+            // Every caller passes a fresh array, so it is turned into grid units in place (PixelLines.Add copies it).
+            for(int i=0;i<points.Length;i++)points[i]=FoundationCoordinates.ToUnity(points[i]);
+            pixelLines.Add(points,color,width/32,order<0);if(warning)WarningCount++;return;
         }
         static float Sin(double value)=>(float)Math.Sin(value);
         static float Clamp01(double value)=>(float)Math.Max(0,Math.Min(1,value));
@@ -105,7 +98,7 @@ namespace BlueMapMigration.Combat
         {Vector2 side=Side(direction)*(float)half,end=at+direction*(float)length;Line(new[]{at-side,end-side,end+side,at+side,at-side},color,1.5f,order);Line(new[]{at,end},new Color(color.r,color.g,color.b,.45f),(float)Math.Max(2,half*1.5),order-1);}
         public void Draw(IReadOnlyList<EncounterActor> actors,IReadOnlyList<EncounterProjectile> projectiles,IReadOnlyList<EncounterPillar> pillars,bool enabled,Func<EncounterActor,bool> visible,EncounterPlayer player)
         {
-            live.Clear();lineIndex=0;VisibleActors=WarningCount=PixelFoes=0;PixelShots.Clear();pixelLines?.Begin();
+            live.Clear();VisibleActors=WarningCount=PixelFoes=0;PixelShots.Clear();pixelLines?.Begin();
             if(enabled)
             {
                 foreach(var actor in actors)if(visible(actor)){Actor(actor,player);VisibleActors++;}
@@ -113,7 +106,6 @@ namespace BlueMapMigration.Combat
                 foreach(var pillar in pillars)Pillar(pillar);
             }
             foreach(var row in renderers)if(!live.Contains(row.Key))row.Value.gameObject.SetActive(false);
-            for(int i=lineIndex;i<lines.Count;i++)lines[i].gameObject.SetActive(false);
             pixelLines?.End();
         }
         void Actor(EncounterActor e,EncounterPlayer player)
@@ -135,7 +127,8 @@ namespace BlueMapMigration.Combat
             else if(behavior.StartsWith("ad_",StringComparison.Ordinal)){frame=e.State=="ad_warn"||e.State=="ad_warn2"?2:e.State=="ad_swing"||e.State=="ad_pulse"?3:e.Desired.magnitude>1?(int)(e.Anim*2)%2:0;if(e.Kind=="ad_wisp")lift=Sin(e.Time*2)*3;}
             if(e.Kind=="guardian"){frame=e.State=="dormant"?6:e.State=="waking"?((e.StateTime<1.8*.35)?6:7):e.State=="charge_windup"?2:e.State=="charge_dash"?3:e.State=="stunned"?6:e.State=="slam_windup"?4:e.State=="slam_recover"?e.StateTime<.4f?5:0:e.State=="phase_shift"?7:e.State=="dying"?(int)(e.StateTime*8)%2==0?6:7:(int)(e.Anim*.4f)%2;if(e.State=="dormant")tint=new Color(.55f,.55f,.7f);}
             int order=Mathf.RoundToInt(e.Position.y);if(!shadowKeys.TryGetValue(e.Address,out var shadowKey)){shadowKey=e.Address+"/shadow";shadowKeys.Add(e.Address,shadowKey);}Image(shadowKey,Circle(),e.Position+new Vector2(0,size*.44f),new Vector2(e.Number("shadow",10)*2/32,e.Number("shadow",10)*.7f/32),order-1,new Color(0,0,0,.3f));
-            string sheetName=e.Text("sheet",e.Kind);Sprite fresh=PixelLook?PixelFrame(sheetName,frame,row):null;
+            // A kind without a style-2 frame keeps its retained sheet, so nothing is lost.
+            string sheetName=e.Text("sheet",e.Kind);Sprite fresh=PixelFrame(sheetName,frame,row);
             if(fresh!=null){PixelFoes++;Image(e.Address,fresh,e.Position+new Vector2(0,lift),Vector2.one*scale,order,tint,0,true);}
             else Image(e.Address,Sheet(sheetName,frame,row,(int)e.Number("cell",16),(int)e.Number("cell",16)),e.Position+new Vector2(0,lift),Vector2.one*scale,order,tint);
             Warnings(e,order);
@@ -161,7 +154,7 @@ namespace BlueMapMigration.Combat
             if(e.State=="phase_shift")Ring(at+new Vector2(0,14),60,new Color(.7f,.45f,1,.8f),-9000);
             if(e.State=="stunned"||e.GuardBroken>0)Ring(at+new Vector2(0,-e.Size*.4f),8,new Color(1,.9f,.5f),order+1,e.Time*4,Mathf.PI);
         }
-        /// <summary>The new pictures of what flew through the air in the last frame, such as shot:arrow:12; empty while the new look is off.</summary>
+        /// <summary>The new pictures of what flew through the air in the last frame, such as shot:arrow:12.</summary>
         public readonly List<string> PixelShots=new List<string>();
         /// <summary>
         /// The picture of the new look for something that flies. What has a direction (arrows, the shard, the thorn) is drawn in 24 directions
@@ -175,11 +168,12 @@ namespace BlueMapMigration.Combat
             frame%=frames.Count;if(frame<0)frame+=frames.Count;return frames[frame];
         }
         // Lays the new picture on whole pixels, never turned and never see-through: one that fades goes out instead.
+        // False only when the art library has no picture for it at all; the retained sheet is then drawn so nothing goes missing.
         bool Shot(EncounterProjectile p,double angle,float alpha)
         {
-            var sprite=PixelLook?PixelShot(p.Kind,p.PlayerOwned,angle,p.Age):null;if(sprite==null)return false;if(alpha<.34f)return true;
+            var sprite=PixelShot(p.Kind,p.PlayerOwned,angle,p.Age);if(sprite==null)return false;if(alpha<.34f)return true;
             Image(p.Id,sprite,p.Position,Vector2.one,Mathf.RoundToInt(p.Position.y)+1,Color.white,0,true);
-            var node=renderers[p.Id].transform;var at=node.localPosition;node.localPosition=new Vector3(Mathf.Round(at.x*64)/64,Mathf.Round(at.y*64)/64,at.z);node.localRotation=Quaternion.identity;
+            var node=renderers[p.Id].transform;var at=node.localPosition;node.localPosition=new Vector3(Mathf.Round(at.x*32)/32,Mathf.Round(at.y*32)/32,at.z);node.localRotation=Quaternion.identity;
             if(!shotNames.TryGetValue(sprite,out var shotName)){shotName=sprite.name;shotNames.Add(sprite,shotName);}PixelShots.Add(shotName);return true;
         }
         void Projectile(EncounterProjectile p)
@@ -192,15 +186,43 @@ namespace BlueMapMigration.Combat
             if(p.PlayerOwned&&p.State=="flying")Line(new[]{p.Position-p.Direction*(p.Precise?24:16),p.Position},p.Precise?new Color(.4f,.85f,1,.8f):new Color(1,1,1,.3f),p.Precise?3:2,Mathf.RoundToInt(p.Position.y),false);
             if(p.Trail.Count>1)Line(p.Trail.ToArray(),new Color(.75f,.5f,1,.3f),3,Mathf.RoundToInt(p.Position.y),false);
         }
+        /// <summary>
+        /// The style-2 id of the guardian pillars (frame 0 still, frame 1 charging or hit), looked up as foe:&lt;id&gt; like a creature.
+        /// The sheet is stored at its own density (1x, 32 pixels per tile: frames of 32 by 64); Pillar sizes it to the original pillar.
+        /// </summary>
+        public const string PillarArt="depths_pillar";
+        /// <summary>The style-2 picture a pillar falls back on while foe:depths_pillar is not in the library: the pillar of the vault.</summary>
+        public const string PillarStandIn="objects:vaultpillar";
+        /// <summary>The style-2 pillar frame as the library holds it (its own pixels per unit and pivot), or the vault pillar when the pillar sheet is missing.</summary>
+        public static Sprite PillarFrame(int frame)
+        {
+            var art=BlueMapMigration.Completion.PixelArtLibrary.Shared;
+            if((!string.IsNullOrEmpty(PillarArt)&&art.TryFrames("foe:"+PillarArt,out var frames)&&frames.Count>0)||(art.TryFrames(PillarStandIn,out frames)&&frames.Count>0))
+                return frames[Mathf.Clamp(frame,0,frames.Count-1)];
+            return null;
+        }
+        /// <summary>The picture of the pillar shown in the last frame, such as foe:depths_pillar:1.</summary>
+        public string PillarLook {get;private set;}="";
         void Pillar(EncounterPillar p)
         {
             var renderer=Renderer(p.Address);if(renderer.GetComponent<Collider2D>()==null)FoundationCollision.Box(renderer.gameObject,new Rect(-11,1,22,14),1,1);
-            Image(p.Address,Sheet("depths_pillar",p.Charging&&p.Windup>0||p.Flash>0?1:0,0,16,32),p.Position+new Vector2(0,-16),Vector2.one*2,Mathf.RoundToInt(p.Position.y),Color.white);
-            // Collider coordinates follow the unscaled original pillar foot, independent of the sprite's 2x scale.
-            var collider=renderer.GetComponent<BoxCollider2D>();if(collider!=null){collider.offset=new Vector2(0,-24f/64);collider.size=new Vector2(22f/64,14f/64);}
+            int pillarFrame=p.Charging&&p.Windup>0||p.Flash>0?1:0;var pillarArt=PillarFrame(pillarFrame);float scale=2,lift=32;
+            if(pillarArt!=null)
+            {
+                // As wide as the original pillar (32 world px, one tile) whatever density the sheet is stored at, and standing on the same foot:
+                // the original 16x32 cell drawn at 2x around p.Position+(0,-16) ends 16 px below p.Position.
+                scale=pillarArt.pixelsPerUnit/pillarArt.rect.width;lift=pillarArt.pivot.y/pillarArt.pixelsPerUnit*scale*32;
+                Image(p.Address,pillarArt,p.Position+new Vector2(0,16-lift),Vector2.one*scale,Mathf.RoundToInt(p.Position.y),Color.white,0,true);
+                var node=renderer.transform;var at=node.localPosition;node.localPosition=new Vector3(Mathf.Round(at.x*32)/32,Mathf.Round(at.y*32)/32,at.z);
+                PillarLook=pillarArt.name;
+            }
+            else{renderer.sprite=null;PillarLook="";}
+            // The collider keeps the original pillar foot in the world (22 by 14 px, its middle 8 px below p.Position), whatever the picture's scale and pivot:
+            // with the original 2x scale and lift 32 this is the old offset -24/64 and size 22/64 by 14/64.
+            var collider=renderer.GetComponent<BoxCollider2D>();if(collider!=null){collider.offset=new Vector2(0,(8-lift)/32f/scale);collider.size=new Vector2(22f/32/scale,14f/32/scale);}
             if(p.Charging&&p.Windup>0)foreach(double angle in p.Angles)Line(new[]{p.Position+new Vector2(0,2)+Dir(angle)*22,p.Position+new Vector2(0,2)+Dir(angle)*(p.Rings>1?90:150)},new Color(1,.25f,.3f,.65f),p.Rings>1?2:3,-9000);
         }
-        public void Clear(){foreach(var obj in objects)if(obj!=null)UnityEngine.Object.Destroy(obj);objects.Clear();renderers.Clear();lines.Clear();pixelLines?.Dispose();pixelLines=null;shadowKeys.Clear();shotNames.Clear();}
+        public void Clear(){foreach(var obj in objects)if(obj!=null)UnityEngine.Object.Destroy(obj);objects.Clear();renderers.Clear();pixelLines?.Dispose();pixelLines=null;shadowKeys.Clear();shotNames.Clear();}
         public void Dispose(){Clear();foreach(var sprite in sprites.Values)UnityEngine.Object.Destroy(sprite);sprites.Clear();sheets.Clear();if(circle!=null)UnityEngine.Object.Destroy(circle);if(circleTexture!=null)UnityEngine.Object.Destroy(circleTexture);if(thorn!=null)UnityEngine.Object.Destroy(thorn);if(thornTexture!=null)UnityEngine.Object.Destroy(thornTexture);}
     }
 }

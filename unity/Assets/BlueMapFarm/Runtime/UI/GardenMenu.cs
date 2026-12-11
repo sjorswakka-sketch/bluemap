@@ -59,13 +59,14 @@ namespace BlueMapMigration.Farm
   /// <summary>A plan cell with both edges rounded the same way, so neighbouring cells meet on the grid without gaps.</summary>
   public static Rect Cell(Rect r){var a=PixelUi.Snap(new Rect(r.x,r.y,0,0));var b=PixelUi.Snap(new Rect(r.xMax,r.yMax,0,0));return new Rect(a.x,a.y,Math.Max(0,b.x-a.x),Math.Max(0,b.y-a.y));}
   /// <summary>
-  /// A world sprite at the largest whole multiple of its drawn size (sheet px / SheetScale) that fits the rect, on the ui-px grid,
+  /// A world sprite at the largest whole multiple of half its sheet px that fits the rect, on the ui-px grid (as in 0.73 and 0.74, when this
+  /// divided by PixelUi.SheetScale, then 2; the ui sheets are 1x since 0.75, these pictures keep their size in the menus),
   /// centred (or standing on the bottom). A sprite larger than the rect fills the snapped rect. True when there was a sprite.
   /// </summary>
   public static bool Art(Sprite sprite,Rect box,float alpha=1,bool bottom=false)
   {
    if(sprite==null||sprite.texture==null)return false;if(Event.current==null||Event.current.type!=EventType.Repaint)return true;
-   var tr=sprite.textureRect;var ui=PixelUi.UiPx;var r=Cell(box);float w=tr.width/PixelUi.SheetScale,h=tr.height/PixelUi.SheetScale;
+   var tr=sprite.textureRect;var ui=PixelUi.UiPx;var r=Cell(box);float w=tr.width/2f,h=tr.height/2f;
    float cw=Mathf.Round(r.width/ui.x),ch=Mathf.Round(r.height/ui.y);int k=w<=0||h<=0?0:(int)Math.Floor(Math.Min(cw/w,ch/h));var place=r;
    if(k>=1){float dx=Mathf.Floor((cw-w*k)/2),dy=bottom?Mathf.Floor(ch-h*k):Mathf.Floor((ch-h*k)/2);place=new Rect(r.x+dx*ui.x,r.y+dy*ui.y,w*k*ui.x,h*k*ui.y);}
    var old=GUI.color;GUI.color=new Color(1,1,1,alpha);

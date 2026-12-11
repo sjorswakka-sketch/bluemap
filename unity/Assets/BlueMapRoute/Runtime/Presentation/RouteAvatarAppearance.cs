@@ -87,19 +87,56 @@ namespace BlueMapMigration.Route
             {if(index>=layers.Length)break;var renderer=layers[index++];var sprite=catalog.GetSprite(layer.Id);renderer.gameObject.SetActive(sprite!=null);if(sprite!=null)catalog.Apply(renderer,sprite);renderer.color=layer.Tint;renderer.sortingOrder=layer.Depth;}
             while(index<layers.Length)layers[index++].gameObject.SetActive(false);
         }
+        // The menus show the same layered style-2 hero as the world: the wardrobe paints its sheet only when the clothing changes.
+        private HeroWardrobe wardrobe;private bool ownsWardrobe;
+        /// <summary>The wardrobe the previews draw from. The world may hand in its own so both share one painted sheet;
+        /// without one the previews make their own on first use.</summary>
+        public HeroWardrobe Wardrobe
+        {
+            get{if(wardrobe==null){wardrobe=new HeroWardrobe();ownsWardrobe=true;}return wardrobe;}
+            set{if(ReferenceEquals(value,wardrobe))return;if(ownsWardrobe)wardrobe?.Dispose();wardrobe=value;ownsWardrobe=false;}
+        }
+        /// <summary>The sprite the last preview drew (hero:&lt;view&gt;:idle:0), its place in screen px, and whether it lay fully inside its bounds, for the checks.</summary>
+        public string LastPreview {get;private set;}="";public Rect LastPreviewScreen {get;private set;}public bool LastPreviewInside {get;private set;}=true;
+        /// <summary>The part of a 64x96 wardrobe frame the figure covers (texture px from the frame's bottom left), the same for the
+        /// three views so the previews line up; worked out once per painted look.</summary>
+        public RectInt PreviewCrop=>crop;
+        private RectInt crop;private string cropLook;private int cropPainted=-1,shownFrame=-1;
+        /// <summary>Draws the hero as dressed by the player, standing still, facing the row (right is the left view mirrored, as in the world).
+        /// Only the figure is drawn (the empty room of the frame is cropped), at the largest whole multiple of its style-2 pixels
+        /// that fits the bounds on the ui-px grid, or smaller on the screen-px grid when even that does not fit: it never leaves the bounds.</summary>
         public void DrawPreview(FoundationGameState state,Rect bounds,string row)
         {
             if(row!="down"&&row!="up"&&row!="left"&&row!="right")throw new ArgumentException("Original actor direction required",nameof(row));
-            var composition=new List<VisualLayer>(Compose(state,row));composition.Add(new VisualLayer("player:"+row+":idle",Color.white,0));
-            composition.Sort((a,b)=>a.Depth.CompareTo(b.Depth));float size=Mathf.Floor(Mathf.Min(bounds.width,bounds.height)/32)*32;
-            if(size<32)size=32;var rect=new Rect(bounds.center.x-size*.5f,bounds.center.y-size*.5f,size,size);Color previous=GUI.color;
-            foreach(var layer in composition)
-            {
-                var sprite=catalog.GetSprite(layer.Id);if(sprite==null)continue;var pixels=sprite.rect;
-                GUI.color=layer.Tint;GUI.DrawTextureWithTexCoords(rect,sprite.texture,new Rect(pixels.x/sprite.texture.width,pixels.y/sprite.texture.height,pixels.width/sprite.texture.width,pixels.height/sprite.texture.height),true);
-            }
-            GUI.color=previous;
+            // Only a repaint draws; dress the hero at most once per frame (a menu shows up to three previews).
+            if(Event.current!=null&&Event.current.type!=EventType.Repaint)return;
+            var hero=Wardrobe;if(shownFrame!=Time.frameCount||hero.Picture==null){hero.Show(Wears(state));shownFrame=Time.frameCount;}
+            int view=row=="down"?0:row=="up"?1:2;var frames=hero.Frames(view*4);
+            if(frames==null||frames.Count==0)return;var sprite=frames[0];
+            if(cropPainted!=hero.Painted||cropLook!=hero.Look)Crop(hero);
+            var cell=new Rect(sprite.rect.x+crop.x,sprite.rect.y+crop.y,crop.width,crop.height);
+            // The wardrobe sheets hold PixelsPerUnit px per tile; style 2 draws 32 px per tile.
+            LastPreviewScreen=BlueMapMigration.Completion.PixelIcons.DrawPicture(sprite.texture,cell,bounds,Mathf.Max(1,hero.PixelsPerUnit/32),row=="right");
+            LastPreviewInside=BlueMapMigration.Completion.PixelIcons.LastPictureInside;LastPreview=sprite.name;
         }
-        public void Dispose(){foreach(var renderer in layers)if(renderer!=null)UnityEngine.Object.Destroy(renderer.gameObject);}
+        // The union of the opaque pixels of the idle frames of the three views; the whole frame when nothing is opaque.
+        private void Crop(HeroWardrobe hero)
+        {
+            int minX=int.MaxValue,minY=int.MaxValue,maxX=-1,maxY=-1;var texture=hero.Picture;
+            for(int view=0;view<3&&texture!=null;view++)
+            {
+                var frames=hero.Frames(view*4);if(frames==null||frames.Count==0)continue;var r=frames[0].rect;int w=(int)r.width,h=(int)r.height;
+                var pixels=texture.GetPixels((int)r.x,(int)r.y,w,h);
+                for(int y=0;y<h;y++)for(int x=0;x<w;x++)if(pixels[y*w+x].a>0){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
+            }
+            if(maxX<0){var r=hero.Frames(0)[0].rect;crop=new RectInt(0,0,(int)r.width,(int)r.height);}
+            else crop=new RectInt(minX,minY,maxX-minX+1,maxY-minY+1);
+            cropLook=hero.Look;cropPainted=hero.Painted;
+        }
+        public void Dispose()
+        {
+            foreach(var renderer in layers)if(renderer!=null)UnityEngine.Object.Destroy(renderer.gameObject);
+            if(ownsWardrobe)wardrobe?.Dispose();wardrobe=null;ownsWardrobe=false;
+        }
     }
 }

@@ -12,7 +12,7 @@ namespace BlueMapMigration.Completion
  /// </summary>
  public static class PixelText
  {
-  [Serializable] sealed class FontFile{public int version=1,notdef=65533,newline=10,sheetScale=2;public TierData[] tiers=new TierData[0];public Fallback[] fallbacks=new Fallback[0];}
+  [Serializable] sealed class FontFile{public int version=1,notdef=65533,newline=10,sheetScale=1;public TierData[] tiers=new TierData[0];public Fallback[] fallbacks=new Fallback[0];}
   [Serializable] sealed class TierData{public string name="",sheet="";public int sheetWidth=0,sheetHeight=0,lineHeight=12,baseline=0,capTop=0,capHeight=0,xHeight=0,descent=0,letterGap=1,spaceAdvance=0;public GlyphData[] glyphs=new GlyphData[0];public KernData[] kerning=new KernData[0];}
   [Serializable] sealed class GlyphData{public int code=0,x=0,y=0,w=0,h=0,advance=0;public string ch="";}
   [Serializable] sealed class KernData{public int left=0,right=0,amount=0;}

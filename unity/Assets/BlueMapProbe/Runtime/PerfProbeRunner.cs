@@ -146,13 +146,13 @@ namespace BlueMapMigration.Probe
             Last.beginDriver=Last.travelDriver=routines!=null?"routine":"sync";
             var sections=new List<Section>();
             int oldVsync=QualitySettings.vSyncCount,oldTarget=Application.targetFrameRate;
-            bool oldStyle=route.StyleEnabled,oldAtmosphere=route.AtmosphereEnabled,oldLiving=route.LivingWorldEnabled,oldWater=route.WaterEffectsEnabled;
+            bool oldAtmosphere=route.AtmosphereEnabled,oldLiving=route.LivingWorldEnabled,oldWater=route.WaterEffectsEnabled;
             PersistenceCoordinator fixture=null;
             restore=()=>
             {
                 QualitySettings.vSyncCount=oldVsync;Application.targetFrameRate=oldTarget;
                 route.CloseModal();
-                route.StyleEnabled=oldStyle;route.AtmosphereEnabled=oldAtmosphere;route.LivingWorldEnabled=oldLiving;route.WaterEffectsEnabled=oldWater;
+                route.AtmosphereEnabled=oldAtmosphere;route.LivingWorldEnabled=oldLiving;route.WaterEffectsEnabled=oldWater;
                 FrameBudgetRecorder.ClearCounters();
             };
             QualitySettings.vSyncCount=0;Application.targetFrameRate=-1;
@@ -199,11 +199,11 @@ namespace BlueMapMigration.Probe
                 sections.Add(section);Last.sections=sections.ToArray();
                 Debug.Log("Perf detail "+section.name+": driver="+section.driver+" ok="+section.succeeded+" readyMs="+section.readyMs.ToString("0.0")+" settledMs="+section.settledMs.ToString("0.0")+" worstFrameMs="+section.frameStats.worstMs.ToString("0.0")+" frames="+section.frames+" alloc="+section.frameStats.allocatedBytes);
             }
-            // --- Warm-up: the real look on, as the player sees it ---
+            // --- Warm-up: the real look on, as the player sees it (style 2 with the warm look and the lines is always on since 0.75) ---
             route.CloseModal();
             var styleClock=Stopwatch.StartNew();FrameBudgetRecorder.Phase="style-on";
-            route.StyleEnabled=true;route.AtmosphereEnabled=true;route.LivingWorldEnabled=true;route.WaterEffectsEnabled=true;
-            Last.styleOnMs=(float)styleClock.Elapsed.TotalMilliseconds;Last.styleForced=route.StyleEnabled;
+            route.AtmosphereEnabled=true;route.LivingWorldEnabled=true;route.WaterEffectsEnabled=true;
+            Last.styleOnMs=(float)styleClock.Elapsed.TotalMilliseconds;Last.styleForced=true; // kept for perf_run.py: style 2 is always on, nothing has to force it
             for(int i=0;i<10;i++){if(route.Running)Tick();yield return null;}
             Check("perf_recorder_sampled",recorder!=null&&recorder.Count>=5);
 

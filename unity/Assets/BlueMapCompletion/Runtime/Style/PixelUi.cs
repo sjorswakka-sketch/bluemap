@@ -13,8 +13,9 @@ namespace BlueMapMigration.Completion
  /// </summary>
  public static class PixelUi
  {
-  public const int SheetScale=2;
-  [Serializable] sealed class PieceFile{public int version=1,sheetScale=2;public Piece[] pieces=new Piece[0];}
+  /// <summary>Sheet px per ui px. The ui:* sheets are stored at 1x since 0.75 (2 until 0.74), like every sheet of the art library.</summary>
+  public const int SheetScale=1;
+  [Serializable] sealed class PieceFile{public int version=1,sheetScale=1;public Piece[] pieces=new Piece[0];}
   [Serializable] internal sealed class Piece{public string id="",sheet="",edges="",center="",group="",notes="";public int x=0,y=0,w=0,h=0,frames=1,l=0,t=0,r=0,b=0,il=0,it=0,ir=0,ib=0,periodX=0,periodY=0;public bool sliced=false;public float pivotX=0,pivotY=0;}
   static Dictionary<string,Piece> pieces;
   static readonly Dictionary<string,Texture2D> textures=new Dictionary<string,Texture2D>(StringComparer.Ordinal);

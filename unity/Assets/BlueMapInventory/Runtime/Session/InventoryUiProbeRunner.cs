@@ -30,8 +30,7 @@ namespace BlueMapMigration.Inventory
         static bool OnGrid(float value, float step) => step > 0 && Mathf.Abs(value - Mathf.Round(value / step) * step) < .01f;
         static bool OnGrid(Rect r, float step) => r.width > 0 && r.height > 0 && OnGrid(r.x, step) && OnGrid(r.y, step) && OnGrid(r.width, step) && OnGrid(r.height, step);
         /// <summary>The style-2 panel of the last rendered frame: pieces and bitmap glyphs drawn, window and item icon on the screen ui-px grid.
-        /// The icon is the one this panel placed (style-2 icon, or the source icon when the new look is off, which happens in this probe's
-        /// world); PixelIcons.LastScreenPlace is only written by style-2 icons and would be stale or empty then. Returns "" when all hold,
+        /// The icon is the one this panel placed (style-2 icon, or the source icon only for an icon style 2 does not have); PixelIcons.LastScreenPlace is only written by style-2 icons and would be stale or empty then. Returns "" when all hold,
         /// else the failing sub-conditions.</summary>
         static string PixelGridFailure(InventoryPanel panel, bool rows)
         {
@@ -41,7 +40,7 @@ namespace BlueMapMigration.Inventory
             if (panel.GlyphsDrawn <= 0) failed.Add("glyphs=" + panel.GlyphsDrawn);
             if (!OnGrid(panel.PanelScreenRect, u)) failed.Add("window off grid " + panel.PanelScreenRect);
             if (!(icon.width > 0 && Mathf.Approximately(icon.width, icon.height) && OnGrid(icon.width, 16 * u) && OnGrid(icon.x, u) && OnGrid(icon.y, u)))
-                failed.Add("icon " + icon + (panel.IconStyle2 ? " style2" : " source") + " pixelIconsOn=" + PixelIcons.On + " lastPixelIcon=" + PixelIcons.LastScreenPlace);
+                failed.Add("icon " + icon + (panel.IconStyle2 ? " style2" : " source") + " lastPixelIcon=" + PixelIcons.LastScreenPlace);
             if (rows && panel.LastRowsDrawn <= 0) failed.Add("rows=0");
             return string.Join(", ", failed);
         }

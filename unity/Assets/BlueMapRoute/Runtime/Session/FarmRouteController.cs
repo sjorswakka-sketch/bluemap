@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Farm;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Home;
@@ -239,10 +240,27 @@ namespace BlueMapMigration.Route
   }
   // --- World ------------------------------------------------------------------------------------
   void ClearGardenWorld(){if(gardenRoot!=null)UnityEngine.Object.Destroy(gardenRoot);gardenRoot=null;gardenPreview=null;orchardTrees.Clear();gardenTiles.Clear();gardenCheckedView=null;gardenTileCount=0;GardenSoilNodes=GardenChannelNodes=GardenWetChannels=GardenCropNodes=0;}
-  SpriteRenderer GardenNode(string name,HomeCell cell,Sprite sprite,int order,bool catalogSprite=false)
+  /// <summary>A garden piece; style-2 pictures (straight true) use the straight-alpha material like every other pixel-art sprite.</summary>
+  SpriteRenderer GardenNode(string name,HomeCell cell,Sprite sprite,int order,bool straight=false)
   {
    var node=new GameObject(name);node.transform.SetParent(gardenRoot.transform,false);node.transform.localPosition=FoundationCoordinates.ToUnity(new Vector2(cell.X*32+16,cell.Y*32+16));
-   gardenSink?.Add(node);var renderer=node.AddComponent<SpriteRenderer>();if(catalogSprite)Catalog.Apply(renderer,sprite);else renderer.sprite=sprite;renderer.sortingOrder=order;return renderer;
+   gardenSink?.Add(node);var renderer=node.AddComponent<SpriteRenderer>();renderer.sprite=sprite;if(straight)renderer.sharedMaterial=Catalog.straightMaterial;renderer.sortingOrder=order;return renderer;
+  }
+  /// <summary>
+  /// One frame of a style-2 garden sheet (garden:* in the pixel-art library, 32 px per tile). A frame past the end gives the
+  /// nearest frame of the same sheet; a missing sheet gives null (never the original picture: style 2 is the only look).
+  /// </summary>
+  public static Sprite GardenPicture(string id,int frame)
+  {
+   if(!PixelArtLibrary.Shared.TryFrames(id,out var frames)||frames==null||frames.Count==0)return null;
+   return frames[Mathf.Clamp(frame,0,frames.Count-1)];
+  }
+  /// <summary>The irrigation channel for a neighbour mask (left 1, right 2, up 4, down 8); a missing wet sheet shows the dry channel.</summary>
+  static Sprite GardenChannelPicture(bool wet,int mask)=>(wet?GardenPicture("garden:channel_wet",mask):null)??GardenPicture("garden:channel_dry",mask);
+  /// <summary>The growth stage (0-3) of the grape vine and the bee flowers, with the thresholds the original drawing used for grown, fruit and ripe.</summary>
+  public static int GardenGrowthStage(double growth,double seconds)
+  {
+   float ratio=Mathf.Clamp01((float)(growth/seconds));return ratio<.35f?0:ratio<.65f?1:ratio<1?2:3;
   }
   /// <summary>The growth picture of a kitchen crop or apple tree, exactly as the source chooses it.</summary>
   public static int GardenStage(FoundationValue entry)
@@ -265,7 +283,7 @@ namespace BlueMapMigration.Route
    string text=(Farm.Watered(cell)?"S":"s")+(overview?"o":"");if(!entry.TryGet("crop",out var planted))return text;
    string id=planted.AsString();bool fertilized=entry.TryGet("fertilized",out var f)&&f.Kind=="bool"&&f.AsBool();
    if(id=="apple"||FarmModel.Named(id))text+=":"+id+":"+GardenStage(entry);
-   else{double seconds=FarmModel.Crop(id).Require("seconds").AsDouble();float ratio=Mathf.Clamp01((float)(entry.Require("growth").AsDouble()/seconds));text+=":"+id+":"+Mathf.FloorToInt(ratio*18)+(ratio>=.65f?"F":"")+(ratio>=1?"r":"");}
+   else{double seconds=FarmModel.Crop(id).Require("seconds").AsDouble();text+=":"+id+":g"+GardenGrowthStage(entry.Require("growth").AsDouble(),seconds);}
    return text+(fertilized?"f":"");
   }
   /// <summary>Cheap test whether any tile would be drawn differently; an unchanged saved garden value is not walked at all.</summary>
@@ -293,23 +311,24 @@ namespace BlueMapMigration.Route
     if(entry.Require("kind").AsString()=="channel")
     {
      bool wet=Farm.IsWet(cell);int mask=GardenChannelMask(cell,cells);
-     GardenNode("Channel "+key,cell,GardenArt.Channel(wet,mask),-18990);tile.Channel=1;if(wet)tile.Wet=1;
+     GardenNode("Channel "+key,cell,GardenChannelPicture(wet,mask),-18990,true);tile.Channel=1;if(wet)tile.Wet=1;
      if(overview)GardenNode("Water overview "+key,cell,GardenArt.WaterOutline(wet,true),-18970);
      return tile;
     }
-    bool watered=Farm.Watered(cell);GardenNode("Soil "+key,cell,GardenArt.Soil(watered),-18990);tile.Soil=1;
+    bool watered=Farm.Watered(cell);GardenNode("Soil "+key,cell,GardenPicture("garden:soil",watered?1:0),-18990,true);tile.Soil=1;
     if(overview)GardenNode("Water overview "+key,cell,GardenArt.WaterOutline(watered,false),-18970);
     if(!entry.TryGet("crop",out var planted))return tile;string crop=planted.AsString();bool fertilized=entry.TryGet("fertilized",out var mark)&&mark.Kind=="bool"&&mark.AsBool();
     if(crop=="apple")
     {
-     int frame=GardenStage(entry);var center=new Vector2(cell.X*32+16,cell.Y*32+16);var trunk=GardenNode("Apple tree "+key,cell,Catalog.GetSprite("orchard:trunks:"+frame),Mathf.RoundToInt(center.y),true);
-     var crown=GardenNode("Apple crown "+key,cell,Catalog.GetSprite("orchard:canopies:"+frame),Mathf.RoundToInt(center.y)+1,true);
+     int frame=GardenStage(entry);var center=new Vector2(cell.X*32+16,cell.Y*32+16);var trunk=GardenNode("Apple tree "+key,cell,GardenPicture("garden:apple_trunk",frame),Mathf.RoundToInt(center.y),true);
+     var crown=GardenNode("Apple crown "+key,cell,GardenPicture("garden:apple_crown",frame),Mathf.RoundToInt(center.y)+1,true);
      trunk.gameObject.layer=FoundationCollision.Layer(1);var collider=trunk.gameObject.AddComponent<BoxCollider2D>();collider.size=new Vector2(10/32f,8/32f);collider.offset=new Vector2(0,-9/32f);
-     if(fertilized){var dot=GardenNode("Apple fertilizer "+key,cell,GardenArt.Fertilized,Mathf.RoundToInt(center.y)+2);dot.transform.localPosition+=new Vector3(-2/32f,-1/32f,0);}
+     if(fertilized){var dot=GardenNode("Apple fertilizer "+key,cell,GardenPicture("garden:fertilized",0),Mathf.RoundToInt(center.y)+2,true);dot.transform.localPosition+=new Vector3(-2/32f,-1/32f,0);}
      tile.Tree=new OrchardTree{Cell=cell,Crown=crown};return tile;
     }
-    if(FarmModel.Named(crop)){GardenNode("Crop "+key,cell,Catalog.GetSprite("crop:"+crop+":"+GardenStage(entry)),-18980,true);if(fertilized)GardenNode("Fertilizer "+key,cell,GardenArt.Fertilized,-18975);}
-    else{double seconds=FarmModel.Crop(crop).Require("seconds").AsDouble();GardenNode("Crop "+key,cell,GardenArt.Crop(crop,entry.Require("growth").AsDouble(),seconds,fertilized),-18980);}
+    // Named crops (carrot, pumpkin, mint, rosemary, berry) at their stage; the grape vine and the bee flowers at the stage their growth shows.
+    int stage=FarmModel.Named(crop)?GardenStage(entry):GardenGrowthStage(entry.Require("growth").AsDouble(),FarmModel.Crop(crop).Require("seconds").AsDouble());
+    GardenNode("Crop "+key,cell,GardenPicture("garden:"+crop,stage),-18980,true);if(fertilized)GardenNode("Fertilizer "+key,cell,GardenPicture("garden:fertilized",0),-18975,true);
     tile.Crop=1;return tile;
    }
    finally{gardenSink=null;}
@@ -345,7 +364,7 @@ namespace BlueMapMigration.Route
    foreach(var flower in Home.Yard.Require("wildFlowers").Items)
    {
     var cell=new HomeCell((int)flower.Items[0].AsInt64(),(int)flower.Items[1].AsInt64());if(cells.TryGet(cell.Key,out _))continue;
-    Place(GardenSlot("~"+cell.Key),"w",()=>{var tile=new GardenTile{Signature="w"};gardenSink=tile.Nodes;try{GardenNode("Wild flowers "+cell.Key,cell,GardenArt.WildFlowers,-18985);}finally{gardenSink=null;}return tile;});
+    Place(GardenSlot("~"+cell.Key),"w",()=>{var tile=new GardenTile{Signature="w"};gardenSink=tile.Nodes;try{GardenNode("Wild flowers "+cell.Key,cell,GardenPicture("garden:wildflowers",0),-18985,true);}finally{gardenSink=null;}return tile;});
    }
    gardenGone.Clear();foreach(var slot in gardenTiles.Keys)if(!gardenSeen.Contains(slot))gardenGone.Add(slot);
    foreach(var slot in gardenGone){DropGardenTile(gardenTiles[slot]);gardenTiles.Remove(slot);changed=true;}

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Residents;
 using BlueMapMigration.Story;
@@ -13,7 +14,7 @@ namespace BlueMapMigration.Route
  /// </summary>
  public sealed partial class RouteWorldController
  {
-  sealed class Glow{public Transform Node;public Material Material;public Color Colour;public float Energy,Flicker;public bool Player;}
+  sealed class Glow{public Transform Node;public Material Material;public Color Colour;public float Energy,Flicker;public bool Player;public int Pixels;}
   sealed class Mote{public Transform Node;public SpriteRenderer Renderer;public Vector2 At;public float Speed,Phase;}
   static readonly (double time,Color colour,double night)[] DayKeys=
   {
@@ -26,7 +27,7 @@ namespace BlueMapMigration.Route
   bool? atmosphereEnabled;
   public Color SkyTint {get;private set;}=Color.white;public double LightNeed {get;private set;} public double RainLevel {get;private set;} public double SnowLevel {get;private set;} public double DustLevel {get;private set;} public double HazeLevel {get;private set;}
   public string AmbienceKey {get;private set;}="";public string ClockText {get;private set;}="";public int GlowCount=>glows.Count;public int WeatherMotes=>motes.Count(m=>m.Renderer.enabled);public bool AtmosphereReady=>skyMaterial!=null;
-  GameObject atmosphereRoot;Material skyMaterial;Transform skyQuad;Shader additive;Texture2D lightTexture;readonly List<Glow> glows=new List<Glow>();readonly List<Mote> motes=new List<Mote>();
+  GameObject atmosphereRoot;Material skyMaterial;Transform skyQuad;Shader additive;readonly Dictionary<int,Texture2D> lampRings=new Dictionary<int,Texture2D>();readonly List<Glow> glows=new List<Glow>();readonly List<Mote> motes=new List<Mote>();
   FoundationWorldSnapshot atmosphereBuiltFor;bool outdoor;string weather="";double mapDark,atmosphereTime;Sprite rainSprite,snowSprite,dustSprite;
   static double WrapDay(double t){double r=t%1.0;return r<0?r+1:r;}
   static (int from,double share) DaySegment(double t)
@@ -46,11 +47,40 @@ namespace BlueMapMigration.Route
    var mesh=new Mesh{name="atmosphere quad",hideFlags=HideFlags.HideAndDontSave};mesh.vertices=new[]{new Vector3(-.5f,-.5f),new Vector3(.5f,-.5f),new Vector3(-.5f,.5f),new Vector3(.5f,.5f)};
    mesh.uv=new[]{new Vector2(0,0),new Vector2(1,0),new Vector2(0,1),new Vector2(1,1)};mesh.triangles=new[]{0,2,1,2,3,1};mesh.RecalculateBounds();return mesh;
   }
+  /// <summary>
+  /// A weather mote in the new look: one opaque colour of the palette (PixelLines.Snap), as the water marks and sparks are, with its
+  /// pivot on its bottom-left pixel so that a mote placed on the 32 grid covers whole pixels whatever its size.
+  /// </summary>
   static Sprite Dot(int width,int height,Color colour)
   {
-   var texture=new Texture2D(width,height,TextureFormat.RGBA32,false){filterMode=FilterMode.Point,hideFlags=HideFlags.HideAndDontSave};var pixels=new Color32[width*height];for(int i=0;i<pixels.Length;i++)pixels[i]=colour;
-   texture.SetPixels32(pixels);texture.Apply(false,true);var sprite=Sprite.Create(texture,new Rect(0,0,width,height),new Vector2(.5f,.5f),32);sprite.hideFlags=HideFlags.HideAndDontSave;return sprite;
+   var texture=new Texture2D(width,height,TextureFormat.RGBA32,false){filterMode=FilterMode.Point,hideFlags=HideFlags.HideAndDontSave};var pixels=new Color32[width*height];Color32 snapped=PixelLines.Snap(colour);for(int i=0;i<pixels.Length;i++)pixels[i]=snapped;
+   texture.SetPixels32(pixels);texture.Apply(false,true);var sprite=Sprite.Create(texture,new Rect(0,0,width,height),Vector2.zero,32);sprite.hideFlags=HideFlags.HideAndDontSave;return sprite;
   }
+  /// <summary>Lamp light in the new look: no smooth gradient but four hard rings, each a step dimmer than the one inside it.</summary>
+  public const int LampRingCount=4,LampTextureSize=128;
+  /// <summary>
+  /// How wide (in original pixels) a light of this scale is: the old quad was LampTextureSize*scale pixels; rounded to an even number,
+  /// so a light whose middle sits on a grid point has its texels exactly on the pixels of the 32 grid (one texel, one pixel).
+  /// </summary>
+  public static int LampPixels(float scale)=>Mathf.Max(2,Mathf.RoundToInt(LampTextureSize*scale/2f)*2);
+  /// <summary>How strong the light is at this distance from the middle (0 the middle, 1 the rim): the step of its ring, 0 outside.</summary>
+  public static float LampRingLevel(float distance){if(distance>=1)return 0;int ring=Mathf.Clamp(Mathf.FloorToInt(Mathf.Max(0,distance)*LampRingCount),0,LampRingCount-1);return 1-(ring+.5f)/LampRingCount;}
+  Texture2D LampRings(int size)
+  {
+   if(lampRings.TryGetValue(size,out var built)&&built!=null)return built;
+   // Point filtered and one texel per pixel, so the rings are clean pixel circles with hard edges; on average as bright as the old gradient (each ring holds the gradient's middle value).
+   float half=size/2f;var texture=new Texture2D(size,size,TextureFormat.RGBA32,false){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};var pixels=new Color32[size*size];
+   for(int y=0;y<size;y++)for(int x=0;x<size;x++){float d=Vector2.Distance(new Vector2(x+.5f,y+.5f),new Vector2(half,half))/half;pixels[y*size+x]=new Color(1,1,1,LampRingLevel(d));}
+   texture.SetPixels32(pixels);texture.Apply(false,true);lampRings[size]=texture;return texture;
+  }
+  /// <summary>Gives a light its size: the ring picture of exactly that many pixels, and a quad of that many pixels of the 32 grid.</summary>
+  void SizeGlow(Glow glow,float scale)
+  {
+   int size=LampPixels(scale);if(glow.Pixels!=size){glow.Pixels=size;glow.Material.mainTexture=LampRings(size);}
+   glow.Node.localScale=new Vector3(size/32f,size/32f,1);
+  }
+  /// <summary>A light sits on whole pixels of the 32 grid, so its rings do not swim between pixels.</summary>
+  static Vector3 OnPixelGrid(Vector2 at)=>new Vector3(Mathf.Round(at.x*32)/32,Mathf.Round(at.y*32)/32,0);
   void ClearAtmosphere(){if(atmosphereRoot!=null)UnityEngine.Object.Destroy(atmosphereRoot);atmosphereRoot=null;skyQuad=null;glows.Clear();motes.Clear();}
   void BuildAtmosphere()
   {
@@ -63,9 +93,6 @@ namespace BlueMapMigration.Route
    {
     var multiply=Resources.Load<Shader>("BlueMapMultiply");additive=Resources.Load<Shader>("BlueMapAdditive");if(multiply==null||additive==null)return;
     skyMaterial=new Material(multiply){hideFlags=HideFlags.HideAndDontSave};
-    lightTexture=new Texture2D(128,128,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};var pixels=new Color32[128*128];
-    for(int y=0;y<128;y++)for(int x=0;x<128;x++){float d=Mathf.Clamp01(Vector2.Distance(new Vector2(x+.5f,y+.5f),new Vector2(64,64))/64f);pixels[y*128+x]=new Color(1,1,1,1-d);}
-    lightTexture.SetPixels32(pixels);lightTexture.Apply(false,true);
     rainSprite=Dot(2,10,new Color(.72f,.82f,.95f,.55f));snowSprite=Dot(3,3,new Color(1,1,1,.85f));dustSprite=Dot(2,2,new Color(.93f,.82f,.6f,.6f));
    }
    atmosphereRoot=new GameObject("Atmosphere");atmosphereRoot.transform.SetParent(World.transform,false);
@@ -89,9 +116,9 @@ namespace BlueMapMigration.Route
   void AddGlow(FoundationValue node,Vector2 source,Color colour,float energy,float scale,bool player)
   {
    var glow=new GameObject(player?"Player light":"Lamp light");glow.transform.SetParent(atmosphereRoot.transform,false);glow.AddComponent<MeshFilter>().sharedMesh=Quad();var renderer=glow.AddComponent<MeshRenderer>();
-   var material=new Material(additive){hideFlags=HideFlags.HideAndDontSave,mainTexture=lightTexture};renderer.sharedMaterial=material;renderer.sortingOrder=28001;
-   glow.transform.localScale=new Vector3(128*scale/32f,128*scale/32f,1);if(!player)glow.transform.position=FoundationCoordinates.ToUnity(source);
-   glows.Add(new Glow{Node=glow.transform,Material=material,Colour=colour,Energy=energy,Flicker=UnityEngine.Random.value*6.28f,Player=player});
+   var material=new Material(additive){hideFlags=HideFlags.HideAndDontSave};renderer.sharedMaterial=material;renderer.sortingOrder=28001;
+   if(!player)glow.transform.position=OnPixelGrid(FoundationCoordinates.ToUnity(source));
+   var made=new Glow{Node=glow.transform,Material=material,Colour=colour,Energy=energy,Flicker=UnityEngine.Random.value*6.28f,Player=player};SizeGlow(made,scale);glows.Add(made);
   }
   double RainTarget()=>ResidentSocialModel.Raining(weather,Gameplay.State.DayCount,Gameplay.State.DayTime)?1:0;
   double DustTarget()=>Gameplay.State.MapId=="sunwell"&&Gameplay.State.Flag("ra_spring")?0:weather=="heat"?1:0;
@@ -142,9 +169,10 @@ namespace BlueMapMigration.Route
     float flicker=1+Mathf.Sin((float)atmosphereTime*7+glow.Flicker)*.05f+Mathf.Sin((float)atmosphereTime*19+glow.Flicker)*.03f,energy;
     if(glow.Player)
     {
-     var at=FoundationCoordinates.ToUnity(World.Position);glow.Node.position=new Vector3(at.x,at.y,0);
-     if(!outdoor){energy=mapDark>0?1:0;glow.Node.localScale=new Vector3(12.8f,12.8f,1);}
-     else{energy=(float)Math.Max(.3*LightNeed,lantern?.45:0);if(LightNeed<=.02&&!lantern)energy=0;glow.Node.localScale=new Vector3(8.8f,8.8f,1);}
+     glow.Node.position=OnPixelGrid(FoundationCoordinates.ToUnity(World.Position));
+     // Indoors 12.8 units wide, outdoors 8.8 (scale 3.2 and 2.2 of the old 128-pixel quad), each on whole pixels.
+     if(!outdoor){energy=mapDark>0?1:0;SizeGlow(glow,3.2f);}
+     else{energy=(float)Math.Max(.3*LightNeed,lantern?.45:0);if(LightNeed<=.02&&!lantern)energy=0;SizeGlow(glow,2.2f);}
     }
     else energy=glow.Energy*(float)LightNeed*flicker;
     glow.Material.color=new Color(glow.Colour.r,glow.Colour.g,glow.Colour.b,Mathf.Clamp01(energy)*.55f);
@@ -157,7 +185,7 @@ namespace BlueMapMigration.Route
     if(kind=="rain"){mote.Renderer.sprite=rainSprite;mote.At+=new Vector2(-.12f,-1.6f)*mote.Speed*step;}
     else if(kind=="snow"){mote.Renderer.sprite=snowSprite;mote.At+=new Vector2(Mathf.Sin((float)atmosphereTime+mote.Phase)*.05f,-.14f)*mote.Speed*step;}
     else{mote.Renderer.sprite=dustSprite;mote.At+=new Vector2(.22f,Mathf.Sin((float)atmosphereTime*.7f+mote.Phase)*.03f)*mote.Speed*step;}
-    mote.At=new Vector2(Mathf.Repeat(mote.At.x,1),Mathf.Repeat(mote.At.y,1));mote.Node.position=new Vector3(centre.x+(mote.At.x-.5f)*width,centre.y+(mote.At.y-.5f)*height,0);
+    mote.At=new Vector2(Mathf.Repeat(mote.At.x,1),Mathf.Repeat(mote.At.y,1));mote.Node.position=OnPixelGrid(new Vector2(centre.x+(mote.At.x-.5f)*width,centre.y+(mote.At.y-.5f)*height));
    }
   }
  }

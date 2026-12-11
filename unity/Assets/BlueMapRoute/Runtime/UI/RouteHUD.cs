@@ -91,7 +91,7 @@ namespace BlueMapMigration.Route
             DrawHearts(32,52,(int)state.Hp,(int)game.MaxHp);
             var stamina=route.World.Motor.Stamina;PixelUi.Bar(new Rect(32,74,270,16),(float)(stamina.Stamina/stamina.Capacity),stamina.Exhausted?"fill_stamina_tired":"fill_stamina");
             var progress=route.Progression.Progress;DrawLevel(32,97,LevelLine(progress.Level,progress.Current,progress.Needed,progress.AtMax),CoinsLine(state.Coins));
-            Card(new Rect(886,16,248,58));OnWood(new Rect(900,21,222,26),"BlueMap Quest",TextTier.Body,TextAnchor.MiddleLeft,false);OnWood(new Rect(900,47,222,20),T("Unity-versie 0.74","Unity version 0.74"),TextTier.Small,TextAnchor.MiddleLeft,false,UiTones.InkQuietOnWood);
+            Card(new Rect(886,16,248,58));OnWood(new Rect(900,21,222,26),"BlueMap Quest",TextTier.Body,TextAnchor.MiddleLeft,false);OnWood(new Rect(900,47,222,20),T("Unity-versie 0.75","Unity version 0.75"),TextTier.Small,TextAnchor.MiddleLeft,false,UiTones.InkQuietOnWood);
             // A background save is still being written: a quiet word in the corner, nothing blocks (never in automated runs).
             if(route.SaveInProgress)OnWood(new Rect(1036,47,88,20),T("Opslaan…","Saving…"),TextTier.Small,TextAnchor.MiddleRight,false,UiTones.InkQuietOnWood);
             if(route.Message!=""){LastMessageBounds=new Rect(326,18,550,84);Toast(LastMessageBounds);var tier=Shrink(route.Message,TextTier.Body,518,64);MessageTextFits=Height(route.Message,tier,518)<=64.5f;OnPaper(new Rect(342,28,518,64),route.Message,tier);}

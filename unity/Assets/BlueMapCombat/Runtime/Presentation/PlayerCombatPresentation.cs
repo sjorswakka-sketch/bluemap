@@ -5,15 +5,12 @@ using BlueMapMigration.Phase6;
 using UnityEngine;
 namespace BlueMapMigration.Combat
 {
-    /// <summary>The original captured sword/bow draws, sampled at original timers and rotated to actual independent aim.</summary>
+    /// <summary>The style-2 sword and bow pictures and technique lines, sampled at original timers and aimed independently; the original captured sword/bow draws remain only as a fallback for ids the art library lacks.</summary>
     public sealed class PlayerCombatPresentation:IDisposable
     {
-        readonly List<LineRenderer> lines=new List<LineRenderer>();int lineIndex;
         readonly Phase6Catalog catalog;readonly GameObject root;readonly SpriteRenderer sword,bow;
         public bool SwordVisible=>sword.enabled;public bool BowVisible=>bow.enabled;
-        /// <summary>While the new look is on, sword and bow are the new pictures: drawn in 24 directions, never turned.</summary>
-        public bool PixelLook;
-        // The lines of the techniques, painted on the pixel grid while the new look is on.
+        // Style 2 is always on: sword and bow are the new pictures (24 directions, never turned) and the technique lines are painted on the pixel grid.
         BlueMapMigration.Completion.PixelLines pixelLines;
         /// <summary>How many lines and pixels the new look painted in the last frame, and whether every pixel is a colour of the palette.</summary>
         public int PixelStrokes=>pixelLines==null?0:pixelLines.Strokes;public int PixelLinePixels=>pixelLines==null?0:pixelLines.Pixels;
@@ -33,13 +30,14 @@ namespace BlueMapMigration.Combat
         /// <summary>The new pictures shown now, such as hand:sword:iron:false:5; empty when none.</summary>
         public string PixelSword {get;private set;}="";public string PixelBow {get;private set;}="";
         // The directions of a sheet go clockwise on the screen from the right, like an angle of the original.
+        // "" only when the art library has no picture for this id at all; the retained captured draw is then shown so nothing goes missing.
         string Hand(SpriteRenderer renderer,string id,float angle,int order)
         {
-            if(!PixelLook||!BlueMapMigration.Completion.PixelArtLibrary.Shared.TryFrames(id,out var frames))return "";
+            if(!BlueMapMigration.Completion.PixelArtLibrary.Shared.TryFrames(id,out var frames))return "";
             int frame=Mathf.RoundToInt(angle/(2*Mathf.PI)*frames.Count)%frames.Count;if(frame<0)frame+=frames.Count;
             renderer.enabled=true;renderer.sprite=frames[frame];renderer.sharedMaterial=catalog.straightMaterial;renderer.sortingOrder=order;renderer.transform.localRotation=Quaternion.identity;
             // The middle of the picture on the shoulder of the hero, on whole pixels: the arm in the picture points where the player aims.
-            if(PixelGrip.HasValue)renderer.transform.localPosition=new Vector3(Mathf.Round(PixelGrip.Value.x*64)/64,Mathf.Round(PixelGrip.Value.y*64)/64,0);
+            if(PixelGrip.HasValue)renderer.transform.localPosition=new Vector3(Mathf.Round(PixelGrip.Value.x*32)/32,Mathf.Round(PixelGrip.Value.y*32)/32,0);
             return frames[frame].name;
         }
         public PlayerCombatPresentation(Phase6Catalog source,Transform parent)
@@ -50,7 +48,7 @@ namespace BlueMapMigration.Combat
         {var sprite=catalog.GetSprite(id);renderer.enabled=sprite!=null;if(sprite==null)return;catalog.Apply(renderer,sprite);renderer.sortingOrder=order;string row=Row(direction);float cardinal=row=="down"?90:row=="up"?-90:row=="left"?180:0;renderer.transform.localRotation=Quaternion.Euler(0,0,-(Mathf.Atan2(direction.y,direction.x)*Mathf.Rad2Deg-cardinal));}
         public void Draw(CombatModel model,Vector2 at)
         {
-            sword.enabled=bow.enabled=false;sword.transform.localPosition=bow.transform.localPosition=Vector3.zero;foreach(var line in lines)line.gameObject.SetActive(false);lineIndex=0;pixelLines?.Begin();if(model==null){pixelLines?.End();return;}var p=model.Player;if(p.Invulnerable>0&&(int)(p.Invulnerable*12)%2==0){pixelLines?.End();return;}
+            sword.enabled=bow.enabled=false;sword.transform.localPosition=bow.transform.localPosition=Vector3.zero;pixelLines?.Begin();if(model==null){pixelLines?.End();return;}var p=model.Player;if(p.Invulnerable>0&&(int)(p.Invulnerable*12)%2==0){pixelLines?.End();return;}
             PixelSword=PixelBow="";
             if(p.AttackTimer>0)
             {
@@ -74,14 +72,10 @@ namespace BlueMapMigration.Combat
         string SwordId(string weapon,bool combo){if(swordId==null||weapon!=swordWeapon||combo!=swordCombo){swordWeapon=weapon;swordCombo=combo;swordId="hand:sword:"+weapon+":"+(combo?"true":"false");}return swordId;}
         void Line(Vector2[] points,Color color,float width,int order)
         {
-            if(PixelLook)
-            {
-                if(pixelLines==null)pixelLines=new BlueMapMigration.Completion.PixelLines(root.transform,"hero");
-                // Every caller passes a fresh array, so it is turned into grid units in place (PixelLines.Add copies it).
-                for(int i=0;i<points.Length;i++)points[i]=FoundationCoordinates.ToUnity(points[i]);
-                pixelLines.Add(points,color,width/32,false);return;
-            }
-            LineRenderer line;if(lineIndex<lines.Count)line=lines[lineIndex];else{var go=new GameObject("Original player technique draw");go.transform.SetParent(root.transform,false);line=go.AddComponent<LineRenderer>();line.useWorldSpace=false;line.sharedMaterial=catalog.straightMaterial;line.numCapVertices=0;lines.Add(line);}lineIndex++;line.gameObject.SetActive(true);line.positionCount=points.Length;for(int i=0;i<points.Length;i++)line.SetPosition(i,FoundationCoordinates.ToUnity(points[i]));line.startWidth=line.endWidth=width/32;line.startColor=line.endColor=color;line.sortingOrder=order;
+            if(pixelLines==null)pixelLines=new BlueMapMigration.Completion.PixelLines(root.transform,"hero");
+            // Every caller passes a fresh array, so it is turned into grid units in place (PixelLines.Add copies it).
+            for(int i=0;i<points.Length;i++)points[i]=FoundationCoordinates.ToUnity(points[i]);
+            pixelLines.Add(points,color,width/32,false);return;
         }
         void Arc(Vector2 at,float radius,float start,float span,int count,Color color,float width,int order)
         {var points=new Vector2[count+1];for(int i=0;i<=count;i++){float a=start+span*i/count;points[i]=at+new Vector2(Mathf.Cos(a),Mathf.Sin(a))*radius;}Line(points,color,width,order);}

@@ -22,9 +22,9 @@ namespace BlueMapMigration.Route
   public bool LivingWorldEnabled{get=>(livingWorldEnabled??!Automated)&&GameSettings.LivingWorld;set{livingWorldEnabled=value;if(!value){footprints.Clear();fishJumping=false;DrawLiving(0,0,0);}}}
   public int Fireflies {get;private set;} public int Butterflies {get;private set;} public int FallingLeaves {get;private set;} public int Footprints=>footprints.Count;
   public bool FishJumping=>fishJumping;public int FishJumps {get;private set;} public double NextFishJump=>nextFishJump;
-  readonly List<Critter> critters=new List<Critter>();readonly List<Footprint> footprints=new List<Footprint>();GameObject livingRoot;Sprite livingPixel,fishSprite;SpriteRenderer fishRenderer;
+  readonly List<Critter> critters=new List<Critter>();readonly List<Footprint> footprints=new List<Footprint>();GameObject livingRoot;Sprite livingPixel,fishSprite;bool fishIcon,fishIconAsked;SpriteRenderer fishRenderer;
   readonly List<SpriteRenderer> livingPool=new List<SpriteRenderer>();int livingUsed;FoundationWorldSnapshot livingBuiltFor;double livingTime,nextFishJump=3,fishAge;bool fishJumping,forestMap,footLeft;Vector2 lastFootAt,fishFrom,fishTo;
-  void ClearLiving(){if(livingRoot!=null)UnityEngine.Object.Destroy(livingRoot);livingRoot=null;livingPool.Clear();livingUsed=0;fishRenderer=null;footprints.Clear();critters.Clear();livingBuiltFor=null;fishJumping=false;Fireflies=Butterflies=FallingLeaves=0;}
+  void ClearLiving(){if(livingRoot!=null)UnityEngine.Object.Destroy(livingRoot);livingRoot=null;livingPool.Clear();livingUsed=0;fishRenderer=null;windPennants.Clear();windStreaks.Clear();footprints.Clear();critters.Clear();livingBuiltFor=null;fishJumping=false;Fireflies=Butterflies=FallingLeaves=0;}
   void BuildLiving()
   {
    ClearLiving();livingBuiltFor=Session.Current;lastFootAt=World.Position+new Vector2(0,12);nextFishJump=3;
@@ -101,22 +101,70 @@ namespace BlueMapMigration.Route
    if(fishJumping){fishAge+=delta;if(fishAge>=FishJumpTime){fishJumping=false;Splash(fishTo);}}
    else{nextFishJump-=delta;if(nextFishJump<=0){nextFishJump=UnityEngine.Random.Range(3f,8f);StartFishJump();}}
    if(!fishJumping)return;
+   // The fish of the lake in style 2: icon 1 of icon:items_meer (16 px like the original, stored at 1x since 0.75), shown 24 world px large like the original.
+   // The icon is only asked for once the art library is warm (asking a cold library would load every sheet at once inside this frame);
+   // until then the original frame stands in, and the jumping fish switches to the icon as soon as the library is warm.
+   bool artWarm=BlueMapMigration.Completion.PixelArtLibrary.Warm;
+   if(fishRenderer!=null&&!fishIcon&&!fishIconAsked&&artWarm){UnityEngine.Object.Destroy(fishRenderer.gameObject);fishRenderer=null;}
    if(fishRenderer==null)
    {
-    var sheet=Catalog.GetSprite("image:assets/items_meer.png");
-    if(sheet!=null&&fishSprite==null){var source=sheet.textureRect;fishSprite=Sprite.Create(sheet.texture,new Rect(source.x+16,source.yMax-16,16,16),new Vector2(.5f,.5f),32*16f/24f);fishSprite.hideFlags=HideFlags.HideAndDontSave;}
+    if(artWarm)fishIconAsked=true;var icon=artWarm?BlueMapMigration.Completion.PixelIcons.Sprite("items_meer",1):null;
+    if(icon!=null&&fishSprite!=null&&!fishIcon){UnityEngine.Object.Destroy(fishSprite);fishSprite=null;}
+    if(icon!=null&&fishSprite==null){var cell=icon.rect;fishSprite=Sprite.Create(icon.texture,cell,new Vector2(.5f,.5f),cell.width*32f/24f);fishSprite.hideFlags=HideFlags.HideAndDontSave;fishIcon=true;}
+    var sheet=fishSprite==null?Catalog.GetSprite("image:assets/items_meer.png"):null;
+    if(sheet!=null&&fishSprite==null){var source=sheet.textureRect;fishSprite=Sprite.Create(sheet.texture,new Rect(source.x+16,source.yMax-16,16,16),new Vector2(.5f,.5f),32*16f/24f);fishSprite.hideFlags=HideFlags.HideAndDontSave;fishIcon=false;}
     var node=new GameObject("leaping fish");node.transform.SetParent(livingRoot.transform,false);fishRenderer=node.AddComponent<SpriteRenderer>();fishRenderer.sprite=fishSprite??livingPixel;fishRenderer.sortingOrder=20600;
     if(fishSprite==null){fishRenderer.color=new Color(.75f,.85f,.95f);node.transform.localScale=new Vector3(10/32f,5/32f,1);}
    }
    var at=FoundationCoordinates.ToUnity(FishAt(fishFrom,fishTo,fishAge));fishRenderer.transform.position=new Vector3(at.x,at.y,0);
    fishRenderer.transform.rotation=Quaternion.Euler(0,0,-(float)(fishAge/FishJumpTime-.5)*1.8f*Mathf.Rad2Deg);
   }
+  // ---- The wind of the ridge pass (regional_adventures.gd, "ridgepass"): two pennants and, while a gust comes and no rope is fixed, 22 streaks. ----
+  public const int WindStreakCount=22;
+  readonly List<SpriteRenderer> windPennants=new List<SpriteRenderer>(),windStreaks=new List<SpriteRenderer>();
+  /// <summary>How many wind pennants and streaks of style 2 show now (ridge pass only).</summary>
+  public int WindPennantsShown {get;private set;} public int WindStreaksShown {get;private set;}
+  static readonly float[] PennantPoles={9.5f,18.5f};
+  /// <summary>
+  /// The pennants show the wind: frame 0 calm (blue, limp), 1-4 the warning (yellow) and 5-8 the gust (white), swaying in four steps
+  /// like sin(time*18)*3; the streaks (frame 0 yellow, 1 white) blow while the wind is up and no rope is fixed. Part of the game, so drawn
+  /// whatever the living-world setting, just above the shelter picture of the pass.
+  /// </summary>
+  void DrawWind()
+  {
+   WindPennantsShown=WindStreaksShown=0;
+   bool ridge=livingRoot!=null&&Session?.Current!=null&&Session.Current.MapId=="ridgepass";
+   var art=ridge?BlueMapMigration.Completion.PixelArtLibrary.Shared:null;
+   IReadOnlyList<Sprite> pennant=null,streak=null;
+   if(art!=null){if(!art.TryFrames("objects:ra_pennant",out pennant)||pennant.Count<9)pennant=null;if(!art.TryFrames("objects:ra_windstreak",out streak)||streak.Count<2)streak=null;}
+   int phase=ridge?WindPhase:0;int order=ridge?(World.RoutePresentation?.CaptureOrder("/regional_adventures.gd",Mathf.RoundToInt(4.5f*32))??Mathf.RoundToInt(4.5f*32))+1:0;
+   for(int i=0;i<PennantPoles.Length;i++)
+   {
+    if(pennant==null){if(i<windPennants.Count)windPennants[i].enabled=false;continue;}
+    var renderer=WindRenderer(windPennants,i,"wind pennant");int sway=Mathf.FloorToInt((float)RegionTime*18f/(Mathf.PI/2f))&3;
+    renderer.sprite=pennant[phase==0?0:1+(phase-1)*4+sway];renderer.sortingOrder=order;
+    var at=FoundationCoordinates.ToUnity(new Vector2(PennantPoles[i]*32,4.5f*32));renderer.transform.position=new Vector3(at.x,at.y,0);WindPennantsShown++;
+   }
+   bool blowing=streak!=null&&phase>0&&!Gameplay.State.Flag("ra_rope");
+   for(int i=0;i<WindStreakCount;i++)
+   {
+    if(!blowing){if(i<windStreaks.Count)windStreaks[i].enabled=false;continue;}
+    var renderer=WindRenderer(windStreaks,i,"wind streak");renderer.sprite=streak[phase-1];renderer.sortingOrder=order+1;
+    var source=new Vector2(10*32+Mathf.Repeat((float)RegionTime*140+i*39,256),5*32+Mathf.Repeat(i*17,64));
+    var at=FoundationCoordinates.ToUnity(new Vector2(Mathf.Round(source.x),Mathf.Round(source.y)));renderer.transform.position=new Vector3(at.x,at.y,0);WindStreaksShown++;
+   }
+  }
+  SpriteRenderer WindRenderer(List<SpriteRenderer> pool,int index,string name)
+  {
+   while(pool.Count<=index){var node=new GameObject(name);node.transform.SetParent(livingRoot.transform,false);var made=node.AddComponent<SpriteRenderer>();made.sharedMaterial=Catalog.straightMaterial;pool.Add(made);}
+   var renderer=pool[index];renderer.enabled=true;return renderer;
+  }
   /// <summary>Loading stage: places the small life of the current map now instead of on the first frame after arrival (same build as TickLiving).</summary>
   public System.Collections.IEnumerator BuildLivingStage(){if(Session?.Current!=null&&World!=null&&!ReferenceEquals(livingBuiltFor,Session.Current))BuildLiving();yield break;}
   void TickLiving(double delta)
   {
    if(Session?.Current==null||World==null)return;if(!ReferenceEquals(livingBuiltFor,Session.Current))BuildLiving();
-   livingTime+=delta;if(!LivingWorldEnabled){if(livingUsed>0||fishJumping){fishJumping=false;DrawLiving(0,0,0);}return;}
+   livingTime+=delta;DrawWind();if(!LivingWorldEnabled){if(livingUsed>0||fishJumping){fishJumping=false;DrawLiving(0,0,0);}return;}
    foreach(var print in footprints)print.Age+=delta;footprints.RemoveAll(print=>print.Age>=FootprintLife);
    // Footprints stay behind in snow and sand, one for every step.
    var feet=World.Position+new Vector2(0,12);float moved=Vector2.Distance(feet,lastFootAt);

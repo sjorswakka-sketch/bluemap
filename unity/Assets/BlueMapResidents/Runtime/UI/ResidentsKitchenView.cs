@@ -12,7 +12,6 @@ namespace BlueMapMigration.Residents
  {
   readonly Phase6Catalog catalog;readonly ResidentSocialModel model;readonly Func<string,string,string> bilingual;readonly Func<string,string> binding;
   InputFrame lastHandled,openingFrame;bool controller,wasActive,wasWorking;int selected,pressed=-1,openedFrame=-1;double repeatWait,stickWait,clock;long context,pressedContext=-1;
-  Texture2D stove,items;
   public static readonly Rect PanelRect=new Rect(196,58,760,532),DetailsRect=new Rect(220,294,712,100),ProgressRect=new Rect(220,404,712,16);
   public static readonly Rect[] ControlRects={new Rect(220,238,350,44),new Rect(582,238,350,44),new Rect(220,434,712,48),new Rect(220,494,712,48)};
   public bool IsOpen=>model.Kitchen?.Active??false;public bool ControllerActive=>controller;public int SelectedControl=>selected;public Rect RenderedSelectedBounds{get;private set;}=Rect.zero;
@@ -46,20 +45,30 @@ namespace BlueMapMigration.Residents
   {
    var k=model.Kitchen;if(k.Result!="")return k.Result;if(k.Dish=="")return Tr("Stoof geeft meer hartjes; bouillon meer uithoudingsvermogen. De eerste mand is goed voor twee porties. Eén voor de dorpstafel, één voor onderweg.");string ingredients=String.Join(", ",model.Inputs(k.Dish).Entries.Select(row=>Tr(model.Story.Inventory.ItemInfo(row.Key.AsString()).Require("name").AsString())+" ×"+row.Value.AsInt64()));string reason=model.CookReason(k.Dish);return Tr(model.Story.Inventory.ItemDescription(k.Dish))+"\n"+ingredients+(reason==""?"":"\n"+reason);
   }
-  /// <summary>A sprite cell at a whole number of screen px per texel (square pixels), centred in the rect with its corner on the ui-px grid.</summary>
-  void Sprite(Texture2D texture,Rect rect,int frame,int cellWidth,int cellHeight)
-  {
-   if(texture==null||Event.current.type!=EventType.Repaint)return;float sx=Math.Max(1,Screen.width)/1152f,sy=Math.Max(1,Screen.height)/648f,u=PixelUi.U;
-   int texel=Math.Max(1,(int)Math.Floor(Math.Min(rect.width*sx/cellWidth,rect.height*sy/cellHeight)));float w=cellWidth*texel,h=cellHeight*texel;
-   float x=Mathf.Round((rect.center.x*sx-w/2)/u)*u,y=Mathf.Round((rect.center.y*sy-h/2)/u)*u;rect=new Rect(x/sx,y/sy,w/sx,h/sy);
-   GUI.DrawTextureWithTexCoords(rect,texture,new Rect((float)(frame*cellWidth)/texture.width,(float)(texture.height-cellHeight)/texture.height,(float)cellWidth/texture.width,(float)cellHeight/texture.height));
-  }
+  /// <summary>The library id of the style-2 stove (two frames, animated: the flame flickers), the same drawing as Mila's stove in the village.</summary>
+  public const string StoveArt="supper:stove";
+  /// <summary>The style-2 picture shown if the stove sheet were missing: the kitchen counter of the rooms (its middle piece). Never the original ls_stove.</summary>
+  public const string StoveStandIn="objects:indoorcounter";
+  /// <summary>The world-size style-2 supper items (fish basket, chowder bowl, broth bowl), shown if the dish icon were missing.</summary>
+  public const string DishStandIn="supper:items";
+  /// <summary>Which pictures the last repaint used: "style2" (the stove or dish itself), "standin" (the nearest style-2 picture) or "" (none).</summary>
+  public string StoveLook{get;private set;}="";public string DishLook{get;private set;}="";
+  /// <summary>Draws one library frame at whole ui px per drawn px, whatever density its sheet is stored at (64 per tile = 2, 32 per tile = 1).</summary>
+  static void Picture(Sprite frame,Rect rect){PixelIcons.DrawPicture(frame,rect,Mathf.Max(1,Mathf.RoundToInt(frame.pixelsPerUnit/32f)));}
   /// <summary>The stove, the dish and the cutting board, centred in the band between the subtitle and the dish buttons.</summary>
   void PreparationArt(float top)
   {
-   if(catalog!=null&&stove==null)stove=catalog.textures.FirstOrDefault(v=>v.definition.id=="png:assets/ls_stove.png")?.texture;if(catalog!=null&&items==null)items=catalog.textures.FirstOrDefault(v=>v.definition.id=="png:assets/ls_items.png")?.texture;
    float dy=Math.Max(0,(top+ControlRects[0].y)/2-188);Rect At(float x,float y,float w,float h)=>new Rect(x,y+dy,w,h);
-   Sprite(stove,At(546,158,60,60),(int)(clock*3)%2,24,24);Sprite(items,At(664,178,40,40),model.Kitchen.Dish=="ls_broth"?2:1,16,16);
+   bool paint=Event.current!=null&&Event.current.type==EventType.Repaint;
+   var art=PixelArtLibrary.Shared;
+   if(art.TryFrames(StoveArt,out var fire)&&fire.Count>0){if(paint)Picture(fire[(int)(clock*3)%fire.Count],At(546,158,60,60));StoveLook="style2";}
+   else if(art.TryFrames(StoveStandIn,out var counter)&&counter.Count>0){if(paint)Picture(counter[Math.Min(1,counter.Count-1)],At(546,158,60,60));StoveLook="standin";}
+   else StoveLook="";
+   // The dish (basket of chowder or broth) is the style-2 item icon; the world-size supper bowl stands in only if the icon were missing.
+   int dish=model.Kitchen.Dish=="ls_broth"?2:1;
+   if(PixelIcons.Sprite("ls_items",dish)!=null){if(paint)PixelIcons.Draw("ls_items",dish,At(664,178,40,40));DishLook="style2";}
+   else if(art.TryFrames(DishStandIn,out var bowls)&&bowls.Count>dish){if(paint)Picture(bowls[dish],At(664,178,40,40));DishLook="standin";}
+   else DishLook="";
    PixelUi.Fill(At(414,196,56,16),UiTones.Tone("wood",3));for(int i=0;i<3;i++)PixelUi.Fill(At(420+i*14,197,8,8),UiTones.Tone("leaf",3));
    if(model.Kitchen.Working){if(model.Kitchen.Stage==0)PixelUi.Fill(At(424,181-(float)Math.Abs(Math.Sin(clock*12))*14,20,5),UiTones.Tone("metal",4));else if(model.Kitchen.Stage==1)PixelUi.Fill(At(573+(float)Math.Sin(clock*7)*8,164,4,23),UiTones.Tone("wood",4));}
   }

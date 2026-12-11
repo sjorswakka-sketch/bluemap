@@ -4,19 +4,21 @@ using UnityEngine;
 namespace BlueMapMigration.Completion
 {
  /// <summary>
- /// Switches of this computer rather than of one adventure: full screen and the decorations of the Unity version.
+ /// Switches of this computer rather than of one adventure: full screen, rumble, the camera and the living extras.
  /// They are kept in the player's own settings of this game. Automated runs keep them in memory only, so a test
- /// never changes what the player chose.
+ /// never changes what the player chose. The look itself (style 2 with the warm story picture and the figure lines)
+ /// is not a setting: it is always on. Old stored values of "pixel_art", "warm_style" and "outlines" are never read,
+ /// written or removed.
  /// </summary>
  public static class GameSettings
  {
   public const string Prefix="bluemap.settings.";
-  public static readonly IReadOnlyList<string> Keys=Array.AsReadOnly(new[]{"fullscreen","rumble","camera_lead","sparks","living_world","moving_water","warm_style","outlines"});
+  public static readonly IReadOnlyList<string> Keys=Array.AsReadOnly(new[]{"fullscreen","rumble","camera_lead","sparks","living_world","moving_water"});
   static readonly Dictionary<string,bool> values=new Dictionary<string,bool>(StringComparer.Ordinal);
   /// <summary>True in automated runs: nothing is read from or written to the player's settings and the window is left alone.</summary>
   public static bool MemoryOnly {get;set;}
   public static int Changes {get;private set;}
-  // Style 2, the new pixel-art look, is the look of the game itself since 0.72: it is no longer a switch.
+  // Style 2 is the look of the game itself (no switch since 0.72; the warm look and the figure lines since 0.75).
   static bool Default(string key)=>key!="fullscreen"||(!MemoryOnly&&Screen.fullScreen);
   public static bool Get(string key)
   {
@@ -37,7 +39,7 @@ namespace BlueMapMigration.Completion
   }
   public static void Toggle(string key)=>Set(key,!Get(key));
   public static bool Fullscreen=>Get("fullscreen");public static bool Rumble=>Get("rumble");public static bool CameraLead=>Get("camera_lead");
-  public static bool Sparks=>Get("sparks");public static bool LivingWorld=>Get("living_world");public static bool MovingWater=>Get("moving_water");public static bool WarmStyle=>Get("warm_style");public static bool Outlines=>Get("outlines");public static bool PixelArt=>true;
+  public static bool Sparks=>Get("sparks");public static bool LivingWorld=>Get("living_world");public static bool MovingWater=>Get("moving_water");
   /// <summary>Forget what was read, so the next question asks the stored settings again (or the defaults in memory-only runs).</summary>
   public static void Forget(){values.Clear();}
  }

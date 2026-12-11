@@ -5,13 +5,13 @@ namespace BlueMapMigration.Completion
 {
     /// <summary>
     /// Lines of the new look. The game draws warnings, rings and trails as smooth lines; here they are painted on the
-    /// pixel grid (64 pixels a tile) in the nearest colour of the palette, so they are made of the same square pixels as
-    /// everything else. A faint line (less than half opaque) is painted as a checkerboard instead of see-through.
+    /// pixel grid of style 2 (32 pixels a tile, one pixel per original pixel) in the nearest colour of the palette, so they are made
+    /// of the same square pixels as everything else. A faint line (less than half opaque) is painted as a checkerboard instead of see-through.
     /// One picture lies on the floor, under everything that stands; one lies over everything.
     /// </summary>
     public sealed class PixelLines : IDisposable
     {
-        public const int PixelsPerUnit=64,Largest=2048,FloorOrder=-9000,TopOrder=20500;
+        public const int PixelsPerUnit=32,Largest=2048,FloorOrder=-9000,TopOrder=20500;
         static readonly string[] Codes=
         {
             "5a2f3e","8f4a46","c47a5c","e6a67c","f8cfa0","2a1a30","4c2a32","78422e","a8662f","dc9c4c","453c54","77686e","a89a88","d2c6a4","f2eaca",
@@ -65,7 +65,7 @@ namespace BlueMapMigration.Completion
         {
             if(points==null||points.Length<2||colour.a<.12f)return;
             var copy=new Vector2[points.Length];for(int i=0;i<copy.Length;i++)copy[i]=points[i]*PixelsPerUnit;
-            (onFloor?floor:top).Strokes.Add(new Stroke{Points=copy,Colour=Snap(colour),Half=Mathf.Max(2,Mathf.Round(width*PixelsPerUnit))*.5f,Faint=colour.a<.5f});
+            (onFloor?floor:top).Strokes.Add(new Stroke{Points=copy,Colour=Snap(colour),Half=Mathf.Max(1,Mathf.Round(width*PixelsPerUnit))*.5f,Faint=colour.a<.5f});
         }
         /// <summary>
         /// Takes the lines added since Begin as the picture. It is painted once per rendered frame (after every update, so the fixed-step

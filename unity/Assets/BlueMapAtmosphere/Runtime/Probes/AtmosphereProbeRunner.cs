@@ -142,6 +142,8 @@ namespace BlueMapMigration.Atmosphere
             check("atmosphere_native_hour_colours_follow_source", ready && noon && night && dawn && dusk && table);
 
             // --- Night is really darker on screen, and a lamp really adds light ---
+            // Since 0.75 this is measured as the player sees it: style 2 with the warm story picture and the figure lines, always on.
+            // The warm picture grades day and night alike and darkens the corners, so the far patch near the left edge only gets darker.
             Stand(new Vector2(10.5f, 30.5f) * 32); Hour(.3); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             float day = Brightness(380, 200, 360, 240);
             Hour(.8); yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();

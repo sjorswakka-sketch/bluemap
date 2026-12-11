@@ -267,8 +267,8 @@ namespace BlueMapMigration.Route
             {
                 if(!frames)yield break;
                 if(!PixelArtLibrary.Warm)yield return PixelArtLibrary.WarmupAsync();
-                // The new look is set before the map is put in place, so its ground is laid in slices by the ground stage.
-                if(StyleEnabled&&GameSettings.PixelArt){var plan=PixelPicture.For(Screen.width,Screen.height);PixelScale=plan.Scale;World.PixelViewHeight=plan.SourceViewHeight;}
+                // Style 2 is set before the map is put in place, so its ground is laid in slices by the ground stage.
+                {var plan=PixelPicture.For(Screen.width,Screen.height);PixelScale=plan.Scale;World.PixelViewHeight=plan.SourceViewHeight;}
             }
             IEnumerator Ground()
             {
