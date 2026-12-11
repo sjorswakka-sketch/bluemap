@@ -2,10 +2,18 @@
   "schemaVersion": 1,
   "launcherVersion": "1.2.0",
   "working": {
-    "nl": "Nu alles in stijl 2 staat en sneller laadt, ruimen we op: oude onderdelen die niet meer gebruikt worden gaan eruit.",
-    "en": "With everything in style 2 and loading faster, we are cleaning up: old parts that are no longer used are removed."
+    "nl": "Stijl 2 is af. We maken het reizen nog sneller en kijken naar wat testers melden.",
+    "en": "Style 2 is done. We are making travel faster still and looking at what testers report."
   },
   "updates": [
+    {
+      "version": "0.75",
+      "date": "11 dec 2026",
+      "text": {
+        "nl": "Alles in stijl 2: de laatste oude tekeningen zijn opnieuw getekend, en de warme look en de omlijning staan altijd aan.",
+        "en": "Everything in style 2: the last old drawings are redrawn, and the warm look and the outlines are always on."
+      }
+    },
     {
       "version": "0.74",
       "date": "11 dec 2026",
@@ -36,14 +44,6 @@
       "text": {
         "nl": "De rest van de wereld in stijl 2: de tempel, de arena, de dieptes, de getijdenholte, alle kamers, het meer, alle losse tekeningen, de pijlen, de wapens in de hand en alle iconen zijn nieuw getekend.",
         "en": "The rest of the world in style 2: the temple, the arena, the depths, the tidal hollow, all rooms, the lake, all loose drawings, the arrows, the held weapons and all item icons are newly drawn."
-      }
-    },
-    {
-      "version": "0.70",
-      "date": "9 dec 2026",
-      "text": {
-        "nl": "De kluis en de ruïnes in stijl 2: de vloer, de muren, de zuilen, de archiefkasten, de platen, de schietschijven en de gedenksteen zijn nieuw getekend.",
-        "en": "The vault and the ruins in style 2: the floor, the walls, the pillars, the archive shelves, the plates, the targets and the memorial are newly drawn."
       }
     }
   ]

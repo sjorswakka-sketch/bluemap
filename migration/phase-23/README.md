@@ -8,7 +8,7 @@ Op 28 november 2026 gaf sjors het laatste go. De branch `claude/affectionate-men
 - De **volledige Godot-bron, ongewijzigd**: alle 1.732 oorspronkelijke bestanden staan nog op dezelfde plek met dezelfde bytes en Git-modes. Je kunt het project nog steeds in Godot 4.4.1 openen.
 - Beide bouwroutes: `Windows-versie bouwen` bouwt en test de Godot-game zoals altijd; `Unity-migratie controleren` controleert de Unity-bron en de gepubliceerde Unity-download, nu ook bij elke wijziging op de hoofdbranch.
 
-De speelbare Unity-versie is de [Windows-download 0.74](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase78-preview-13f731ca), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
+De speelbare Unity-versie is de [Windows-download 0.75](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase79-preview-992125a7), zie hieronder. De omschakeling zelf veranderde geen spelcode en is gedaan op de eindcontroles van fase 22: 801 controles in de echte Windows-speler, 820 Python-tests en alle stappen van de broncontrole.
 
 ## Afwerkronde: een gewone opstart
 
@@ -486,6 +486,14 @@ Opstarten, Nieuw spel, Doorgaan en reizen lopen nu via een gefaseerde lader met 
 Nog niet goed: heel grote gebieden kunnen bij binnenkomst nog één korte hapering geven.
 
 [Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase78-preview-13f731ca), versie 0.74.0-phase78. ZIP `BlueMapUnityPreview-phase-78-13f731ca-Windows-x64.zip`: 78,912,842 bytes, SHA256 `76b122b7d6217153080c3941acaf214cfd3bb3a63e6293116d27a6e1c36357c9`. De echte Windows-speler slaagt voor 842 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
+
+## Versie 0.75: alles in stijl 2
+
+De laatste stap van het bouwplan: de laatste originele tekeningen (dorpsgrond en water, huizen en kamers met meubels, tuin en gewassen, erf met paden en hekken, bewoners met gereedschap, avondeten, kust en waterval) zijn opnieuw getekend in stijl 2. De warme look en de figuuromlijning staan altijd aan; alleen hun schakelaars zijn weg. Ook de automatische tests draaien nu in stijl 2, en de 49 bladen die dubbel groot waren opgeslagen staan nu op hun echte formaat.
+
+Nog niet goed: reizen duurt nog ongeveer een halve seconde, en sommige gebieden geven bij binnenkomst nog één korte hapering.
+
+[Windows-download](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase79-preview-992125a7), versie 0.75.0-phase79. ZIP `BlueMapUnityPreview-phase-79-992125a7-Windows-x64.zip`: 78,911,323 bytes, SHA256 `2d149d7f3aa9b7ab53a9f7b205252fb239c787231fdc0eed1138c900e77381e8`. De echte Windows-speler slaagt voor 842 controles en alle 839 Python-tests zijn groen. Hoe de nieuwe look er op volledig scherm en in beweging uitziet heeft nog geen mens beoordeeld.
 
 ## Terug naar Godot blijft mogelijk
 
