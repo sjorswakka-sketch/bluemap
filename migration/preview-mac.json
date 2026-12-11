@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "phase": 79,
+  "previewVersion": "0.75.0-phase79",
+  "platform": "macOS-universal",
+  "releaseTag": "unity-phase79-mac-preview-86397f32",
+  "releaseUrl": "https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase79-mac-preview-86397f32",
+  "sourceCommit": "86397f32ce73a39229940cf402752bc2c75e3274",
+  "inputFingerprint": "237b5f54126a6574d8df1df15adf8a6725c523dd7d526d93035dd737ddabf1c0",
+  "packageName": "BlueMapUnityPreview-phase-79-86397f32-macOS-universal.zip",
+  "packageUrl": "https://github.com/sjorswakka-sketch/bluemap/releases/download/unity-phase79-mac-preview-86397f32/BlueMapUnityPreview-phase-79-86397f32-macOS-universal.zip",
+  "packageSha256": "74c55f1ceb52c636f777edec03d62bc130169fe56153e73d2eac9450966dae55",
+  "packageBytes": 89384498,
+  "receiptUrl": "https://github.com/sjorswakka-sketch/bluemap/releases/download/unity-phase79-mac-preview-86397f32/receipt.json",
+  "receiptSha256": "70cb074cbd76f3135bff47ef05b4ff41c523d0444a057fbae38337d1d61c335b"
+}
