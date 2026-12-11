@@ -1,10 +1,14 @@
-# BlueMap Quest launcher
+# BlueMap Quest launcher voor Windows
 
 Eén klein programma dat de nieuwste versie van de game ophaalt en start. Spelers hoeven daarna niets meer zelf te downloaden: bij elke start kijkt de launcher of er een nieuwere versie is. In het venster staan ook de laatste updates en waar nu aan gewerkt wordt.
 
 **Vanaf versie 2.0 werkt de launcher zichzelf bij.** Heb je nog een launcher 1.x (1.0, 1.1 of 1.2)? **Download hem dan nog één keer opnieuw** en zet hem over de oude heen. Daarna hoeft dat nooit meer. Je game en je opslag blijven staan.
 
 **[Download BlueMapLauncher.exe](https://github.com/sjorswakka-sketch/bluemap/releases/latest/download/BlueMapLauncher.exe)**
+
+## Op een Mac
+
+Voor de Mac is er een eigen launcher: **[BlueMapLauncher-Mac.zip](https://github.com/sjorswakka-sketch/bluemap/releases/latest/download/BlueMapLauncher-Mac.zip)** (nieuw, voor Apple Silicon en Intel). Pak hem uit, zet `BlueMapLauncher.app` in de map Apps en open hem de eerste keer met rechtsklik > Open. Hij ziet er hetzelfde uit en werkt net zo. Alles over de Mac staat in [de Mac-uitleg](../launcher-mac/LEESMIJ.md).
 
 ## Zo werkt het voor een speler
 
@@ -28,7 +32,7 @@ Zonder internet kun je gewoon verder spelen met de versie die er al staat. Je op
 - Vanaf 2.0 werkt de launcher zichzelf bij, nog vóór hij naar de game kijkt. Hij leest `migration/launcher.json` op de hoofdbranch, haalt een nieuwere launcher alleen van de releases van deze repository, zet hem naast zichzelf neer en controleert grootte, SHA256-controlesom en versie. Het adres moet precies de release `launcher-v<versie>` zijn; een ander adres wordt geweigerd. Pas dan wisselt hij: de oude heet even `BlueMapLauncher.exe.old`, de nieuwe start meteen en meldt "Launcher bijgewerkt naar …". Sluit je het venster tijdens het wisselen, dan maakt hij het wisselen eerst af.
 - Gaat er iets mis (geen internet, foute download, de nieuwe launcher start niet of loopt meteen vast), dan zet hij alles terug en speel je gewoon verder met de launcher die je had. Die update probeert hij dan pas de volgende dag opnieuw; tot dan staat er een link "Nieuwe launcher …: klik om hem te downloaden." Staat de launcher in een map waarin hij niet mag schrijven (zoals `Program Files`), dan toont hij dezelfde link.
 - Staat er ooit alleen nog `BlueMapLauncher.exe.old` in de map, hernoem die dan naar `BlueMapLauncher.exe`, of download de launcher opnieuw met de link bovenaan.
-- Alleen Windows. Hij gebruikt .NET Framework 4, dat bij Windows 10 en 11 hoort; er hoeft niets geïnstalleerd te worden.
+- Deze launcher is voor Windows; voor de Mac is er de Mac-launcher hierboven. Hij gebruikt .NET Framework 4, dat bij Windows 10 en 11 hoort; er hoeft niets geïnstalleerd te worden.
 
 ## Bouwen en testen
 
@@ -38,4 +42,4 @@ Het venster heeft vanaf 2.0 de stijl van de game (hout en perkament, het eigen p
 
 Voor een proef zonder venster: `BlueMapLauncher.exe --headless --no-start --root <eigen map>`. Met een eigen map werkt de launcher zichzelf nooit bij en vraagt hij internet niet om een nieuwere launcher.
 
-Bij een launcher-release maakt `python tools/write_launcher_manifest.py --exe <gebouwde exe> --version <versie>` het bestand `migration/launcher.json` (met de controlesom van precies die exe) en zet dezelfde versie in `migration/news.json`. Het weigert een exe die zelf een andere versie is. Upload die exe als `BlueMapLauncher.exe` bij de release `launcher-v<versie>` en push pas daarna `launcher.json` en `news.json`, zodat geen launcher naar een bestand wordt gestuurd dat er nog niet is.
+Bij een launcher-release maakt `python tools/write_launcher_manifest.py --exe <gebouwde exe> --version <versie>` het bestand `migration/launcher.json` (met de controlesom van precies die exe) en zet dezelfde versie in `migration/news.json`. Het weigert een exe die zelf een andere versie is. Upload die exe als `BlueMapLauncher.exe` bij de release `launcher-v<versie>` en push pas daarna `launcher.json` en `news.json`, zodat geen launcher naar een bestand wordt gestuurd dat er nog niet is. Zet daarna ook de Mac-launcher bij die nieuwe release (`python tools/publish_mac_launcher.py --zip <BlueMapLauncher-Mac.zip> --attach-only --publish --output <rapport>`), anders werkt de vaste Mac-downloadlink niet meer; zie [launcher-mac/RELEASE-MAC.md](../launcher-mac/RELEASE-MAC.md).

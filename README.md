@@ -1,10 +1,12 @@
 # Bluemap Quest
 
-> **Speel je via de launcher? Download hem nog één keer opnieuw: [BlueMapLauncher.exe](https://github.com/sjorswakka-sketch/bluemap/releases/latest/download/BlueMapLauncher.exe) (versie 2.0, in de stijl van de game, met eigen icoon).** Zet hem over de oude heen; je game en opslag blijven staan. Vanaf 2.0 werkt de launcher zichzelf bij, dus daarna hoef je hem nooit meer opnieuw te downloaden.
+> **Speel je op Windows via de launcher? Download hem nog één keer opnieuw: [BlueMapLauncher.exe](https://github.com/sjorswakka-sketch/bluemap/releases/latest/download/BlueMapLauncher.exe) (versie 2.0, in de stijl van de game, met eigen icoon).** Zet hem over de oude heen; je game en opslag blijven staan. Vanaf 2.0 werkt de launcher zichzelf bij, dus daarna hoef je hem nooit meer opnieuw te downloaden.
 
 ## Unity-versie: de hoofdversie
 
-**[Download de launcher](https://github.com/sjorswakka-sketch/bluemap/releases/latest/download/BlueMapLauncher.exe)** — één klein programma dat de nieuwste versie ophaalt, controleert en start, en daarna vanzelf bijwerkt. Je kiest zelf op welke schijf of in welke map de game komt. [Uitleg](launcher/LEESMIJ.md). Liever zonder launcher? Gebruik dan de losse download hieronder.
+**[Download de launcher voor Windows](https://github.com/sjorswakka-sketch/bluemap/releases/latest/download/BlueMapLauncher.exe)** — één klein programma dat de nieuwste versie ophaalt, controleert en start, en daarna vanzelf bijwerkt. Je kiest zelf op welke schijf of in welke map de game komt. [Uitleg](launcher/LEESMIJ.md). Liever zonder launcher? Gebruik dan de losse download hieronder.
+
+**[Download de launcher voor Mac](https://github.com/sjorswakka-sketch/bluemap/releases/latest/download/BlueMapLauncher-Mac.zip)** (nieuw, voor Apple Silicon en Intel) — pak hem uit, zet `BlueMapLauncher.app` in de map Apps en open hem de eerste keer met **rechtsklik > Open** (op macOS 15 en nieuwer: Systeeminstellingen > Privacy en beveiliging > Open toch). Daarna haalt hij de Mac-versie op en werkt hij vanzelf bij. Nog niet getest op een echte Mac. [Uitleg](launcher-mac/LEESMIJ.md).
 
 **[Download de nieuwste Windows-versie](https://github.com/sjorswakka-sketch/bluemap/releases/tag/unity-phase79-preview-992125a7)** — pak het ZIP-bestand uit en start `BlueMapQuest.exe`. Je komt in het titelscherm; je Godot-opslag importeer je via **Opslag en import**. Installeren is niet nodig.
 
