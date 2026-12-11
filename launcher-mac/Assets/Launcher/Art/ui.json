@@ -1,0 +1,446 @@
+{
+ "version": 1,
+ "image": "ui.png",
+ "about": "Style-2 UI pieces of the game (ui-pieces.json, UI variant B: wood and parchment), copied pixel for pixel. Rects are in ui.png pixels, origin top-left; frames run left to right (w is one frame). slice = 9-slice borders [left, top, right, bottom] in pixels: corners are drawn as they are, edges tile (edges = tile) or stretch, the centre stretches. inset = where content starts inside the drawn rect [left, top, right, bottom]. Draw at a whole pixel scale (2x in the launcher) with nearest-neighbour scaling and no smoothing; tile/stretch in source pixels before scaling.",
+ "pieces": {
+  "frame_wood": {
+   "x": 2,
+   "y": 2,
+   "w": 34,
+   "h": 34,
+   "frames": 1,
+   "slice": [
+    9,
+    9,
+    9,
+    9
+   ],
+   "inset": [
+    10,
+    10,
+    10,
+    10
+   ],
+   "edges": "tile",
+   "center": "stretch",
+   "game": "window",
+   "note": "Main window: parchment inside a 6-px wooden frame with iron nails. Content goes inside the inset."
+  },
+  "frame_wood_slim": {
+   "x": 38,
+   "y": 2,
+   "w": 32,
+   "h": 32,
+   "frames": 1,
+   "slice": [
+    8,
+    8,
+    8,
+    8
+   ],
+   "inset": [
+    9,
+    9,
+    9,
+    9
+   ],
+   "edges": "tile",
+   "center": "stretch",
+   "game": "dialogue",
+   "note": "Slimmer 5-px wooden frame with small nails (secondary boxes)."
+  },
+  "board_wood": {
+   "x": 100,
+   "y": 38,
+   "w": 26,
+   "h": 18,
+   "frames": 1,
+   "slice": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "inset": [
+    5,
+    3,
+    5,
+    3
+   ],
+   "edges": "tile",
+   "center": "stretch",
+   "game": "hud_card",
+   "note": "Wooden plaque, no parchment: text on wood (onWood colours with the wood shadow). Grain tiles along the width."
+  },
+  "panel_parchment": {
+   "x": 118,
+   "y": 64,
+   "w": 12,
+   "h": 12,
+   "frames": 1,
+   "slice": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "inset": [
+    5,
+    4,
+    5,
+    4
+   ],
+   "edges": "stretch",
+   "center": "stretch",
+   "game": "toast",
+   "note": "Parchment panel with a 2-px wood edge (status line, news card, messages)."
+  },
+  "panel_paper": {
+   "x": 132,
+   "y": 64,
+   "w": 12,
+   "h": 12,
+   "frames": 1,
+   "slice": [
+    3,
+    3,
+    4,
+    4
+   ],
+   "inset": [
+    4,
+    4,
+    5,
+    5
+   ],
+   "edges": "stretch",
+   "center": "stretch",
+   "game": "window_inner",
+   "note": "Lighter paper card on parchment, 1-px shadow right and below included (lists, details)."
+  },
+  "button_normal": {
+   "x": 128,
+   "y": 38,
+   "w": 22,
+   "h": 18,
+   "frames": 1,
+   "slice": [
+    4,
+    4,
+    4,
+    5
+   ],
+   "inset": [
+    5,
+    2,
+    5,
+    4
+   ],
+   "edges": "stretch",
+   "center": "stretch",
+   "game": "button_normal",
+   "note": "Button: paper plate on a 2-px wooden thickness; label onParchment."
+  },
+  "button_hover": {
+   "x": 2,
+   "y": 64,
+   "w": 22,
+   "h": 18,
+   "frames": 1,
+   "slice": [
+    4,
+    4,
+    4,
+    5
+   ],
+   "inset": [
+    5,
+    2,
+    5,
+    4
+   ],
+   "edges": "stretch",
+   "center": "stretch",
+   "game": "button_focus",
+   "note": "Button with hover / keyboard focus: gold rim; label onParchment."
+  },
+  "button_pressed": {
+   "x": 26,
+   "y": 64,
+   "w": 22,
+   "h": 18,
+   "frames": 1,
+   "slice": [
+    4,
+    4,
+    4,
+    5
+   ],
+   "inset": [
+    5,
+    4,
+    5,
+    2
+   ],
+   "edges": "stretch",
+   "center": "stretch",
+   "game": "button_pressed",
+   "note": "Button pushed down 2 px (the top 2 rows are clear); draw the label 2 px lower."
+  },
+  "button_disabled": {
+   "x": 50,
+   "y": 64,
+   "w": 22,
+   "h": 18,
+   "frames": 1,
+   "slice": [
+    4,
+    4,
+    4,
+    5
+   ],
+   "inset": [
+    5,
+    2,
+    5,
+    4
+   ],
+   "edges": "stretch",
+   "center": "stretch",
+   "game": "button_disabled",
+   "note": "Disabled button: faded paper; label disabled."
+  },
+  "focus_arrow": {
+   "x": 22,
+   "y": 84,
+   "w": 6,
+   "h": 9,
+   "frames": 1,
+   "game": "focus_arrow",
+   "note": "Fixed; tip points right. Put at (button.x - 8, button.y + (button.h - 2 - 9) / 2) for the focused button."
+  },
+  "text_field": {
+   "x": 74,
+   "y": 64,
+   "w": 12,
+   "h": 14,
+   "frames": 1,
+   "slice": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "inset": [
+    4,
+    2,
+    3,
+    1
+   ],
+   "edges": "stretch",
+   "center": "stretch",
+   "game": "text_field",
+   "note": "Sunk paper field (folder path). Body text needs h >= 15; text at inset."
+  },
+  "bar_track": {
+   "x": 30,
+   "y": 84,
+   "w": 16,
+   "h": 8,
+   "frames": 1,
+   "slice": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "inset": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "edges": "stretch",
+   "center": "stretch",
+   "game": "bar_frame",
+   "note": "Progress bar track (wood edge round a dark well, min 6x6). The fill goes inside the inset."
+  },
+  "bar_fill": {
+   "x": 48,
+   "y": 84,
+   "w": 6,
+   "h": 4,
+   "frames": 1,
+   "slice": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "inset": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edges": "stretch",
+   "center": "stretch",
+   "game": "fill_work",
+   "note": "Progress fill (gold ladder): draw inside the track inset, width = inset width x value (skip below 1 px); stretch the middle."
+  },
+  "bar_fill_done": {
+   "x": 56,
+   "y": 84,
+   "w": 6,
+   "h": 4,
+   "frames": 1,
+   "slice": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "inset": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edges": "stretch",
+   "center": "stretch",
+   "game": "fill_stamina",
+   "note": "Fill when done / OK (leaf ladder), same rules as bar_fill."
+  },
+  "bar_fill_plain": {
+   "x": 64,
+   "y": 84,
+   "w": 6,
+   "h": 4,
+   "frames": 1,
+   "slice": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "inset": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edges": "stretch",
+   "center": "stretch",
+   "game": "fill_progress",
+   "note": "Quiet fill (linen ladder), same rules as bar_fill."
+  },
+  "close": {
+   "x": 88,
+   "y": 64,
+   "w": 13,
+   "h": 13,
+   "frames": 1,
+   "game": "close",
+   "note": "Close: red wax seal with a cross, fixed 13x13; on the frame's top-right corner at (x + w - 11, y - 4)."
+  },
+  "close_hover": {
+   "x": 103,
+   "y": 64,
+   "w": 13,
+   "h": 13,
+   "frames": 1,
+   "game": "close_focus",
+   "note": "Close with hover (gold rim)."
+  },
+  "check": {
+   "x": 10,
+   "y": 84,
+   "w": 10,
+   "h": 9,
+   "frames": 1,
+   "game": "check",
+   "note": "Green check mark, fixed."
+  },
+  "scroll_rail": {
+   "x": 146,
+   "y": 64,
+   "w": 6,
+   "h": 12,
+   "frames": 1,
+   "slice": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "inset": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "edges": "stretch",
+   "center": "stretch",
+   "game": "scroll_rail",
+   "note": "Vertical scroll rail, 6 wide."
+  },
+  "scroll_thumb": {
+   "x": 2,
+   "y": 84,
+   "w": 6,
+   "h": 12,
+   "frames": 1,
+   "slice": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "inset": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edges": "stretch",
+   "center": "stretch",
+   "game": "scroll_thumb",
+   "note": "Scroll thumb, 6 wide, min height 6."
+  },
+  "spinner": {
+   "x": 2,
+   "y": 38,
+   "w": 24,
+   "h": 24,
+   "frames": 4,
+   "game": "loading_anim",
+   "note": "Busy: spinning compass, 4 frames of 24x24 side by side (N E S W), 6 fps."
+  }
+ },
+ "text": {
+  "onParchment": "#2e1c18",
+  "onParchmentQuiet": "#6e4630",
+  "disabled": "#6a5c54",
+  "onWood": "#fbf4e2",
+  "onWoodQuiet": "#c8b89c",
+  "woodShadow": "#2e1c18",
+  "highlight": "#dcac44",
+  "highlightShadow": "#4a2e18",
+  "highlightOnParchment": "#7a5020",
+  "good": "#2f6638",
+  "goodOnWood": "#7cb350",
+  "warn": "#94344a",
+  "warnOnWood": "#e0806e"
+ },
+ "textNotes": "Same values as UiTones.cs: onParchment = Ink (wood 0), onParchmentQuiet = InkQuiet (wood 2), disabled = InkDisabled (linen 0), onWood = InkOnWood (linen 4), onWoodQuiet = InkQuietOnWood (linen 2), highlight = GoldFocus (gold 3) on wood or dark ground, highlightOnParchment = GoldOnParchment (gold 1). Light colours on wood and highlight get a 1-px shadow down-right (woodShadow, highlightShadow); text on parchment has no shadow.",
+ "colors": {
+  "background": "#1e2030",
+  "parchment": "#e6dac0",
+  "paper": "#fbf4e2",
+  "wood": "#6e4630",
+  "woodDark": "#4c2e22",
+  "woodLight": "#93633f",
+  "ink": "#2e1c18"
+ },
+ "colorNotes": "background = ScreenClear (slate 0), behind title and loading art; parchment = linen 3 (fill of frame_wood), paper = linen 4; wood ramp tones 1-3; ink = wood 0 (outlines)."
+}

@@ -160,7 +160,7 @@ namespace BlueMapMigration.Editor
             }
         }
 
-        private static void EmbedIdentity(BuildIdentity identity)
+        internal static void EmbedIdentity(BuildIdentity identity)
         {
             // The wrapper calls this only inside a disposable copy of the project.
             // Stable metadata avoids introducing random asset GUIDs into each build.
@@ -189,7 +189,7 @@ namespace BlueMapMigration.Editor
             File.WriteAllText(destination, metadata, new UTF8Encoding(false));
         }
 
-        private static string Argument(string key)
+        internal static string Argument(string key)
         {
             var args = Environment.GetCommandLineArgs();
             for (int i = 0; i + 1 < args.Length; i++)

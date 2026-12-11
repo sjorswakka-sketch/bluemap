@@ -1,0 +1,15 @@
+# The Mac launcher's Unity project: sources and settings only, never caches or builds.
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Bb]uild/
+[Bb]uilds/
+.vs/
+*.csproj
+*.sln
+*.slnx
+# Made by Assets/Editor/BuildMacLauncher.cs at every build.
+/Assets/Launcher/Launcher.unity
+/Assets/Launcher/Launcher.unity.meta

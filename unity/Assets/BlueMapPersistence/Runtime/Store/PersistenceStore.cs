@@ -13,8 +13,22 @@ namespace BlueMapMigration.Persistence
 {
     public static class PersistencePaths
     {
-        public static string LegacyDefault => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Godot","app_userdata","Bluemap Quest");
-        public static string UnityDefault => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"BlueMapQuestUnity","Profiles");
+        // Windows keeps its folders (%APPDATA% for Godot, %LOCALAPPDATA% for Unity). Mono maps those special folders
+        // to ~/.config and ~/.local/share on a Mac, so macOS uses ~/Library/Application Support, where Godot writes too.
+        // Older Mono reports a Mac as plain Unix, so a Unix system with the Mac's own system folder counts too (never true on Windows).
+        public static bool IsMac => System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.OSX)
+            || (Path.DirectorySeparatorChar=='/'&&Directory.Exists("/System/Library/CoreServices"));
+        public static string MacApplicationSupport
+        {
+            get
+            {
+                string home=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                if(string.IsNullOrEmpty(home))home=Environment.GetEnvironmentVariable("HOME")??"";
+                return Path.Combine(home,"Library","Application Support");
+            }
+        }
+        public static string LegacyDefault => IsMac?Path.Combine(MacApplicationSupport,"Godot","app_userdata","Bluemap Quest"):Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Godot","app_userdata","Bluemap Quest");
+        public static string UnityDefault => IsMac?Path.Combine(MacApplicationSupport,"BlueMapQuestUnity","Profiles"):Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"BlueMapQuestUnity","Profiles");
         public static string Checked(string path)
         {
             if(string.IsNullOrWhiteSpace(path)||!Path.IsPathFullyQualified(path))throw new IOException("Kies een volledige maplocatie.");

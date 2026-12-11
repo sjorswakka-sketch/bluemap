@@ -22,3 +22,18 @@ unity/*.pidb
 unity/*.pdb
 unity/*.opendb
 unity/*.VC.db
+
+# The Mac launcher's Unity project (launcher-mac/): sources and settings only, never caches, local identity or builds.
+launcher-mac/[Ll]ibrary/
+launcher-mac/[Tt]emp/
+launcher-mac/[Oo]bj/
+launcher-mac/[Ll]ogs/
+launcher-mac/[Uu]ser[Ss]ettings/
+launcher-mac/[Bb]uild/
+launcher-mac/[Bb]uilds/
+launcher-mac/.vs/
+launcher-mac/*.csproj
+launcher-mac/*.sln
+launcher-mac/*.slnx
+launcher-mac/Assets/Launcher/Launcher.unity
+launcher-mac/Assets/Launcher/Launcher.unity.meta

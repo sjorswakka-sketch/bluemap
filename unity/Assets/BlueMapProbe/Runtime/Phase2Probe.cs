@@ -31,10 +31,13 @@ namespace BlueMapMigration.Probe
             else if (!IsHash(inputFingerprint, 64)) error = "inputFingerprint must contain 64 lowercase hexadecimal characters and cannot be a placeholder.";
             else if (editorVersion != "6000.3.26f1") error = "editorVersion must be 6000.3.26f1.";
             else if (editorRevision != "de8167e7440c") error = "editorRevision must be de8167e7440c.";
-            else if (target != "StandaloneWindows64") error = "target must be StandaloneWindows64.";
+            else if (target != "StandaloneWindows64" && !(target == "StandaloneOSX" && MacTargetAllowed)) error = "target must be StandaloneWindows64 (StandaloneOSX only in the Editor or on a Mac).";
             else { error = null; return true; }
             return false;
         }
+
+        // A Mac identity is valid where a Mac build is made (the Editor) or runs (a Mac player); a Windows player keeps refusing it.
+        private static bool MacTargetAllowed => Application.isEditor || Application.platform == RuntimePlatform.OSXPlayer;
 
         public static BuildIdentity Parse(string json)
         {
