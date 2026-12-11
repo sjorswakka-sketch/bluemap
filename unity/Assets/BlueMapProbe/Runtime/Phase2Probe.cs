@@ -25,8 +25,8 @@ namespace BlueMapMigration.Probe
         public bool IsValid(out string error)
         {
             if (schemaVersion != 1) error = "schemaVersion must be 1.";
-            else if (phase != 77) error = "phase must be 77.";
-            else if (previewVersion != "0.73.0-phase77") error = "previewVersion must be 0.73.0-phase77.";
+            else if (phase != 78) error = "phase must be 78.";
+            else if (previewVersion != "0.74.0-phase78") error = "previewVersion must be 0.74.0-phase78.";
             else if (!IsHash(sourceCommit, 40)) error = "sourceCommit must contain 40 lowercase hexadecimal characters and cannot be a placeholder.";
             else if (!IsHash(inputFingerprint, 64)) error = "inputFingerprint must contain 64 lowercase hexadecimal characters and cannot be a placeholder.";
             else if (editorVersion != "6000.3.26f1") error = "editorVersion must be 6000.3.26f1.";
@@ -107,6 +107,20 @@ namespace BlueMapMigration.Probe
             if (automated && (string.IsNullOrEmpty(output) || !Path.IsPathFullyQualified(output)))
             { Debug.LogError("The automated preview requires an absolute output directory."); Application.Quit(2); yield break; }
             if (automated) Directory.CreateDirectory(output);
+            // A real start draws a plain loading screen from the very first frame and reads the catalog while frames keep coming.
+            if (!automated)
+            {
+                BeginBoot(); yield return null;
+                var catalogLoad = BlueMapMigration.Phase6.Phase6Catalog.LoadRequiredAsync(null, part => boot.BootProgress(part * .35f, BlueMapMigration.Route.LoadingCaptions.Loading));
+                while (true)
+                {
+                    bool more;
+                    try { more = catalogLoad.MoveNext(); }
+                    catch (Exception exception) { Debug.LogError("Original presentation catalog failed to load: " + exception); break; }
+                    if (!more) break; yield return catalogLoad.Current is float ? null : catalogLoad.Current;
+                }
+                boot.BootProgress(.4f, BlueMapMigration.Route.LoadingCaptions.Loading); yield return null;
+            }
             bool initialized = false;
             try
             {
@@ -126,7 +140,7 @@ namespace BlueMapMigration.Probe
             }
             catch (Exception exception) { Debug.LogError("Original presentation initialization failed: " + exception); }
             Add("original_catalog_available", initialized);
-            if (!initialized) { if (automated) Finish(); yield break; }
+            if (!initialized) { if (automated) Finish(); else boot.EndBoot(); yield break; }
             Add("pinned_editor_version", Application.unityVersion == "6000.3.26f1");
             Add("separate_test_identity", Application.companyName == "BlueMap" && Application.productName == "BlueMapQuest");
             Add("embedded_identity_consistent", identity != null && identity.editorVersion == Application.unityVersion && Application.platform == RuntimePlatform.WindowsPlayer);
@@ -140,10 +154,22 @@ namespace BlueMapMigration.Probe
             Add("physics2d_query", Physics2D.OverlapPoint(testBody.transform.position) == obstacle); Destroy(testBody);
             if (!automated)
             {
-                EnsureFoundationView();
-                gallery.gameObject.SetActive(false); foundationView.gameObject.SetActive(false);
+                // The debug foundation view and the hidden village are no longer built for a player; the drawings of style 2 are
+                // read one file per frame before the title (which draws with them) appears.
+                gallery.gameObject.SetActive(false);
+                boot.BootProgress(.45f, BlueMapMigration.Route.LoadingCaptions.World); yield return null;
                 EnsurePlayerWorld();
-                ShowTitle();
+                var drawings = BlueMapMigration.Completion.PixelArtLibrary.WarmupAsync(part => boot.BootProgress(.5f + .45f * part, BlueMapMigration.Route.LoadingCaptions.Pictures));
+                while (true)
+                {
+                    bool more;
+                    try { more = drawings.MoveNext(); }
+                    catch (Exception exception) { Debug.LogError("Style 2 drawings failed to load: " + exception); break; }
+                    if (!more) break; yield return null;
+                }
+                boot.BootProgress(.97f, BlueMapMigration.Route.LoadingCaptions.Profile); yield return null;
+                ShowTitle(); booted = true; boot.EndBoot();
+                StartCoroutine(TitleWarmup());
                 yield break;
             }
             // Automated virtual devices are deliberately exercised without taking focus
@@ -257,7 +283,7 @@ namespace BlueMapMigration.Probe
             Texture2D caveCapture = CaptureCamera();
             File.WriteAllBytes(Path.Combine(output, "screenshot-foundation-cave.png"), caveCapture.EncodeToPNG());
             Destroy(caveCapture);
-            foundationView.gameObject.SetActive(false);
+            HideFoundationView();
             yield return null;
             EnsurePlayerWorld();
             var player = BlueMapMigration.Player.PlayerProbeRunner.Run(identity, playerWorld);
@@ -447,6 +473,9 @@ namespace BlueMapMigration.Probe
                 if(completionFailed||!more)break;yield return current;
             }
             Add("completion_runtime_verified",!completionFailed&&BlueMapMigration.Completion.CompletionProbeRunner.Last.success);
+            // --probe-perf only: the frame budget proof runs last (it keeps playing in its own fixture profile).
+            var perf=PerfProbeRunner.RunIfRequested(identity,output,playerWorld,route,gallery.Catalog);while(perf.MoveNext())yield return perf.Current;
+            if(PerfProbeRunner.Requested)Add("perf_runtime_verified",PerfProbeRunner.Last!=null&&PerfProbeRunner.Last.success);
             Finish();
         }
         private void SaveRouteCapture(string name)
@@ -460,9 +489,51 @@ namespace BlueMapMigration.Probe
         }
         private void StartAdventure(bool fresh)
         {
-            EnsureRoute();bool started=fresh?route.BeginNew(persistence):route.BeginContinue(persistence);
-            if(!started)return;
-            titlePanel?.Hide();persistencePanel.Visible=false;gallery.gameObject.SetActive(false);foundationView.gameObject.SetActive(false);playerWorld.gameObject.SetActive(true);
+            EnsureRoute();
+            if(automated){bool started=fresh?route.BeginNew(persistence):route.BeginContinue(persistence);if(started)ShowAdventure();return;}
+            StartFromMenu(done=>route.StartBegin(persistence,fresh,done));
+        }
+        private void StartNewGamePlus()
+        {
+            EnsureRoute();
+            if(automated){if(route.BeginNewGamePlus(persistence))ShowAdventure();return;}
+            StartFromMenu(done=>route.StartNewGamePlus(persistence,done));
+        }
+        // The player: the title steps aside for the loading screen and comes back (with the reason) when the start is refused.
+        private void StartFromMenu(Func<Action<bool>,bool> start)
+        {
+            if(route.LoadInProgress)return;
+            bool fromTitle=titlePanel!=null&&titlePanel.Visible,fromPanel=persistencePanel!=null&&persistencePanel.Visible;
+            void Started(bool started)
+            {
+                if(started){ShowAdventure();return;}
+                if(route.Running)return;
+                if(fromTitle){if(!titlePanel.Visible)titlePanel.Show();titlePanel.Notice=persistence.Status??"";}
+                else if(fromPanel)persistencePanel.Visible=true;
+            }
+            titlePanel?.Hide();if(persistencePanel!=null)persistencePanel.Visible=false;
+            if(!start(Started))Started(false);
+        }
+        private void ShowAdventure(){titlePanel?.Hide();persistencePanel.Visible=false;gallery.gameObject.SetActive(false);HideFoundationView();playerWorld.gameObject.SetActive(true);}
+        private void HideFoundationView(){if(foundationView!=null)foundationView.gameObject.SetActive(false);}
+        private BlueMapMigration.Route.LoadingDirector boot;
+        private bool booted;
+        private void BeginBoot()
+        {
+            boot=new BlueMapMigration.Route.LoadingDirector{Locale=()=>persistence!=null?persistence.Preferences.Locale:"nl"};
+            boot.BootProgress(0,BlueMapMigration.Route.LoadingCaptions.Loading);
+            gameObject.AddComponent<BlueMapMigration.Route.LoadingOverlay>().Director=boot;
+        }
+        // While the title waits for a choice: oracles, the map table and the village are read ahead, one piece per frame.
+        private IEnumerator TitleWarmup()
+        {
+            var warm=BlueMapMigration.Route.RouteWorldController.WarmAhead(BlueMapMigration.Foundation.FoundationWorldRepository.LoadRequired());
+            while(true)
+            {
+                bool more;
+                try{more=warm.MoveNext();}catch(Exception exception){Debug.LogWarning("Title warm-up stopped: "+exception.Message);yield break;}
+                if(!more)yield break;yield return warm.Current is float?null:warm.Current;
+            }
         }
         private void EnsurePersistence(bool fixture)
         {
@@ -474,7 +545,7 @@ namespace BlueMapMigration.Probe
             persistencePanel.NewAdventureRequested+=()=>StartAdventure(true);
             persistencePanel.ContinueAdventureRequested+=()=>StartAdventure(false);
             persistencePanel.NewGamePlusAvailable=()=>BlueMapMigration.Route.RouteWorldController.NgPlusAvailable(persistence);
-            persistencePanel.NewGamePlusRequested+=()=>{EnsureRoute();if(!route.BeginNewGamePlus(persistence))return;titlePanel?.Hide();persistencePanel.Visible=false;gallery.gameObject.SetActive(false);foundationView.gameObject.SetActive(false);playerWorld.gameObject.SetActive(true);};
+            persistencePanel.NewGamePlusRequested+=StartNewGamePlus;
             persistence.PreferencesChanged+=()=>{playerWorld.SetPersistencePreferences(persistence.Preferences,persistence.HasProfile);gallery.Audio.SetVolumes((float)persistence.Preferences.MusicVolume,(float)persistence.Preferences.SfxVolume,persistence.Preferences.Muted);};
             playerWorld.SetPersistencePreferences(persistence.Preferences,persistence.HasProfile);
         }
@@ -484,7 +555,7 @@ namespace BlueMapMigration.Probe
         private void ShowTitle()
         {
             EnsurePersistence(false);persistencePanel.Visible=false;
-            playerWorld.gameObject.SetActive(false);foundationView.gameObject.SetActive(false);gallery.gameObject.SetActive(false);RestoreGalleryCamera();
+            playerWorld.gameObject.SetActive(false);HideFoundationView();gallery.gameObject.SetActive(false);RestoreGalleryCamera();
             playerWorld.InputSource.SetContext(false,true);playerWorld.InputSource.SetFocused(Application.isFocused);
             // The adventure you saved last is opened, so Continue, your language and your volume are ready at once.
             if(!persistence.HasProfile){string latest=persistence.LatestRouteProfile();if(latest!=null)persistence.OpenProfile(latest);}
@@ -518,22 +589,28 @@ namespace BlueMapMigration.Probe
             {
                 case "continue":StartAdventure(false);break;
                 case "new":StartAdventure(true);break;
-                case "new_plus":EnsureRoute();if(!route.BeginNewGamePlus(persistence))break;titlePanel.Hide();persistencePanel.Visible=false;gallery.gameObject.SetActive(false);foundationView.gameObject.SetActive(false);playerWorld.gameObject.SetActive(true);break;
+                case "new_plus":StartNewGamePlus();break;
                 case "settings":EnsureTitleSettings();titleSettings.Open();break;
                 case "language":persistence.SetPreferences(new BlueMapMigration.Persistence.LegacyPreferences(preferences.Locale=="nl"?"en":"nl",preferences.Muted,preferences.MusicVolume,preferences.SfxVolume));break;
                 case "controls":if(route!=null&&!route.PrepareMovementPreview())break;titlePanel.Hide();EnsurePlayerWorld();if(!playerWorld.ControlsOpen)playerWorld.ToggleControls();break;
                 case "saves":titlePanel.Hide();ShowPersistence();break;
                 case "quit":Application.Quit();break;
             }
-            if(titlePanel.Visible&&(id=="continue"||id=="new"||id=="new_plus"))titlePanel.Notice=persistence.Status??"";
+            if(titlePanel.Visible&&(id=="new_plus"||automated&&(id=="continue"||id=="new")))titlePanel.Notice=persistence.Status??"";
         }
         private void ShowPersistence()
-        {playerWorld.gameObject.SetActive(false);foundationView.gameObject.SetActive(false);gallery.gameObject.SetActive(false);RestoreGalleryCamera();persistencePanel.Visible=true;playerWorld.InputSource.SetContext(false,true);playerWorld.InputSource.SetFocused(Application.isFocused);}
+        {playerWorld.gameObject.SetActive(false);HideFoundationView();gallery.gameObject.SetActive(false);RestoreGalleryCamera();persistencePanel.Visible=true;playerWorld.InputSource.SetContext(false,true);playerWorld.InputSource.SetFocused(Application.isFocused);}
         private void EnsurePlayerWorld()
         {
-            if (playerWorld != null) { playerWorld.gameObject.SetActive(true); return; }
+            if (playerWorld != null)
+            {
+                playerWorld.gameObject.SetActive(true);
+                // A player world made without the hidden village shows the village the first time it is opened as a preview.
+                if (!automated && playerWorld.Snapshot == null && (route == null || !route.Running && !route.LoadInProgress)) playerWorld.Show("village");
+                return;
+            }
             playerWorld = new GameObject("Source player movement preview").AddComponent<BlueMapMigration.Player.PlayerWorld>();
-            playerWorld.Initialize(gallery.Catalog, worldCamera, automated);
+            playerWorld.Initialize(gallery.Catalog, worldCamera, automated, automated);
         }
         private void RestoreGalleryCamera()
         { worldCamera.orthographicSize = 10.125f; worldCamera.transform.position = new Vector3(0,0,-10); }
@@ -555,8 +632,8 @@ namespace BlueMapMigration.Probe
         private void Update()
         {
             frames++;
-            if(route!=null&&route.Running)return;
-            if (automated || foundationView == null) { if (Input.GetKeyDown(KeyCode.Escape) && (playerWorld == null || !playerWorld.gameObject.activeSelf)) Application.Quit(); return; }
+            if(route!=null&&(route.Running||route.LoadInProgress))return;
+            if (automated || !booted) { if (Input.GetKeyDown(KeyCode.Escape) && (playerWorld == null || !playerWorld.gameObject.activeSelf)) Application.Quit(); return; }
             if (titlePanel != null && titlePanel.Visible) return;
             // Escape leads back to the title screen; quitting is a deliberate choice there.
             if (Input.GetKeyDown(KeyCode.Escape) && (playerWorld == null || !playerWorld.gameObject.activeSelf)) { ShowTitle(); return; }
@@ -571,8 +648,8 @@ namespace BlueMapMigration.Probe
             }
             var pad=UnityEngine.InputSystem.Gamepad.current;
             if(playerWorld!=null&&playerWorld.gameObject.activeSelf&&playerWorld.InputSource.ControllerActive&&pad!=null&&pad.startButton.isPressed&&pad.selectButton.wasPressedThisFrame){EnsurePersistence(false);ShowPersistence();return;}
-            if (Input.GetKeyDown(KeyCode.Alpha8)) { foundationView.gameObject.SetActive(false); gallery.gameObject.SetActive(false); EnsurePlayerWorld(); }
-            if (Input.GetKeyDown(KeyCode.Alpha7)) { if(playerWorld!=null)playerWorld.gameObject.SetActive(false); RestoreGalleryCamera(); gallery.gameObject.SetActive(false); foundationView.gameObject.SetActive(true); }
+            if (Input.GetKeyDown(KeyCode.Alpha8)) { HideFoundationView(); gallery.gameObject.SetActive(false); EnsurePlayerWorld(); }
+            if (Input.GetKeyDown(KeyCode.Alpha7)) { if(playerWorld!=null)playerWorld.gameObject.SetActive(false); RestoreGalleryCamera(); gallery.gameObject.SetActive(false); EnsureFoundationView(); foundationView.gameObject.SetActive(true); }
             if(playerWorld!=null && playerWorld.gameObject.activeSelf)
             {
                 if(Input.GetKeyDown(KeyCode.F1))playerWorld.Show("village");
@@ -580,7 +657,7 @@ namespace BlueMapMigration.Probe
                 if(Input.GetKeyDown(KeyCode.F3))playerWorld.Show("cave");
             }
             for (int i = 0; i < 6; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i))
-            { if(playerWorld!=null)playerWorld.gameObject.SetActive(false); RestoreGalleryCamera(); foundationView.gameObject.SetActive(false); gallery.gameObject.SetActive(true); gallery.Show(BlueMapMigration.Phase6.Phase6Gallery.Pages[i]); }
+            { if(playerWorld!=null)playerWorld.gameObject.SetActive(false); RestoreGalleryCamera(); HideFoundationView(); gallery.gameObject.SetActive(true); gallery.Show(BlueMapMigration.Phase6.Phase6Gallery.Pages[i]); }
         }
         private Texture2D CaptureCamera()
         {

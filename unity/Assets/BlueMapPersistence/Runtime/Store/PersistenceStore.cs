@@ -144,6 +144,14 @@ namespace BlueMapMigration.Persistence
         public string CreatedUtc {get;internal set;}
         public PersistenceSnapshot Snapshot {get;internal set;}
     }
+    /// <summary>What the current pointer names, read without unpacking the adventure itself.</summary>
+    public sealed class PersistenceHeader
+    {
+        public string ProfileId {get;internal set;}
+        public string RevisionId {get;internal set;}
+        public string PackageSha256 {get;internal set;}
+        public string CreatedUtc {get;internal set;}
+    }
     public enum PersistenceWriteStage { PackageStarted,PackageFlushed,PackageVerified,BeforePointerCommit }
 
     // Each revision is immutable. Only the tiny current pointer is replaced atomically;
@@ -183,13 +191,35 @@ namespace BlueMapMigration.Persistence
             source.VerifyUnchanged();return Commit(profile,snapshot,null,stage=>{fault?.Invoke(stage);if(stage==PersistenceWriteStage.BeforePointerCommit)source.VerifyUnchanged();});
         }
         public PersistenceRevision Load(string profile)
+        {var (revision,hash)=Pointer(profile);return ReadRevision(profile,revision,hash);}
+        (string revision,string hash) Pointer(string profile)
         {
             string pointer=PersistencePaths.Checked(Path.Combine(Folder(profile),"current.json"));
             var root=PersistencePaths.Json(PersistencePaths.ReadBounded(pointer,65536));
             if(root.Require("schemaVersion").AsInt64()!=1||root.Require("profile").AsString()!=profile)throw new IOException("Onbekend Unity-opslagformaat.");
             string revision=root.Require("revision").AsString(),hash=root.Require("sha256").AsString();
             if(!HashPattern.IsMatch(hash))throw new IOException("Beschadigde opslagverwijzing.");
-            return ReadRevision(profile,revision,hash);
+            return (revision,hash);
+        }
+        // The pointer's hash was taken from package bytes that were fully verified when they were written
+        // (or recovered), so equal bytes load exactly as Load would; damaged or missing packages still throw.
+        byte[] VerifiedPackage(string profile,string revision,string hash)
+        {
+            byte[] packed=PersistencePaths.ReadBounded(RevisionPath(profile,revision),PackageLimit);
+            if(PersistencePaths.Hash(packed)!=hash)throw new IOException("De bewaarkopie is beschadigd; gebruik een eerdere kopie.");return packed;
+        }
+        /// <summary>The current revision's identity and time, checked against the pointer hash, without unpacking the state.</summary>
+        public PersistenceHeader ReadHeader(string profile)
+        {
+            var (revision,hash)=Pointer(profile);byte[] packed=VerifiedPackage(profile,revision,hash);
+            using(var memory=new MemoryStream(packed,false))using(var zip=new ZipArchive(memory,ZipArchiveMode.Read,false))
+            {
+                var entry=zip.GetEntry("profile.json");if(entry==null||entry.Length<0||entry.Length>Limit("profile.json"))throw new IOException("Onvolledige bewaarkopie.");
+                byte[] bytes;using(var stream=entry.Open())bytes=PersistencePaths.ReadBounded(stream,Limit("profile.json"));
+                var metadata=PersistencePaths.Json(bytes);
+                if(metadata.Require("schemaVersion").AsInt64()!=1||metadata.Require("format").AsString()!="bluemap.unity.profile"||metadata.Require("profile").AsString()!=profile||metadata.Require("revision").AsString()!=revision)throw new IOException("Onbekende bewaarkopie of verkeerde profielidentiteit.");
+                return new PersistenceHeader{ProfileId=profile,RevisionId=revision,PackageSha256=hash,CreatedUtc=metadata.Require("createdUtc").AsString()};
+            }
         }
         public IReadOnlyList<PersistenceRevision> Revisions(string profile)
         {
@@ -215,8 +245,9 @@ namespace BlueMapMigration.Persistence
             using(var lease=Lease(folder))
             {
                 string pointer=PersistencePaths.Checked(Path.Combine(folder,"current.json"));
+                // The previous revision is checked by its pointer and package hash instead of being unpacked again.
                 if(File.Exists(pointer))
-                {var current=Load(profile);if(current.RevisionId!=expectedRevision)throw new IOException("Dit profiel is intussen gewijzigd. Open het opnieuw.");}
+                {var (current,hash)=Pointer(profile);VerifiedPackage(profile,current,hash);if(current!=expectedRevision)throw new IOException("Dit profiel is intussen gewijzigd. Open het opnieuw.");}
                 else if(expectedRevision!=null)throw new IOException("De vorige opslagverwijzing ontbreekt; herstel eerst een bewaarkopie.");
                 string revision=Guid.NewGuid().ToString("N"),created=DateTime.UtcNow.ToString("O",System.Globalization.CultureInfo.InvariantCulture);
                 string revisions=PersistencePaths.Checked(Path.Combine(folder,"revisions"));Directory.CreateDirectory(revisions);
@@ -227,8 +258,30 @@ namespace BlueMapMigration.Persistence
                 string destination=RevisionPath(profile,revision);File.Move(staging,destination);
                 fault?.Invoke(PersistenceWriteStage.BeforePointerCommit);
                 CommitPointer(folder,profile,revision,verified.PackageSha256);
+                Prune(folder,revision);
                 return verified;
             }
+        }
+        /// <summary>How many revisions and pointer backups each profile keeps; older ones are removed after a successful save.</summary>
+        public const int KeepRevisions=20;
+        // Runs only after the new pointer is committed, never touches the revision it names, and a failure here
+        // never fails the save: the old files simply stay until the next save.
+        static void Prune(string folder,string keep)
+        {
+            try
+            {
+                string revisions=PersistencePaths.Checked(Path.Combine(folder,"revisions"));
+                var packages=Directory.GetFiles(revisions,"*.bmq").Where(path=>RevisionPattern.IsMatch(Path.GetFileNameWithoutExtension(path))&&Path.GetFileNameWithoutExtension(path)!=keep);
+                Remove(packages,KeepRevisions-1);
+                string backups=Path.Combine(folder,"pointer-backups");
+                if(Directory.Exists(backups))Remove(Directory.GetFiles(PersistencePaths.Checked(backups),"*.json").Where(path=>RevisionPattern.IsMatch(Path.GetFileNameWithoutExtension(path))),KeepRevisions);
+            }
+            catch(Exception){} // the pointer is already committed: pruning must never turn a written save into a failed one
+        }
+        static void Remove(IEnumerable<string> paths,int keep)
+        {
+            foreach(string path in paths.Select(path=>new FileInfo(path)).OrderByDescending(info=>info.LastWriteTimeUtc).ThenByDescending(info=>info.Name,StringComparer.Ordinal).Skip(keep).Select(info=>info.FullName))
+                try{File.Delete(path);}catch(Exception){}
         }
         static FileStream Lease(string folder)
         {string path=PersistencePaths.Checked(Path.Combine(folder,".write.lock"));return new FileStream(path,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);}
@@ -269,7 +322,7 @@ namespace BlueMapMigration.Persistence
                     bool first=true;
                     foreach(var pair in data.OrderBy(p=>p.Key,StringComparer.Ordinal))
                     {
-                        var entry=zip.CreateEntry(pair.Key,CompressionLevel.Optimal);using(var target=entry.Open())target.Write(pair.Value,0,pair.Value.Length);
+                        var entry=zip.CreateEntry(pair.Key,CompressionLevel.Fastest);using(var target=entry.Open())target.Write(pair.Value,0,pair.Value.Length);
                         if(first){first=false;fault?.Invoke(PersistenceWriteStage.PackageStarted);}
                     }
                 }

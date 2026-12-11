@@ -322,6 +322,18 @@
       "path": "unity/Assets/BlueMapRoute/Runtime/Session/LivingRouteController.cs"
     },
     {
+      "guid": "6e61d06ab76c4557980534c49f2f8335",
+      "path": "unity/Assets/BlueMapRoute/Runtime/Session/LoadingContract.cs"
+    },
+    {
+      "guid": "36355aff34c54dd89b19a7a274d92993",
+      "path": "unity/Assets/BlueMapRoute/Runtime/Session/LoadingDirector.cs"
+    },
+    {
+      "guid": "e3e3e2bc09b746658b2d5b6b453fd1f7",
+      "path": "unity/Assets/BlueMapRoute/Runtime/Session/LoadingOverlay.cs"
+    },
+    {
       "guid": "fc7544cdb3868c7bbdaa26863ee34a3f",
       "path": "unity/Assets/BlueMapRoute/Runtime/Session/ProfessionsRouteController.cs"
     },

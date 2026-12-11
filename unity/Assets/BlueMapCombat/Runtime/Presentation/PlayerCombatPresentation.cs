@@ -56,7 +56,7 @@ namespace BlueMapMigration.Combat
             {
                 // The swing of the original: an arc around the aim, wider for the combo. Aimed away from the viewer the sword passes behind the hero.
                 float progress=(float)(1-p.AttackTimer/.18),arc=p.ComboSweep?3.8f:2f;
-                PixelSword=Hand(sword,"hand:sword:"+model.State.Get("weapon").AsString()+":"+(p.ComboSweep?"true":"false"),Mathf.Atan2(p.AttackDirection.y,p.AttackDirection.x)-arc*.5f+progress*arc,Mathf.RoundToInt(at.y)+(Row(p.AttackDirection)=="up"?0:3));
+                PixelSword=Hand(sword,SwordId(model.State.Get("weapon").AsString(),p.ComboSweep),Mathf.Atan2(p.AttackDirection.y,p.AttackDirection.x)-arc*.5f+progress*arc,Mathf.RoundToInt(at.y)+(Row(p.AttackDirection)=="up"?0:3));
             }
             if(p.AttackTimer>0&&PixelSword=="")Draw(sword,"generated:sword:"+model.State.Get("weapon").AsString()+":"+(p.ComboSweep?"true":"false")+":"+Row(p.AttackDirection)+":"+Mathf.Clamp((int)((1-p.AttackTimer/.18)*8),0,7),p.AttackDirection,Mathf.RoundToInt(at.y)+3);
             Technique(model,Mathf.RoundToInt(at.y)+4);
@@ -64,18 +64,22 @@ namespace BlueMapMigration.Combat
             {
                 // The string swings out after the shot, as in the original.
                 float progress=(float)(1-p.BowAnim/.25),wobble=Mathf.Sin(progress*22)*(1-progress)*4;
-                PixelBow=Hand(bow,"hand:bow:"+(wobble<-1?"back":wobble>1?"forward":"rest"),Mathf.Atan2(p.BowDirection.y,p.BowDirection.x),Mathf.RoundToInt(at.y)+(Row(p.BowDirection)=="up"?0:3));
+                PixelBow=Hand(bow,wobble<-1?"hand:bow:back":wobble>1?"hand:bow:forward":"hand:bow:rest",Mathf.Atan2(p.BowDirection.y,p.BowDirection.x),Mathf.RoundToInt(at.y)+(Row(p.BowDirection)=="up"?0:3));
             }
             pixelLines?.End();
             if(p.BowAnim>0&&PixelBow=="")Draw(bow,"generated:bow:"+Row(p.BowDirection)+":"+Mathf.Clamp((int)((1-p.BowAnim/.25)*8),0,7),p.BowDirection,Mathf.RoundToInt(at.y)+3);
         }
+        // The id of the held sword picture, joined again only when the weapon or the combo changes (not every drawn step).
+        string swordWeapon;bool swordCombo;string swordId;
+        string SwordId(string weapon,bool combo){if(swordId==null||weapon!=swordWeapon||combo!=swordCombo){swordWeapon=weapon;swordCombo=combo;swordId="hand:sword:"+weapon+":"+(combo?"true":"false");}return swordId;}
         void Line(Vector2[] points,Color color,float width,int order)
         {
             if(PixelLook)
             {
                 if(pixelLines==null)pixelLines=new BlueMapMigration.Completion.PixelLines(root.transform,"hero");
-                var grid=new Vector2[points.Length];for(int i=0;i<grid.Length;i++)grid[i]=FoundationCoordinates.ToUnity(points[i]);
-                pixelLines.Add(grid,color,width/32,false);return;
+                // Every caller passes a fresh array, so it is turned into grid units in place (PixelLines.Add copies it).
+                for(int i=0;i<points.Length;i++)points[i]=FoundationCoordinates.ToUnity(points[i]);
+                pixelLines.Add(points,color,width/32,false);return;
             }
             LineRenderer line;if(lineIndex<lines.Count)line=lines[lineIndex];else{var go=new GameObject("Original player technique draw");go.transform.SetParent(root.transform,false);line=go.AddComponent<LineRenderer>();line.useWorldSpace=false;line.sharedMaterial=catalog.straightMaterial;line.numCapVertices=0;lines.Add(line);}lineIndex++;line.gameObject.SetActive(true);line.positionCount=points.Length;for(int i=0;i<points.Length;i++)line.SetPosition(i,FoundationCoordinates.ToUnity(points[i]));line.startWidth=line.endWidth=width/32;line.startColor=line.endColor=color;line.sortingOrder=order;
         }

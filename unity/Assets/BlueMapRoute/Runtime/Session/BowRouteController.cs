@@ -102,7 +102,8 @@ namespace BlueMapMigration.Route
    }
    return "Getijdenbaai: zandbank bij laagwater, hoge loopbrug altijd open. Gratis leenlijn en veer bij de westelijke steiger.";
   }
-  string MapTitle(string id){var data=repository.Read(id).MapData;return Translate(data.TryGet("name",out var name)?name.AsString():id);}
+  // The world map panel asks this for every region on every GUI event: the static map table answers without a snapshot parse.
+  string MapTitle(string id){var meta=MapMetaTable.Get(repository,id);if(meta!=null)return Translate(meta.NameOr(id));var data=repository.Read(id).MapData;return Translate(data.TryGet("name",out var name)?name.AsString():id);}
   /// <summary>Open the ferry destinations of the nearest dock on this map.</summary>
   public bool OpenNearestVoyage()
   {

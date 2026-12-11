@@ -1,8 +1,10 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using BlueMapMigration.Foundation;
+using LoadingRun = BlueMapMigration.Route.LoadingRun;
 namespace BlueMapMigration.Completion
 {
  /// <summary>
@@ -51,6 +53,9 @@ namespace BlueMapMigration.Completion
   {
    /// <summary>Ground: tiles that cover a cell. Joined: ground tiles drawn where two kinds meet. Details: flat things on the ground. Standing: things sorted by their foot, like figures.</summary>
    public GameObject Root;public int Ground,Joined,Details,Standing,Pages;
+   /// <summary>True when the joined tiles came from the page cache (this map was laid before with exactly these cells).</summary>
+   public bool Cached;
+   internal Entry Entry;internal SpritePool Pool;internal readonly List<SpriteRenderer> Nodes=new List<SpriteRenderer>();
   }
   sealed class Sheet
   {
@@ -60,7 +65,7 @@ namespace BlueMapMigration.Completion
    // One pixel of a kind of ground or of the edge noise; x and y run from the top left and repeat.
    public Color32 At(int kind,int x,int y)=>Pixels[kind][(Period-1-(y&(Period-1)))*Period+(x&(Period-1))];
   }
-  static Sheet sheet;
+  static Sheet sheet;static PixelArtLibrary sheetLibrary;
   static IReadOnlyList<Sprite> Frames(string id,int count,int width,int height)
   {
    if(!PixelArtLibrary.Shared.TryFrames(id,out var frames)||frames.Count!=count||frames[0].rect.width!=width||frames[0].rect.height!=height)throw new InvalidDataException("Sheet of the new look is missing or has another size: "+id);
@@ -68,7 +73,10 @@ namespace BlueMapMigration.Completion
   }
   static Sheet Load()
   {
-   if(sheet!=null)return sheet;
+   var library=PixelArtLibrary.Shared;
+   if(sheet!=null&&ReferenceEquals(sheetLibrary,library))return sheet;
+   // A library loaded anew (after a failed load) has new pictures: what was cut from the old one goes.
+   if(sheet!=null){Clear();foreach(var plain in sheet.Plain.Values)Drop(plain);sheet=null;}
    var loaded=new Sheet();var whole=new Dictionary<Texture2D,Color32[]>();
    for(int i=0;i<=Noise;i++)
    {
@@ -117,7 +125,7 @@ namespace BlueMapMigration.Completion
    loaded.LakePost=Frames("objects:lakepost",2,Tile,96);loaded.LakeLily=Frames("objects:lakelily",4,Tile,Tile);
    // The steam peak: the rock face under a terrace (four upper tiles, four lower ones) and the stairs in the path.
    loaded.PeakFace=Frames("objects:peakface",8,Tile,Tile);loaded.PeakStairs=Frames("objects:peakstairs",2,Tile,Tile);
-   return sheet=loaded;
+   sheetLibrary=library;return sheet=loaded;
   }
   /// <summary>The whole tree of the new look (trunk and crown) for one of the original crown variants; PineVariant and up is the pine in the snow, WillowVariant and up the willow in the marsh.</summary>
   public const int PineVariant=8,WillowVariant=16;
@@ -129,9 +137,123 @@ namespace BlueMapMigration.Completion
   static bool IsVaultFloor(string name)=>name=="ruin_floor"||name=="ruin_cracked"||name=="ruin_pillar";
   static bool IsWall(string name)=>name=="house_wall"||name=="house_window"||name=="door";
   static bool IsArenaWall(string name)=>name=="arena_wall"||name=="arena_gate"||name=="arena_arch";
-  public static Result Build(Transform parent,FoundationWorldSnapshot snapshot,string[] tileNames,Material material)
+  /// <summary>Lays the new ground for one map in one go (probes and the synchronous loads): the same steps as BuildRoutine, run in place.</summary>
+  public static Result Build(Transform parent,FoundationWorldSnapshot snapshot,string[] tileNames,Material material)=>Build(parent,snapshot,tileNames,material,null);
+  public static Result Build(Transform parent,FoundationWorldSnapshot snapshot,string[] tileNames,Material material,SpritePool pool)
+  {Result result=null;LoadingRun.RunToCompletion(BuildRoutine(parent,snapshot,tileNames,material,laid=>result=laid,pool));return result;}
+  /// <summary>
+  /// Lays the new ground for one map over several frames: yields a float (progress between from and to) whenever the time
+  /// slice is used up, which the loading stages read as "progress, then a frame". done hears the result at the end.
+  /// The joined tiles and their pages come from the page cache when this map and scenario with exactly these cells were laid before.
+  /// </summary>
+  public static IEnumerator BuildRoutine(Transform parent,FoundationWorldSnapshot snapshot,string[] tileNames,Material material,Action<Result> done,SpritePool pool=null,float from=0,float to=1,LoadingRun.Slice slice=null)
   {
-   var art=Load();var result=new Result{Root=new GameObject("New look: ground and objects")};result.Root.transform.SetParent(parent,false);
+   if(snapshot==null)throw new ArgumentNullException(nameof(snapshot));if(tileNames==null)throw new ArgumentNullException(nameof(tileNames));if(done==null)throw new ArgumentNullException(nameof(done));
+   slice=slice??new LoadingRun.Slice();
+   // The library is normally warmed before (title screen or loading stage); if not, it is filled here over frames instead of in one go.
+   float start=from;
+   if(!PixelArtLibrary.Warm)
+   {
+    start=from+(to-from)*.4f;var warm=PixelArtLibrary.WarmupAsync();
+    while(warm.MoveNext())if(warm.Current is float part){yield return from+(start-from)*part;slice.Restart();}
+   }
+   var art=Load();
+   int width=snapshot.Width,height=snapshot.Height;var cells=Signature(snapshot,width,height);
+   var entry=Find(snapshot,tileNames,cells);bool cached=entry!=null;
+   float placing=start;
+   if(cached)CacheHits++;
+   else
+   {
+    CacheMisses++;entry=new Entry{Map=snapshot.MapId,Scenario=snapshot.ScenarioId,Cells=cells,Names=tileNames,Library=sheetLibrary};
+    placing=start+(to-start)*.75f;
+    yield return Plan(entry,art,snapshot,tileNames,slice,start,placing);
+    if(entry.Placements==null)throw new InvalidOperationException("The new ground was not laid: "+snapshot.MapId);
+    cache.Add(entry);
+   }
+   entry.Used=++useClock;
+   var result=new Result{Root=new GameObject("New look: ground and objects"),Ground=entry.Ground,Joined=entry.Joined,Details=entry.Details,Standing=entry.Standing,Pages=entry.Textures.Count,Cached=cached,Entry=entry,Pool=pool};
+   result.Root.transform.SetParent(parent,false);
+   var owner=result.Root.AddComponent<Owned>();owner.Entry=entry;entry.Owners.Add(owner);
+   Trim();
+   var placements=entry.Placements;var root=result.Root.transform;
+   for(int i=0;i<placements.Length;i++)
+   {
+    var place=placements[i];var renderer=pool!=null?pool.Take(root,"New look tile"):SpritePool.Make(root,"New look tile");
+    renderer.transform.localPosition=place.At;renderer.sprite=place.Sprite;renderer.sharedMaterial=material;renderer.sortingOrder=place.Order;result.Nodes.Add(renderer);
+    if(slice.Due&&i+1<placements.Length){yield return placing+(to-placing)*(i+1f)/placements.Length;slice.Restart();}
+   }
+   done(result);
+  }
+  /// <summary>Gives the nodes of a laid ground back to its pool and lets go of its cached pages; destroy the root afterwards.</summary>
+  public static void Release(Result result)
+  {
+   if(result==null)return;
+   if(result.Pool!=null)foreach(var node in result.Nodes)result.Pool.Give(node);
+   result.Nodes.Clear();
+   if(result.Root!=null){var owner=result.Root.GetComponent<Owned>();if(owner!=null)owner.Release();}
+   Sweep();
+  }
+  // ---- The page cache: the joined tiles of recently laid maps, so going back (or rebuilding in place) does not compose them again.
+  /// <summary>How many laid maps the cache keeps, and how many 1024x1024 pages (4 MB each on the GPU) at most; maps in use are never dropped.</summary>
+  public static int CacheCapacity=8,PageBudget=24;
+  public static int CacheHits {get;private set;}
+  public static int CacheMisses {get;private set;}
+  public static int CachedMaps=>cache.Count;
+  public static int CachedPages{get{int pages=0;foreach(var entry in cache)pages+=entry.Textures.Count;return pages;}}
+  /// <summary>Drops every cached map (pages in use stay until their ground is put away) and the counters; for probes between cases.</summary>
+  public static void Clear()
+  {
+   foreach(var entry in cache){entry.Evicted=true;evicted.Add(entry);}
+   cache.Clear();CacheHits=CacheMisses=0;Sweep();
+  }
+  internal struct Placement{public Sprite Sprite;public Vector2 At;public int Order;}
+  internal sealed class Entry
+  {
+   public string Map,Scenario;public int[] Cells;public string[] Names;public PixelArtLibrary Library;public Placement[] Placements;
+   public int Ground,Joined,Details,Standing;public long Used;public bool Evicted;
+   public readonly List<Texture2D> Textures=new List<Texture2D>();public readonly List<Sprite> Sprites=new List<Sprite>();public readonly List<Owned> Owners=new List<Owned>();
+   public bool InUse{get{Owners.RemoveAll(owner=>owner==null||owner.Released);return Owners.Count>0;}}
+   public void Free(){foreach(var sprite in Sprites)Drop(sprite);foreach(var texture in Textures)Drop(texture);Sprites.Clear();Textures.Clear();Placements=Array.Empty<Placement>();}
+  }
+  static readonly List<Entry> cache=new List<Entry>(),evicted=new List<Entry>();static long useClock;
+  static void Drop(UnityEngine.Object item){if(item==null)return;if(Application.isPlaying)UnityEngine.Object.Destroy(item);else UnityEngine.Object.DestroyImmediate(item);}
+  static int[] Signature(FoundationWorldSnapshot snapshot,int width,int height)
+  {
+   var cells=snapshot.TerrainCells;var signature=new int[2+cells.Count*4];signature[0]=width;signature[1]=height;int at=2;
+   foreach(var cell in cells){signature[at++]=cell.X;signature[at++]=cell.Y;signature[at++]=cell.AtlasX;signature[at++]=cell.AtlasY;}
+   return signature;
+  }
+  static Entry Find(FoundationWorldSnapshot snapshot,string[] tileNames,int[] cells)
+  {
+   foreach(var entry in cache)
+   {
+    if(entry.Map!=snapshot.MapId||entry.Scenario!=snapshot.ScenarioId||!ReferenceEquals(entry.Library,sheetLibrary)||entry.Cells.Length!=cells.Length)continue;
+    if(!ReferenceEquals(entry.Names,tileNames)&&(entry.Names.Length!=tileNames.Length||!SameNames(entry.Names,tileNames)))continue;
+    bool same=true;for(int i=0;i<cells.Length&&same;i++)same=entry.Cells[i]==cells[i];
+    if(same)return entry;
+   }
+   return null;
+  }
+  static bool SameNames(string[] a,string[] b){for(int i=0;i<a.Length;i++)if(!string.Equals(a[i],b[i],StringComparison.Ordinal))return false;return true;}
+  /// <summary>Keeps the cache within its size: the least recently laid maps that nothing shows go first.</summary>
+  static void Trim()
+  {
+   while(cache.Count>CacheCapacity||CachedPages>PageBudget)
+   {
+    Entry oldest=null;foreach(var entry in cache)if(!entry.InUse&&(oldest==null||entry.Used<oldest.Used))oldest=entry;
+    if(oldest==null)break;
+    cache.Remove(oldest);oldest.Evicted=true;evicted.Add(oldest);
+   }
+   Sweep();
+  }
+  /// <summary>Frees dropped maps once no laid ground shows them any more.</summary>
+  static void Sweep(){for(int i=evicted.Count-1;i>=0;i--)if(!evicted[i].InUse){evicted[i].Free();evicted.RemoveAt(i);}}
+  static IEnumerator Plan(Entry entry,Sheet art,FoundationWorldSnapshot snapshot,string[] tileNames,LoadingRun.Slice slice,float from,float to)
+  {
+   // A failed or abandoned plan frees the pages it made so far (the finally runs when an exception leaves MoveNext).
+   bool planned=false;
+   try
+   {
    int width=snapshot.Width,height=snapshot.Height;var ranks=new int[width*height];var names=new string[width*height];for(int i=0;i<ranks.Length;i++){ranks[i]=-1;names[i]="";}
    foreach(var cell in snapshot.TerrainCells)if(cell.X>=0&&cell.Y>=0&&cell.X<width&&cell.Y<height){names[cell.Y*width+cell.X]=tileNames[cell.AtlasX];ranks[cell.Y*width+cell.X]=Rank(tileNames[cell.AtlasX]);}
    string NameAt(int x,int y)=>x<0||y<0||x>=width||y>=height?"":names[y*width+x];
@@ -167,10 +289,13 @@ namespace BlueMapMigration.Completion
     int x=i%width,y=i/width;bool Beside(int kind)=>Rank(NameAt(x-1,y))==kind||Rank(NameAt(x+1,y))==kind||Rank(NameAt(x,y-1))==kind||Rank(NameAt(x,y+1))==kind;
     if(Beside(Grass))ranks[i]=Grass;else if(Beside(Cave))ranks[i]=Cave;
    }
-   var joined=new Dictionary<long,Sprite>();var pages=new List<Texture2D>();Color32[] page=null;int slot=0;
+   var joined=new Dictionary<long,Sprite>();var pages=entry.Textures;var placed=new List<Placement>(snapshot.TerrainCells.Count+64);Color32[] page=null;int slot=0;int done=0,total=snapshot.TerrainCells.Count;
+   void Add(Sprite sprite,Vector2 point,int order)=>placed.Add(new Placement{Sprite=sprite,At=point,Order=order});
    void Flush(){if(page==null)return;pages[pages.Count-1].SetPixels32(page);pages[pages.Count-1].Apply(false,true);page=null;}
    foreach(var cell in snapshot.TerrainCells)
    {
+    // Joining is the slow part: give the picture a frame whenever the time slice is used up.
+    if(slice.Due){yield return from+(to-from)*done/Math.Max(1,total);slice.Restart();}done++;
     if(cell.X<0||cell.Y<0||cell.X>=width||cell.Y>=height)continue;
     int rank=ranks[cell.Y*width+cell.X];string name=tileNames[cell.AtlasX];
     Vector2 at=FoundationCoordinates.TileCenter(cell.X,cell.Y);
@@ -209,7 +334,7 @@ namespace BlueMapMigration.Completion
      {
       whole=art.DeepFloor[((IsDeepWall(NameAt(cell.X,cell.Y-1))?1:0)+(IsDeepWall(NameAt(cell.X-1,cell.Y))?2:0))*16+(cell.Y&3)*4+(cell.X&3)];
       if(name=="rune_pad")front=art.DeepPad[cell.AtlasY&3];
-      else if(name=="void_crystal"){Node(result.Root.transform,art.DeepCrystal[cell.AtlasY&1],at,cell.Y*32+28,material);result.Standing++;}
+      else if(name=="void_crystal"){Add(art.DeepCrystal[cell.AtlasY&1],at,cell.Y*32+28);entry.Standing++;}
      }
      else if(deep&&name=="void_wall"){string lower=NameAt(cell.X,cell.Y+1);whole=lower=="void_wall"||lower==""?art.DeepTop[(cell.Y&3)*4+(cell.X&3)]:art.DeepFace[cell.X&3];}
      else if(tidal&&name=="ad_wetstone")whole=art.TidalFloor[((NameAt(cell.X,cell.Y-1)=="ad_seawall"?1:0)+(NameAt(cell.X-1,cell.Y)=="ad_seawall"?2:0))*16+(cell.Y&3)*4+(cell.X&3)];
@@ -241,7 +366,7 @@ namespace BlueMapMigration.Completion
      {
       whole=art.VaultFloor[((NameAt(cell.X,cell.Y-1)=="ruin_wall"?1:0)+(NameAt(cell.X-1,cell.Y)=="ruin_wall"?2:0))*16+(cell.Y&3)*4+(cell.X&3)];
       if(name=="ruin_cracked")front=art.VaultCrack[cell.AtlasY&3];
-      else if(name=="ruin_pillar"){Node(result.Root.transform,art.VaultPillar[(cell.X*7+cell.Y*3)%4==0?1:0],at,cell.Y*32+28,material);result.Standing++;}
+      else if(name=="ruin_pillar"){Add(art.VaultPillar[(cell.X*7+cell.Y*3)%4==0?1:0],at,cell.Y*32+28);entry.Standing++;}
      }
      else if(name=="ruin_wall"){string below=NameAt(cell.X,cell.Y+1);whole=below=="ruin_wall"||below==""?art.VaultWall[(cell.Y&3)*4+(cell.X&3)]:art.VaultFace[cell.X&3];}
      else if(name=="ruin_stairs"&&(IsVaultFloor(NameAt(cell.X-1,cell.Y))||IsVaultFloor(NameAt(cell.X+1,cell.Y))||IsVaultFloor(NameAt(cell.X,cell.Y-1))||IsVaultFloor(NameAt(cell.X,cell.Y+1))))whole=art.RuinStairs[0];
@@ -257,8 +382,8 @@ namespace BlueMapMigration.Completion
      else if(stadium&&name=="arena_gate")whole=art.ArenaGate[0];
      else if(stadium&&name=="arena_arch")whole=art.ArenaArch[0];
      if(whole==null)continue;
-     Node(result.Root.transform,whole,at,GroundOrder,material);result.Ground++;
-     if(front!=null){Node(result.Root.transform,front,at,DetailOrder,material);result.Details++;}
+     Add(whole,at,GroundOrder);entry.Ground++;
+     if(front!=null){Add(front,at,DetailOrder);entry.Details++;}
      continue;
     }
     // The eight neighbours that stand higher: four bits each, 0 for none, otherwise the neighbour's rank.
@@ -292,38 +417,33 @@ namespace BlueMapMigration.Completion
       int column=slot%PageTiles,row=slot/PageTiles;slot++;
       Compose(art,rank,ring,cell.X,cell.Y,page,column*Tile,row*Tile);
       ground=Sprite.Create(pages[pages.Count-1],new Rect(column*Tile,row*Tile,Tile,Tile),new Vector2(.5f,.5f),Tile,0,SpriteMeshType.FullRect);
-      ground.name="terrain:joined:"+Kinds[rank];joined.Add(key,ground);
+      ground.name="terrain:joined:"+Kinds[rank];joined.Add(key,ground);entry.Sprites.Add(ground);
      }
-     result.Joined++;
+     entry.Joined++;
     }
-    Node(result.Root.transform,ground,at,GroundOrder,material);result.Ground++;
+    Add(ground,at,GroundOrder);entry.Ground++;
     // On a snow map with rock the snow lies in terraces: under each terrace the rock shows its face, two tiles high, and where the path (two tiles wide) climbs through the rock lie stairs.
     if(snowy&&name=="cave_wall")
     {
      string up=NameAt(cell.X,cell.Y-1),higher=NameAt(cell.X,cell.Y-2);bool first=up!="cave_wall"&&up!="",second=up=="cave_wall"&&higher!="cave_wall"&&higher!="";
-     if(first||second){Node(result.Root.transform,art.PeakFace[(first?0:4)+(cell.X&3)],at,DetailOrder,material);result.Details++;}
+     if(first||second){Add(art.PeakFace[(first?0:4)+(cell.X&3)],at,DetailOrder);entry.Details++;}
     }
-    if(snowy&&name=="path"){string west=NameAt(cell.X-1,cell.Y),east=NameAt(cell.X+1,cell.Y);if((west=="cave_wall"||east=="cave_wall")&&(west=="cave_wall"||west=="path")&&(east=="cave_wall"||east=="path")){Node(result.Root.transform,art.PeakStairs[cell.Y&1],at,DetailOrder,material);result.Details++;}}
+    if(snowy&&name=="path"){string west=NameAt(cell.X-1,cell.Y),east=NameAt(cell.X+1,cell.Y);if((west=="cave_wall"||east=="cave_wall")&&(west=="cave_wall"||west=="path")&&(east=="cave_wall"||east=="path")){Add(art.PeakStairs[cell.Y&1],at,DetailOrder);entry.Details++;}}
     // In the tidal hollow the sea lies lower than the stone: under a floor the edge of the quay shows, under a wall the water washes against it.
-    if(tidal&&name=="ce_sea"){string over=NameAt(cell.X,cell.Y-1);if(over=="ad_wetstone"||over=="ad_seawall"){Node(result.Root.transform,(over=="ad_wetstone"?art.TidalQuay:art.TidalWash)[cell.X&3],at,DetailOrder,material);result.Details++;}}
+    if(tidal&&name=="ce_sea"){string over=NameAt(cell.X,cell.Y-1);if(over=="ad_wetstone"||over=="ad_seawall"){Add((over=="ad_wetstone"?art.TidalQuay:art.TidalWash)[cell.X&3],at,DetailOrder);entry.Details++;}}
     IReadOnlyList<Sprite> flat=name=="grass_flowers"?art.Flowers:name=="grass_tufts"?art.Tufts:name=="snow_tufts"?art.SnowTufts:name=="dune_tufts"?art.DuneTufts:name=="marsh_tufts"?art.MarshTufts:name=="snow_bush"?art.SnowBush:name=="bush"?art.Bush:name=="rock"?(snowy?art.SnowRock:art.Rock):name=="crate"?art.Crate:name=="fence"?art.Fence:name=="well"?art.Well:name=="cave_mouth"?art.CaveMouth:name=="cave_crystal"?art.CaveCrystal:name=="stalagmite"?art.Stalagmite:name=="meer_lelie"?art.LakeLily:null;
-    if(flat!=null){Node(result.Root.transform,flat[cell.AtlasY%flat.Count],at,DetailOrder,material);result.Details++;}
+    if(flat!=null){Add(flat[cell.AtlasY%flat.Count],at,DetailOrder);entry.Details++;}
     // A dead tree is taller than its tile, so it is sorted by its foot like a figure. A living tree is the crown that PlayerWorld already has.
-    else if(name=="dead_tree"){Node(result.Root.transform,art.DeadTree[cell.AtlasY&1],at,cell.Y*32+28,material);result.Standing++;}
-    else if(name=="cactus"){Node(result.Root.transform,art.Cactus[cell.AtlasY&1],at,cell.Y*32+28,material);result.Standing++;}
-    else if(name=="reed"){Node(result.Root.transform,art.Reed[cell.AtlasY&3],at,cell.Y*32+28,material);result.Standing++;}
+    else if(name=="dead_tree"){Add(art.DeadTree[cell.AtlasY&1],at,cell.Y*32+28);entry.Standing++;}
+    else if(name=="cactus"){Add(art.Cactus[cell.AtlasY&1],at,cell.Y*32+28);entry.Standing++;}
+    else if(name=="reed"){Add(art.Reed[cell.AtlasY&3],at,cell.Y*32+28);entry.Standing++;}
     // In the lake the reeds and the mooring posts stand in the water.
-    else if(name=="meer_reeds"){Node(result.Root.transform,art.Reed[cell.AtlasY&3],at,cell.Y*32+28,material);result.Standing++;}
-    else if(name=="meer_paal"){Node(result.Root.transform,art.LakePost[cell.AtlasY&1],at,cell.Y*32+28,material);result.Standing++;}
+    else if(name=="meer_reeds"){Add(art.Reed[cell.AtlasY&3],at,cell.Y*32+28);entry.Standing++;}
+    else if(name=="meer_paal"){Add(art.LakePost[cell.AtlasY&1],at,cell.Y*32+28);entry.Standing++;}
    }
-   Flush();result.Pages=pages.Count;
-   var owner=result.Root.AddComponent<Owned>();owner.Textures.AddRange(pages);owner.Sprites.AddRange(joined.Values);
-   return result;
-  }
-  static void Node(Transform parent,Sprite sprite,Vector2 at,int order,Material material)
-  {
-   var node=new GameObject("New look tile");node.transform.SetParent(parent,false);node.transform.localPosition=at;
-   var renderer=node.AddComponent<SpriteRenderer>();renderer.sprite=sprite;renderer.sharedMaterial=material;renderer.sortingOrder=order;
+   Flush();entry.Placements=placed.ToArray();planned=true;
+   }
+   finally{if(!planned)entry.Free();}
   }
   /// <summary>Draws one tile where a higher kind of ground grows into this one. Rows in the page run upward.
   /// Style 2: it decides per drawn pixel, a block of 2x2 texture pixels, so no edge falls between two drawn pixels.</summary>
@@ -377,11 +497,48 @@ namespace BlueMapMigration.Completion
     colour.a=255;int top=(bottom+Tile-1-py)*stride+left+px;page[top]=page[top+1]=page[top-stride]=page[top-stride+1]=colour;
    }
   }
-  /// <summary>Frees the pictures made for one map when that map is put away.</summary>
-  sealed class Owned:MonoBehaviour
+  /// <summary>Holds the cached pages of one laid ground while it is shown; destroying the ground (or Release) lets go of them.</summary>
+  internal sealed class Owned:MonoBehaviour
   {
-   public readonly List<Texture2D> Textures=new List<Texture2D>();public readonly List<Sprite> Sprites=new List<Sprite>();
-   void OnDestroy(){foreach(var sprite in Sprites)if(sprite!=null)Destroy(sprite);foreach(var texture in Textures)if(texture!=null)Destroy(texture);}
+   internal Entry Entry;internal bool Released;
+   internal void Release(){if(Released)return;Released=true;Entry?.Owners.Remove(this);}
+   void OnDestroy(){Release();Sweep();}
   }
+ }
+ /// <summary>
+ /// Plain sprite nodes kept for the next map instead of being destroyed and made again: one inactive parent holds the free ones.
+ /// A node that got extra components or children is destroyed instead of being reused, so a reused node is always a plain one.
+ /// </summary>
+ public sealed class SpritePool
+ {
+  public const int Limit=16384;
+  readonly Transform root;readonly Stack<SpriteRenderer> free=new Stack<SpriteRenderer>();
+  public SpritePool(Transform owner,string name="Pooled sprites"){var holder=new GameObject(name);holder.SetActive(false);holder.transform.SetParent(owner,false);root=holder.transform;}
+  public int Free=>free.Count;
+  public int Reused {get;private set;}
+  public static SpriteRenderer Make(Transform parent,string name){var node=new GameObject(name);node.transform.SetParent(parent,false);return node.AddComponent<SpriteRenderer>();}
+  /// <summary>A plain node under parent, at the origin, white, unflipped, without sprite or material (the caller sets those).</summary>
+  public SpriteRenderer Take(Transform parent,string name)
+  {
+   while(free.Count>0)
+   {
+    var renderer=free.Pop();if(renderer==null)continue;
+    var node=renderer.gameObject;var transform=renderer.transform;transform.SetParent(parent,false);
+    if(node.name!=name)node.name=name;node.layer=0;if(!node.activeSelf)node.SetActive(true);
+    transform.localPosition=Vector3.zero;transform.localRotation=Quaternion.identity;transform.localScale=Vector3.one;
+    renderer.enabled=true;renderer.color=Color.white;renderer.flipX=false;renderer.flipY=false;renderer.sortingLayerID=0;renderer.drawMode=SpriteDrawMode.Simple;renderer.maskInteraction=SpriteMaskInteraction.None;
+    Reused++;return renderer;
+   }
+   return Make(parent,name);
+  }
+  /// <summary>Takes a node back; it waits, inactive, for the next Take.</summary>
+  public void Give(SpriteRenderer renderer)
+  {
+   if(renderer==null)return;var node=renderer.gameObject;
+   if(root==null||free.Count>=Limit||renderer.transform.childCount>0||node.GetComponentCount()!=2){node.SetActive(false);UnityEngine.Object.Destroy(node);return;}
+   renderer.sprite=null;renderer.transform.SetParent(root,false);free.Push(renderer);
+  }
+  /// <summary>Destroys the free nodes (the pool keeps working).</summary>
+  public void Clear(){while(free.Count>0){var renderer=free.Pop();if(renderer!=null)UnityEngine.Object.Destroy(renderer.gameObject);}}
  }
 }

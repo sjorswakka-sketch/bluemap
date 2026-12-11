@@ -88,8 +88,36 @@ namespace BlueMapMigration.Foundation
         public double PlayTime { get => Get("play_time").AsDouble(); set => Set("play_time", Number(value)); }
         public double DayTime { get => Get("day_time").AsDouble(); set => Set("day_time", Number(value)); }
         public long DayCount { get => Get("day_count").AsInt64(); set => Set("day_count", Integer(value)); }
-        public long Count(string item) => Get("inventory").TryGet(item, out var value) ? value.AsInt64() : 0;
-        public bool Flag(string flag) => Get("flags").TryGet(flag, out var value) && value.AsBool();
+        public long Count(string item) => Lookup(ref inventoryIndex, Get("inventory"), item, out var value) ? value.AsInt64() : 0;
+        public bool Flag(string flag) => Lookup(ref flagIndex, Get("flags"), flag, out var value) && value.AsBool();
+        /// <summary>
+        /// Key index over one immutable flags or inventory value, rebuilt only when that field is replaced, so the many
+        /// per-frame flag questions no longer walk the whole list. It answers exactly as TryGet: the first string key wins.
+        /// </summary>
+        private sealed class KeyIndex
+        {
+            public readonly FoundationValue For;
+            public readonly Dictionary<string, FoundationValue> Map;
+            public KeyIndex(FoundationValue source)
+            {
+                For = source; Map = new Dictionary<string, FoundationValue>(source.Entries.Count, StringComparer.Ordinal);
+                var entries = source.Entries;
+                for (int i = 0; i < entries.Count; i++)
+                {
+                    var key = entries[i].Key;
+                    if ((key.Kind == "string" || key.Kind == "string_name") && key.Scalar != null && !Map.ContainsKey(key.Scalar)) Map.Add(key.Scalar, entries[i].Value);
+                }
+            }
+        }
+        private KeyIndex flagIndex, inventoryIndex;
+        private static bool Lookup(ref KeyIndex index, FoundationValue source, string key, out FoundationValue value)
+        {
+            if (key == null) return source.TryGet(key, out value);
+            var known = index;
+            // Published whole, so a reader never sees a map that belongs to another value.
+            if (known == null || !ReferenceEquals(known.For, source)) index = known = new KeyIndex(source);
+            return known.Map.TryGetValue(key, out value);
+        }
         public string QuestState(string quest) => Get("quests").TryGet(quest, out var value) ? value.Require("state").AsString() : "none";
         public long QuestStep(string quest) => Get("quests").TryGet(quest, out var value) ? value.Require("step").AsInt64() : -1;
         public long MaxHp => checked(5 + Count("heart_container"));

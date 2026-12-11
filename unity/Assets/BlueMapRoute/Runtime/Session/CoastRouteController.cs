@@ -216,7 +216,7 @@ namespace BlueMapMigration.Route
      coastWorkTime+=delta;
      if(coastWorkKind=="repair"&&coastWorkTime>=1.8)
      {
-      coastWorkTarget=null;var b=new AreaBatch(this);CoastFinish(b,"ad_wheel");b.Sound("ad_water");b.Run();state.Position=PositionValue(World.Position);TryTravel("tidal_hollow","start",true);OnSaveRequested();
+      coastWorkTarget=null;var b=new AreaBatch(this);CoastFinish(b,"ad_wheel");b.Sound("ad_water");b.Run();state.Position=PositionValue(World.Position);TravelThen("tidal_hollow","start",true,ok=>OnSaveRequested());
      }
      else if(coastWorkKind=="cross"&&coastWorkTime>=1.2)
      {

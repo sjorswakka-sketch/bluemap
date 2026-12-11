@@ -1,6 +1,9 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
+using BlueMapMigration.Completion;
 using BlueMapMigration.Foundation;
 using BlueMapMigration.Player;
 using BlueMapMigration.Persistence;
@@ -22,7 +25,7 @@ namespace BlueMapMigration.Route
         public InventoryPickup Pickup;
     }
     // One live adventure owns one source state and one session. Imported parents are never edited.
-    public sealed partial class RouteWorldController : MonoBehaviour
+    public sealed partial class RouteWorldController : MonoBehaviour, ILoadingRoutines
     {
         public static readonly string[] Maps={"arena","arena_hall","cave","coast","coast_workshop","dauwbos","depths1","depths2","dorstvallei","fisher_hut","forest","forest_edge","gull_island","harbor","headland","ijsdal","inn","kruipmoeras","lake","library","mistgarden","player_home","prismamine","reedvault","resonance","ridgepass","river_mouth","ruins","shop","smithy","steampeak","sunwell","temple","tidal_hollow","tide_cove","village","watchyard"};
         public WorldAccessModel Access {get;private set;}
@@ -30,7 +33,8 @@ namespace BlueMapMigration.Route
         public IReadOnlyList<FoundationValue> VoyageRoutes=>boat==null?Array.Empty<FoundationValue>():Access.BoatRoutes(boat.Fields);
         public double VoyageProgress=>Math.Min(1,voyageTime/2.2);
         public long NativeTransitions {get;private set;}
-        public string DestinationName(string map)=>Translate(repository.Read(map).MapData.Require("name").AsString());
+        // The name comes from the small map table (no snapshot parse while standing near a passage); unknown maps still fail as Read does.
+        public string DestinationName(string map){var meta=MapMetaTable.Get(repository,map);return Translate(meta!=null?meta.RequireName():repository.Read(map).MapData.Require("name").AsString());}
         private RouteTarget boat,linkedDoor;
         private string linkedDoorMap="";
         private string boatMap="";
@@ -84,7 +88,10 @@ namespace BlueMapMigration.Route
         private readonly List<double> itemNoticeLives=new List<double>();
         private sealed class Portal {public Rect Bounds;public string Map,Spawn,Locked;public FoundationValue Conditions;public bool Armed;public double Hint;}
         public void Initialize(PlayerWorld world,Camera camera,Phase6Catalog catalog,bool automated)
-        {World=world;Camera=camera;Catalog=catalog;Automated=automated;repository=FoundationWorldRepository.LoadRequired();localization=new Phase6Localization(catalog);Hud=new RouteHUD(this);Application.wantsToQuit+=WantsToQuit;}
+        {
+            World=world;Camera=camera;Catalog=catalog;Automated=automated;repository=FoundationWorldRepository.LoadRequired();localization=new Phase6Localization(catalog);Hud=new RouteHUD(this);Application.wantsToQuit+=WantsToQuit;
+            loader=new LoadingDirector{Locale=()=>Locale};var overlay=gameObject.AddComponent<LoadingOverlay>();overlay.Director=loader;overlay.Allowed=!automated||LoadingRun.PerfProbeRequested;
+        }
         public string T(string nl,string en)=>Locale=="en"?en:nl;
         public string BindingLabel(string action)
         {
@@ -99,53 +106,204 @@ namespace BlueMapMigration.Route
         public string AreaName=>Session?.Current==null?"":Translate(Session.Current.MapData.TryGet("name",out var name)?name.AsString():Gameplay.State.MapId);
         private static FoundationValue PositionValue(Vector2 p)=>FoundationValue.Array(new[]{FoundationValue.Number(p.x),FoundationValue.Number(p.y)});
         private static Vector2 Position(FoundationValue v)=>new Vector2((float)v.Items[0].AsDouble(),(float)v.Items[1].AsDouble());
-        public bool BeginNew(PersistenceCoordinator coordinator)
+        // --- Loading: one stage list per load, two drivers -------------------------------------------------------------
+        // BeginNew, BeginContinue, Begin and TryTravel run their stage list in place (LoadingRun.RunStages): probes and every
+        // synchronous caller read the world on the next line exactly as before. StartBegin, RequestTravel and the ILoadingRoutines
+        // routines run the very same lists as a coroutine behind the LoadingDirector (fade, loading screen, a frame between stages).
+        // Only the waits differ: a routine lets frames pass while worker parses finish, the synchronous driver never waits.
+        // Work that the first frames after arrival used to do lazily (style ground, place builds) is pulled into a stage only for the
+        // routine; in place it stays lazy, so the probes see the same order of work as before.
+        private LoadingDirector loader;
+        private int routineDepth;
+        private const string LoadOwner="route_loading";
+        private FoundationGameState lockedState;
+        /// <summary>The state of the routine load in progress or the last one (ILoadingRoutines).</summary>
+        public LoadingState Loading=>loader?.State;
+        /// <summary>The fade and loading screen of this route (read by the overlay; probes may read its counters).</summary>
+        public LoadingDirector Loader=>loader;
+        /// <summary>True while a routine load (fade, stages, fade back) runs; ticks, HUD and other loads wait for it.</summary>
+        public bool LoadInProgress=>routineDepth>0;
+        /// <summary>True while a background save is still being written (for a small disk icon).</summary>
+        public bool SaveInProgress=>Persistence!=null&&Persistence.SavePending;
+        public bool BeginNew(PersistenceCoordinator coordinator)=>RunSync(LoadingKind.NewGame,"",BeginStages(coordinator,true,false));
+        public bool BeginContinue(PersistenceCoordinator coordinator)=>RunSync(LoadingKind.Continue,"",BeginStages(coordinator,false,false));
+        private bool Begin(PersistenceCoordinator coordinator)=>RunSync(LoadingKind.Continue,"",AdventureStages(coordinator,false,false));
+        private static bool RunSync(LoadingKind kind,string title,IReadOnlyList<LoadingStage> stages)=>LoadingRun.RunStages(kind,title,stages,new LoadingState());
+        /// <summary>
+        /// New game or Continue for the player: hides nothing itself, runs BeginRoutine behind the loading screen and calls started(result)
+        /// while the screen is still covered. Automated runs (and an inactive route) use the synchronous BeginNew/BeginContinue.
+        /// Returns false only when another load is still running.
+        /// </summary>
+        public bool StartBegin(PersistenceCoordinator coordinator,bool fresh,Action<bool> started=null)
         {
-            if(Running&&!Save())return false;
-            var game=RouteGameplay.NewGame(repository);
-            var initial=repository.Read("village");game.State.Position=PositionValue((initial.Arrivals.FirstOrDefault(v=>v.Name=="start")??initial.Arrivals[0]).Resolved);
-            if(coordinator.HasProfile&&coordinator.Current.Snapshot.State.TryGet("achievements",out var achievements))game.State.Set("achievements",achievements);
-            if(!coordinator.CreateRouteCopy(game.State.Snapshot(),false)){ShowMessage(coordinator.Status);return false;}
-            if(!Begin(coordinator))return false;if(!Automated)OpenIntro();return true;
+            if(coordinator==null)throw new ArgumentNullException(nameof(coordinator));
+            if(Automated||!isActiveAndEnabled){bool ok=fresh?BeginNew(coordinator):BeginContinue(coordinator);started?.Invoke(ok);return true;}
+            if(LoadInProgress)return false;
+            StartCoroutine(BeginRun(coordinator,fresh,started));return true;
         }
-        public bool BeginContinue(PersistenceCoordinator coordinator)
+        public IEnumerator BeginRoutine(PersistenceCoordinator coordinator,bool fresh)=>BeginRun(coordinator,fresh,null);
+        private IEnumerator BeginRun(PersistenceCoordinator coordinator,bool fresh,Action<bool> started)
         {
-            if(Running&&!Save())return false;
-            if(!coordinator.HasProfile){ShowMessage(T("Open eerst een profiel.","Open a profile first."));return false;}
-            if(!coordinator.IsRouteProfile&&!coordinator.CreateRouteCopy(coordinator.Current.Snapshot.State,true)){ShowMessage(coordinator.Status);return false;}
-            return Begin(coordinator);
+            if(coordinator==null)throw new ArgumentNullException(nameof(coordinator));
+            // "Try again" after an error: the adventure is opened again from its play copy; a play copy already made is not made twice
+            // and a half-built adventure is never saved over it.
+            bool copied=false;int attempts=0;
+            IReadOnlyList<LoadingStage> Stages(){if(attempts++>0)Running=false;return copied?AdventureStages(coordinator,true,fresh):BeginStages(coordinator,fresh,true,()=>copied=true);}
+            return Routine(loader.Transition(fresh?LoadingKind.NewGame:LoadingKind.Continue,"",Stages,false,true,0,null,!Automated,AbandonToTitle,started));
         }
-        private bool Begin(PersistenceCoordinator coordinator)
+        /// <summary>The pause menu's "load again" for the player: the same as Reload, behind the loading screen.</summary>
+        public bool RequestReload()
         {
-            Detach();Persistence=coordinator;
-            Gameplay=new RouteGameplay(repository,new FoundationGameState(coordinator.Current.Snapshot.State));
-            Inventory.Language=Locale;Inventory.Translator=Translate;
-            InventoryPanel=new InventoryPanel(Inventory,Catalog,Translate,T);
-            InventoryPanel.Closed+=CloseModal;InventoryPanel.ContextRequested+=UpdateInventoryContext;
-            InventoryPanel.CharacterRequested+=OpenCharacter;
-            Progression.Translator=Translate;
-            ProgressionPanel=new ProgressionPanel(Progression,Catalog,Translate,T){AvatarPreview=World.DrawAvatarPreview};
-            ProgressionPanel.Closed+=CloseModal;ProgressionPanel.InventoryRequested+=OpenInventory;
-            Progression.Changed+=ProgressionChanged;Progression.StaminaCapacityChanged+=ProgressionCapacityChanged;Progression.Toast+=ShowMessage;
-            InventoryPanel.CanUse=CanUseInventoryItem;InventoryPanel.UseRequested+=UseInventoryItem;
-            Inventory.StaminaRestored+=RestoreInventoryStamina;Inventory.Changed+=InventoryChanged;
-            Session=new FoundationSession(repository,Gameplay.State);interaction=new FoundationInteractionRegistry(Gameplay.State);Access=new WorldAccessModel(repository,Gameplay.State);conditions=Access.Conditions;
-            accessSubscription=Gameplay.State.Events.Subscribe<FoundationStateChanged>(change=>{if(change.Field=="flags")accessDirty=true;});
-            Access.Changed+=AccessChanged;Access.SaveRequested+=OnSaveRequested;World.SetWorldAccess(Access);
-            string map=Gameplay.State.MapId;Vector2 saved=Position(Gameplay.State.Position);
-            bool relocated=!Maps.Contains(map,StringComparer.Ordinal);
-            if(relocated)map="village";
-            if(map=="tide_cove")Access.SyncTide(saved,true);
-            Access.MigrateSourceWorldState();
-            var source=Access.Project(map);string spawn=source.Arrivals.FirstOrDefault(v=>v.Name=="start")?.Name??source.Arrivals[0].Name;
-            var requested=!relocated&&float.IsFinite(saved.x)&&float.IsFinite(saved.y)&&saved.x>=0&&saved.y>=0&&saved.x<source.Width*32&&saved.y<source.Height*32?saved:source.Arrivals.First(v=>v.Name==spawn).Resolved;
-            var safe=Access.ResolveArrival(source,Access.PrepareSavedPosition(source,requested));if(!Access.SpawnFits(source,safe)){ShowMessage(T("Geen veilige aankomst beschikbaar.","No safe arrival is available."));return false;}
-            if(!Session.TryEnterPrepared(source,spawn,safe))throw new InvalidOperationException(Session.LastDiagnostic);
-            RecordVisit(map);World.RouteMode=true;World.gameObject.SetActive(true);World.BindSession(Session);World.PresentCurrent();World.Motor.RollCooldown=0;World.ApplyEquipmentBonuses();World.Motor.Stamina.Reset();
-            Gameplay.SaveRequested+=OnSaveRequested;Gameplay.ItemObtained+=OnItem;Gameplay.SoundRequested+=OnSound;
-            Running=true;Modal="";Selection=0;lastDialogue="";autoTime=0;SaveFailed=false;BuildTargets();InitializeCombat();InitializeStory();InitializeResidents();InitializeProfessions();InitializeHome();InitializeFarm();InitializeWorldMap();InitializeRecords();InitializeCompletion();
-            ShowMessage(relocated?T("Je speelkopie begint in het dorp; je oorspronkelijke locatie en profiel zijn bewaard.","Your play copy starts in the village; the original location and profile are retained."):(map=="village"&&Gameplay.State.QuestState("kat")=="none"?T("Welkom in BlueMap Quest. Praat met Pim op het dorpsplein.","Welcome to BlueMap Quest. Talk to Pim in the village."):AreaName));
-            return Save();
+            if(Automated||!isActiveAndEnabled)return Reload();
+            if(!Running||LoadInProgress||!Save())return false;
+            if(!Persistence.ReloadAdventure()){ShowMessage(Persistence.Status);return false;}
+            var coordinator=Persistence;
+            StartCoroutine(Routine(loader.Transition(LoadingKind.Continue,AreaName,()=>AdventureStages(coordinator,true,false),true,true,0,null,true,AbandonToTitle,null)));
+            return true;
+        }
+        /// <summary>Drives a transition; between frames (only there) the state is locked, so the hero cannot walk while the screen is covered.</summary>
+        private IEnumerator Routine(IEnumerator transition)
+        {
+            routineDepth++;
+            try
+            {
+                while(true)
+                {
+                    ReleaseLoadLock();
+                    if(!transition.MoveNext())break;
+                    HoldLoadLock();
+                    yield return transition.Current;
+                }
+            }
+            finally{routineDepth=Math.Max(0,routineDepth-1);ReleaseLoadLock();}
+        }
+        private void HoldLoadLock(){var state=Gameplay?.State;if(state==null||ReferenceEquals(state,lockedState))return;ReleaseLoadLock();state.SetUi(LoadOwner,true);lockedState=state;}
+        private void ReleaseLoadLock(){var state=lockedState;lockedState=null;state?.SetUi(LoadOwner,false);}
+        /// <summary>"Back to the title screen" after a failed load: nothing is saved, the last good save stays.</summary>
+        private void AbandonToTitle()
+        {
+            try{CloseModal();}catch(Exception error){Debug.LogException(error);}
+            Running=false;if(World!=null)World.gameObject.SetActive(false);ProfilesRequested?.Invoke();
+        }
+        private void OnDisable(){if(routineDepth==0)return;routineDepth=0;loader?.Abandon();ReleaseLoadLock();}
+        /// <summary>
+        /// Idle warm-up for the title screen and the first loading stage: the gameplay oracles are read (one per frame) and parsed on
+        /// worker threads, the small map table is built and the village snapshot is parsed ahead. Safe to run more than once.
+        /// </summary>
+        public static IEnumerator WarmAhead(FoundationWorldRepository repository,string map="village")
+        {
+            var oracles=FoundationOracleCache.Gameplay;var parses=new List<Task>();
+            for(int i=0;i<oracles.Count;i++)
+            {
+                string resource=oracles[i];if(FoundationOracleCache.IsReady(resource))continue;
+                var request=Resources.LoadAsync<TextAsset>(resource);yield return request;
+                if(request.asset is TextAsset asset)parses.Add(FoundationOracleCache.Prefetch(resource,asset.text));
+                yield return (i+1f)/(oracles.Count+2);
+            }
+            if(repository!=null){MapMetaTable.Warm(repository);yield return (oracles.Count+1f)/(oracles.Count+2);if(map!=null){var ahead=repository.Prefetch(map);while(!ahead.IsCompleted)yield return null;}}
+            foreach(var parse in parses)while(!parse.IsCompleted)yield return null;
+        }
+        private IReadOnlyList<LoadingStage> BeginStages(PersistenceCoordinator coordinator,bool fresh,bool frames,Action copied=null)
+        {
+            IEnumerator Ready()
+            {
+                if(Running&&!Save()){yield return LoadingRun.Abort;yield break;}
+                if(frames)yield return WarmAhead(repository,fresh?"village":null);
+            }
+            IEnumerator Profile()
+            {
+                if(fresh)
+                {
+                    var game=RouteGameplay.NewGame(repository);
+                    var initial=repository.Read("village");game.State.Position=PositionValue((initial.Arrivals.FirstOrDefault(v=>v.Name=="start")??initial.Arrivals[0]).Resolved);
+                    if(coordinator.HasProfile&&coordinator.Current.Snapshot.State.TryGet("achievements",out var achievements))game.State.Set("achievements",achievements);
+                    if(!coordinator.CreateRouteCopy(game.State.Snapshot(),false)){ShowMessage(coordinator.Status);yield return LoadingRun.Abort;yield break;}
+                    copied?.Invoke();yield break;
+                }
+                if(!coordinator.HasProfile){ShowMessage(T("Open eerst een profiel.","Open a profile first."));yield return LoadingRun.Abort;yield break;}
+                if(!coordinator.IsRouteProfile&&!coordinator.CreateRouteCopy(coordinator.Current.Snapshot.State,true)){ShowMessage(coordinator.Status);yield return LoadingRun.Abort;yield break;}
+                copied?.Invoke();
+            }
+            bool oraclesReady=FoundationOracleCache.Gameplay.All(FoundationOracleCache.IsReady);
+            var stages=new List<LoadingStage>{new LoadingStage("ready",frames&&!oraclesReady?3:.2f,LoadingCaptions.World,Ready),new LoadingStage("profile",2,LoadingCaptions.Profile,Profile)};
+            stages.AddRange(AdventureStages(coordinator,frames,fresh));
+            return stages;
+        }
+        // The old Begin, cut at its natural seams: state, drawings, ground, residents, place, save.
+        private List<LoadingStage> AdventureStages(PersistenceCoordinator coordinator,bool frames,bool intro)
+        {
+            var slice=frames?new LoadingRun.Slice():null;
+            string map="",spawn="";Vector2 safe=default;FoundationWorldSnapshot source=null;bool relocated=false;
+            IEnumerator Adventure()
+            {
+                ReleaseLoadLock();Detach();if(frames)World.gameObject.SetActive(false);Persistence=coordinator;
+                Gameplay=new RouteGameplay(repository,new FoundationGameState(coordinator.Current.Snapshot.State));
+                Inventory.Language=Locale;Inventory.Translator=Translate;
+                InventoryPanel=new InventoryPanel(Inventory,Catalog,Translate,T);
+                InventoryPanel.Closed+=CloseModal;InventoryPanel.ContextRequested+=UpdateInventoryContext;
+                InventoryPanel.CharacterRequested+=OpenCharacter;
+                Progression.Translator=Translate;
+                ProgressionPanel=new ProgressionPanel(Progression,Catalog,Translate,T){AvatarPreview=World.DrawAvatarPreview};
+                ProgressionPanel.Closed+=CloseModal;ProgressionPanel.InventoryRequested+=OpenInventory;
+                Progression.Changed+=ProgressionChanged;Progression.StaminaCapacityChanged+=ProgressionCapacityChanged;Progression.Toast+=ShowMessage;
+                InventoryPanel.CanUse=CanUseInventoryItem;InventoryPanel.UseRequested+=UseInventoryItem;
+                Inventory.StaminaRestored+=RestoreInventoryStamina;Inventory.Changed+=InventoryChanged;
+                Session=new FoundationSession(repository,Gameplay.State);interaction=new FoundationInteractionRegistry(Gameplay.State);Access=new WorldAccessModel(repository,Gameplay.State);conditions=Access.Conditions;
+                accessSubscription=Gameplay.State.Events.Subscribe<FoundationStateChanged>(change=>{if(change.Field=="flags")accessDirty=true;});
+                Access.Changed+=AccessChanged;Access.SaveRequested+=OnSaveRequested;World.SetWorldAccess(Access);
+                // Player saves are written in the background; automated runs keep every save synchronous.
+                if(!Automated)coordinator.BackgroundWrites=true;
+                map=Gameplay.State.MapId;Vector2 saved=Position(Gameplay.State.Position);
+                relocated=!Maps.Contains(map,StringComparer.Ordinal);
+                if(relocated)map="village";
+                if(map=="tide_cove")Access.SyncTide(saved,true);
+                Access.MigrateSourceWorldState();
+                if(frames){var ahead=repository.Prefetch(map,Access.SelectScenario(map));while(!ahead.IsCompleted)yield return null;}
+                source=Access.Project(map);spawn=source.Arrivals.FirstOrDefault(v=>v.Name=="start")?.Name??source.Arrivals[0].Name;
+                var requested=!relocated&&float.IsFinite(saved.x)&&float.IsFinite(saved.y)&&saved.x>=0&&saved.y>=0&&saved.x<source.Width*32&&saved.y<source.Height*32?saved:source.Arrivals.First(v=>v.Name==spawn).Resolved;
+                safe=Access.ResolveArrival(source,Access.PrepareSavedPosition(source,requested));if(!Access.SpawnFits(source,safe)){ShowMessage(T("Geen veilige aankomst beschikbaar.","No safe arrival is available."));yield return LoadingRun.Abort;}
+            }
+            IEnumerator Drawings()
+            {
+                if(!frames)yield break;
+                if(!PixelArtLibrary.Warm)yield return PixelArtLibrary.WarmupAsync();
+                // The new look is set before the map is put in place, so its ground is laid in slices by the ground stage.
+                if(StyleEnabled&&GameSettings.PixelArt){var plan=PixelPicture.For(Screen.width,Screen.height);PixelScale=plan.Scale;World.PixelViewHeight=plan.SourceViewHeight;}
+            }
+            IEnumerator Ground()
+            {
+                if(!Session.TryEnterPrepared(source,spawn,safe))throw new InvalidOperationException(Session.LastDiagnostic);
+                RecordVisit(map);World.RouteMode=true;World.gameObject.SetActive(true);World.BindSession(Session);
+                yield return World.PresentCurrentRoutine(false,0,1,slice);
+                World.Motor.RollCooldown=0;World.ApplyEquipmentBonuses();World.Motor.Stamina.Reset();
+            }
+            IEnumerator People()
+            {
+                Gameplay.SaveRequested+=OnSaveRequested;Gameplay.ItemObtained+=OnItem;Gameplay.SoundRequested+=OnSound;
+                Running=true;Modal="";Selection=0;lastDialogue="";autoTime=0;SaveFailed=false;BuildTargets();yield return .15f;
+                InitializeCombat();yield return .3f;InitializeStory();yield return .5f;InitializeResidents();yield return .7f;
+                InitializeProfessions();InitializeHome();InitializeFarm();InitializeWorldMap();InitializeRecords();InitializeCompletion();
+            }
+            IEnumerator Place()
+            {
+                if(!frames)yield break;
+                slice.Restart();yield return BuildPlaceStage(0,.9f,slice);ApplyStyle();PrefetchNeighbours();
+            }
+            IEnumerator Store()
+            {
+                ShowMessage(relocated?T("Je speelkopie begint in het dorp; je oorspronkelijke locatie en profiel zijn bewaard.","Your play copy starts in the village; the original location and profile are retained."):(map=="village"&&Gameplay.State.QuestState("kat")=="none"?T("Welkom in BlueMap Quest. Praat met Pim op het dorpsplein.","Welcome to BlueMap Quest. Talk to Pim in the village."):AreaName));
+                if(!Save()){yield return LoadingRun.Abort;yield break;}
+                if(intro&&!Automated)OpenIntro();
+            }
+            return new List<LoadingStage>
+            {
+                new LoadingStage("state",4,LoadingCaptions.World,Adventure),
+                new LoadingStage("drawings",frames&&!PixelArtLibrary.Warm?14:.2f,LoadingCaptions.Pictures,Drawings),
+                new LoadingStage("ground",10,LoadingCaptions.Ground,Ground),
+                new LoadingStage("residents",4,LoadingCaptions.Residents,People),
+                new LoadingStage("place",frames?2:.1f,LoadingCaptions.Light,Place),
+                new LoadingStage("save",1,LoadingCaptions.Saving,Store)
+            };
         }
         private void Detach()
         {
@@ -169,18 +327,100 @@ namespace BlueMapMigration.Route
         public static int TravelCount;
         public bool TryTravel(string map,string spawn,bool preservePosition=false)
         {
-            var clock=System.Diagnostics.Stopwatch.StartNew();double lap=0;void Mark(int part){double now=clock.Elapsed.TotalSeconds;TravelSeconds[part]+=now-lap;lap=now;}
-            if(!Running||!Maps.Contains(map,StringComparer.Ordinal)||Gameplay.State.InputLocked)return false;
-            if(!repository.Read(map).Arrivals.Any(a=>a.Name==spawn)){ShowMessage(T("Deze aankomst bestaat niet.","This arrival does not exist."));return false;}
-            Access.MigrateSourceWorldState();
-            var old=Gameplay.State.Position;
-            var retainedPickups=preservePosition&&Session.Current.MapId==map?targets.Where(t=>t.Kind=="pickup").ToArray():Array.Empty<RouteTarget>();
-            if(map=="tide_cove"&&Session.Current.MapId!=map)Access.SyncTide(World.Position,true);
-            FoundationWorldSnapshot prepared;Vector2 arrival;
-            try{prepared=Access.Project(map);var at=prepared.Arrivals.FirstOrDefault(v=>v.Name==spawn);if(at==null){ShowMessage(T("Deze aankomst bestaat niet.","This arrival does not exist."));return false;}arrival=Access.ResolveArrival(prepared,preservePosition?Access.PrepareSavedPosition(prepared,Position(old)):at.Resolved);if(!Access.SpawnFits(prepared,arrival)){ShowMessage(T("Geen veilige aankomst beschikbaar.","No safe arrival is available."));return false;}}
-            catch(Exception error)when(error is FormatException||error is InvalidOperationException){ShowMessage(error.Message);return false;}
-            Mark(0);if(!Session.TryEnterPrepared(prepared,spawn,arrival)){ShowMessage(Session.LastDiagnostic);return false;}NativeTransitions++;accessDirty=false;Mark(1);
-            work=null;Gameplay.ResetCat();RecordVisit(map);if(!preservePosition)Combat?.StopForTransition();World.PresentCurrent(preservePosition);Mark(2);BuildTargets();RestorePickups(retainedPickups);Mark(3);LoadCombatMap(preservePosition);Mark(4);LoadResidentsMap(preservePosition);Mark(5);ShowMessage(AreaName);Save();Mark(6);TravelCount++;return true;
+            // A player-driven routine load is under way: a second map change would mix two maps' state.
+            if(!Automated&&LoadInProgress)return false;
+            return RunSync(LoadingKind.Travel,map,TravelStages(map,spawn,preservePosition,false));
+        }
+        /// <summary>
+        /// A map change asked for by the player (portal, boat, linked door, world map, in-place rebuild). Automated runs and an inactive
+        /// route travel at once (TryTravel) and arrived hears the result before this returns. Otherwise the travel runs behind the
+        /// fade and, when it is slow, the loading screen; arrived hears the result while the screen is still covered. Returns the
+        /// TryTravel result, or for the routine whether it was started.
+        /// </summary>
+        public bool RequestTravel(string map,string spawn,bool preservePosition=false,Action<bool> arrived=null)=>RequestTravel(LoadingKind.Travel,map,spawn,preservePosition,arrived);
+        private bool RequestTravel(LoadingKind kind,string map,string spawn,bool preservePosition,Action<bool> arrived)
+        {
+            if(Automated||!isActiveAndEnabled){bool ok=TryTravel(map,spawn,preservePosition);arrived?.Invoke(ok);return ok;}
+            if(LoadInProgress||!Running||!Maps.Contains(map,StringComparer.Ordinal)||Gameplay.State.InputLocked)return false;
+            StartCoroutine(TravelRun(kind,map,spawn,preservePosition,arrived));return true;
+        }
+        /// <summary>A travel the game starts itself (arena exit, coast wheel, home design, ending): behind the fade and loading
+        /// screen when it can, at once when a load is already running or the route is automated. after always hears the result once.</summary>
+        void TravelThen(string map,string spawn,bool preservePosition,Action<bool> after)
+        {
+            bool heard=false;
+            if(!RequestTravel(map,spawn,preservePosition,ok=>{heard=true;after?.Invoke(ok);})&&!heard)after?.Invoke(TryTravel(map,spawn,preservePosition));
+        }
+        public IEnumerator TravelRoutine(string map,string spawn,bool preservePosition=false)=>TravelRun(LoadingKind.Travel,map,spawn,preservePosition,null);
+        private IEnumerator TravelRun(LoadingKind kind,string map,string spawn,bool preservePosition,Action<bool> arrived)
+        {
+            // Small rooms only fade; the panel is shown when this map took (or, the first time, its size suggests) more than 120 ms.
+            var meta=Maps.Contains(map,StringComparer.Ordinal)?MapMetaTable.Get(repository,map):null;
+            double seed=meta==null?LoadingDirector.ShowAfterMilliseconds+1:40+.1*meta.Width*meta.Height;
+            return Routine(loader.Transition(kind,DestinationTitle(map),()=>TravelStages(map,spawn,preservePosition,true),true,false,LoadingDirector.Predict(map,seed),map,!Automated,AbandonToTitle,arrived));
+        }
+        private string DestinationTitle(string map){try{return Maps.Contains(map,StringComparer.Ordinal)?DestinationName(map):"";}catch(Exception){return "";}}
+        // Whether the map has this arrival, from the small map table (no snapshot parse); a map it does not know is read as before.
+        private bool KnownArrival(string map,string spawn){var meta=MapMetaTable.Get(repository,map);return meta!=null?meta.HasArrival(spawn):repository.Read(map).Arrivals.Any(a=>a.Name==spawn);}
+        // The old TryTravel, cut at its seams: world (checks, projection), ground (enter, present), targets, combat, residents, save,
+        // and for the routine only the place builds of the first frames after arrival. TravelSeconds keeps its seven parts.
+        private List<LoadingStage> TravelStages(string map,string spawn,bool preservePosition,bool frames)
+        {
+            var slice=frames?new LoadingRun.Slice():null;double lap=0;
+            void Lap()=>lap=LoadingRun.Now;
+            void Mark(int part){double now=LoadingRun.Now;TravelSeconds[part]+=now-lap;lap=now;}
+            FoundationValue old=null;RouteTarget[] retainedPickups=Array.Empty<RouteTarget>();FoundationWorldSnapshot prepared=null;Vector2 arrival=default;
+            IEnumerator Prepare()
+            {
+                Lap();
+                if(!Running||!Maps.Contains(map,StringComparer.Ordinal)||Gameplay.State.InputLocked){yield return LoadingRun.Abort;yield break;}
+                if(!KnownArrival(map,spawn)){ShowMessage(T("Deze aankomst bestaat niet.","This arrival does not exist."));yield return LoadingRun.Abort;yield break;}
+                Access.MigrateSourceWorldState();
+                old=Gameplay.State.Position;
+                retainedPickups=preservePosition&&Session.Current.MapId==map?targets.Where(t=>t.Kind=="pickup").ToArray():Array.Empty<RouteTarget>();
+                if(map=="tide_cove"&&Session.Current.MapId!=map)Access.SyncTide(World.Position,true);
+                if(frames){var ahead=repository.Prefetch(map,Access.SelectScenario(map));while(!ahead.IsCompleted)yield return null;}
+                string refused=null;
+                try{prepared=Access.Project(map);var at=prepared.Arrivals.FirstOrDefault(v=>v.Name==spawn);if(at==null)refused=T("Deze aankomst bestaat niet.","This arrival does not exist.");else{arrival=Access.ResolveArrival(prepared,preservePosition?Access.PrepareSavedPosition(prepared,Position(old)):at.Resolved);if(!Access.SpawnFits(prepared,arrival))refused=T("Geen veilige aankomst beschikbaar.","No safe arrival is available.");}}
+                catch(Exception error)when(error is FormatException||error is InvalidOperationException){refused=error.Message;}
+                if(refused!=null){ShowMessage(refused);yield return LoadingRun.Abort;yield break;}
+                Mark(0);
+            }
+            IEnumerator Ground()
+            {
+                Lap();
+                if(!Session.TryEnterPrepared(prepared,spawn,arrival)){ShowMessage(Session.LastDiagnostic);yield return LoadingRun.Abort;yield break;}
+                NativeTransitions++;accessDirty=false;Mark(1);
+                work=null;Gameplay.ResetCat();RecordVisit(map);if(!preservePosition)Combat?.StopForTransition();
+                yield return World.PresentCurrentRoutine(preservePosition,0,1,slice);
+                Mark(2);
+            }
+            IEnumerator Targets(){Lap();BuildTargets();RestorePickups(retainedPickups);Mark(3);yield break;}
+            IEnumerator Fight(){Lap();LoadCombatMap(preservePosition);Mark(4);yield break;}
+            IEnumerator People(){Lap();LoadResidentsMap(preservePosition);Mark(5);yield break;}
+            IEnumerator Store(){Lap();ShowMessage(AreaName);if(frames)SaveSoon();else Save();Mark(6);TravelCount++;yield break;}
+            IEnumerator Place(){if(!frames)yield break;slice.Restart();yield return BuildPlaceStage(0,.9f,slice);PrefetchNeighbours();}
+            bool cached=frames&&Maps.Contains(map,StringComparer.Ordinal)&&repository.IsCached(map);
+            return new List<LoadingStage>
+            {
+                new LoadingStage("world",cached?.5f:2,LoadingCaptions.World,Prepare),
+                new LoadingStage("ground",6,LoadingCaptions.Ground,Ground),
+                new LoadingStage("targets",1,LoadingCaptions.Residents,Targets),
+                new LoadingStage("combat",1,LoadingCaptions.Residents,Fight),
+                new LoadingStage("residents",1,LoadingCaptions.Residents,People),
+                new LoadingStage("save",.5f,LoadingCaptions.Saving,Store),
+                new LoadingStage("place",frames?1.5f:.1f,LoadingCaptions.Light,Place)
+            };
+        }
+        // After arrival the next maps behind this map's passages are parsed on a worker, so walking on finds them ready.
+        private void PrefetchNeighbours()
+        {
+            var seen=new HashSet<string>(StringComparer.Ordinal){Session.Current.MapId};
+            foreach(var portal in portals)
+            {
+                if(seen.Count>2)break;if(!Maps.Contains(portal.Map,StringComparer.Ordinal)||!seen.Add(portal.Map))continue;
+                try{repository.Prefetch(portal.Map,Access.SelectScenario(portal.Map));}catch(Exception error){Debug.LogException(error);}
+            }
         }
         public bool Save()
         {
@@ -192,6 +432,30 @@ namespace BlueMapMigration.Route
             SaveStatus=saved?T("Opgeslagen","Saved"):Persistence.Status;
             if(!saved)ShowMessage(T("Opslaan is niet gelukt; je voortgang blijft actief. Probeer opnieuw.","Saving failed; your progress remains active. Please retry."));
             return saved;
+        }
+        /// <summary>
+        /// Save for autosaves, travels and gameplay events: written by the background writer when the coordinator allows it (player
+        /// play), otherwise exactly Save(). Failures reach SaveFailed, SaveStatus and the message from the main thread (Poll in Update).
+        /// </summary>
+        private bool SaveSoon()
+        {
+            if(Automated||Persistence==null||!Persistence.BackgroundWrites)return Save();
+            if(!Running||Gameplay.State.Ended||Gameplay.State.Hp<=0)return false;
+            FlushFarmTime();
+            if(Gameplay.State.Flag("game_completed"))RecordCompletion();
+            autoTime=0;SaveStatus=T("Opslaan…","Saving…");var coordinator=Persistence;
+            return coordinator.SaveInBackground(Gameplay.State.Snapshot(),saved=>
+            {
+                if(!ReferenceEquals(coordinator,Persistence))return;
+                SaveFailed=!saved;SaveStatus=saved?T("Opgeslagen","Saved"):coordinator.Status;
+                if(!saved)ShowMessage(T("Opslaan is niet gelukt; je voortgang blijft actief. Probeer opnieuw.","Saving failed; your progress remains active. Please retry."));
+            });
+        }
+        private void PollSaves()
+        {
+            if(Persistence==null||!Persistence.SavePending)return;
+            try{Persistence.Poll();}
+            catch(Exception error){Debug.LogException(error);SaveFailed=true;SaveStatus=Persistence.Status;ShowMessage(T("Opslaan is niet gelukt; je voortgang blijft actief. Probeer opnieuw.","Saving failed; your progress remains active. Please retry."));}
         }
         public bool Reload(bool saveFirst=true)
         {if(!Running||(saveFirst&&!Save()))return false;if(!Persistence.ReloadAdventure()){ShowMessage(Persistence.Status);return false;}return Begin(Persistence);}
@@ -249,7 +513,7 @@ namespace BlueMapMigration.Route
         }
         public void ReturnToProfiles(){if(!Save())return;CloseModal();Running=false;World.gameObject.SetActive(false);ProfilesRequested?.Invoke();}
         public void ShowMessage(string text){Message=text??"";messageTime=5;}
-        private void OnSaveRequested(){if(Running){Save();World.RefreshRouteState();}}
+        private void OnSaveRequested(){if(Running){SaveSoon();World.RefreshRouteState();}}
         private void AccessChanged(){accessDirty=true;World.RefreshRouteState();}
         private string AccessGeometrySignature(string map)=>Access.SelectScenario(map)+(map=="ijsdal"?"|"+Gameplay.State.Flag("lw_heat_west")+"|"+Gameplay.State.Flag("lw_heat_east"):"");
         public bool RefreshAccessGeometry()
@@ -257,6 +521,15 @@ namespace BlueMapMigration.Route
             if(!Running||Gameplay.State.InputLocked)return false;accessDirty=false;string map=Session.Current.MapId;
             if(AccessGeometrySignature(map)==geometrySignature){World.RefreshRouteState();return false;}
             return TryTravel(map,Gameplay.State.SpawnName,true);
+        }
+        // A flag or the tide changed the walkable ground of this map: the player sees the same short fade as a door (and the loading
+        // screen when it is slow) instead of a silent frozen frame. Automated runs rebuild in place as before.
+        private void RequestAccessGeometry()
+        {
+            if(Automated||!isActiveAndEnabled){RefreshAccessGeometry();return;}
+            if(!Running||Gameplay.State.InputLocked||LoadInProgress)return;accessDirty=false;string map=Session.Current.MapId;
+            if(AccessGeometrySignature(map)==geometrySignature){World.RefreshRouteState();return;}
+            if(!RequestTravel(LoadingKind.Rebuild,map,Gameplay.State.SpawnName,true,null))accessDirty=true;
         }
         public bool OpenLinkedDoor(string address)
         {
@@ -270,7 +543,7 @@ namespace BlueMapMigration.Route
         {
             if(Modal!="door"||linkedDoor==null||Gameplay.State.MapId!=linkedDoorMap||!Enabled(linkedDoor)||Vector2.Distance(World.Position,linkedDoor.Position)>=40)return false;
             var spec=WorldAccessModel.Get(linkedDoor.Fields,"obj",linkedDoor.Fields);string map=spec.Require("to").AsString(),spawn=WorldAccessModel.Get(spec,"spawn",FoundationValue.StringValue("start")).AsString();
-            CloseModal();return TryTravel(map,spawn);
+            CloseModal();return RequestTravel(map,spawn);
         }
         public bool OpenVoyage(string address)
         {
@@ -287,7 +560,7 @@ namespace BlueMapMigration.Route
         public bool ArriveVoyage()
         {
             if(Modal!="boat_sailing"||boat==null)return false;var chosen=VoyageRoutes[boatChoice];string map=chosen.Require("to").AsString(),spawn=WorldAccessModel.Get(chosen,"spawn",FoundationValue.StringValue("start")).AsString();
-            bool eligible=Access.BoatEligible(boatMap,boat.Position,boat.Fields,map,spawn,World.Position);CloseModal();boat=null;return eligible&&TryTravel(map,spawn);
+            bool eligible=Access.BoatEligible(boatMap,boat.Position,boat.Fields,map,spawn,World.Position);CloseModal();boat=null;return eligible&&RequestTravel(map,spawn);
         }
         private void OnItem(string id,long count)
         {
@@ -321,7 +594,7 @@ namespace BlueMapMigration.Route
             SyncStoryDialogue();
         }
         private void Update()
-        {if(!Running||Automated||!World.gameObject.activeInHierarchy)return;HandleFrame(World.LastInputFrame);Tick(Time.unscaledDeltaTime*World.CombatTimeScale,Time.unscaledDeltaTime);if(!World.InputSource.ControllerActive&&Input.GetKeyDown(KeyCode.F5))Save();}
+        {PollSaves();if(!Running||Automated||LoadInProgress||!World.gameObject.activeInHierarchy)return;HandleFrame(World.LastInputFrame);Tick(Time.unscaledDeltaTime*World.CombatTimeScale,Time.unscaledDeltaTime);if(!World.InputSource.ControllerActive&&Input.GetKeyDown(KeyCode.F5))Save();}
         public void HandleFrame(InputFrame frame)
         {
             if(!Running||frame==null||World.ControlsOpen)return;if(ControllerActive!=frame.ControllerActive)Combat?.Cancel();ControllerActive=frame.ControllerActive;storyInput=frame;
@@ -374,19 +647,19 @@ namespace BlueMapMigration.Route
             HandleCombatFrame(frame);
         }
         public void ActivatePause(int index)
-        {switch(index){case 0:CloseModal();break;case 1:Save();break;case 2:Reload();break;case 3:CloseModal();World.ToggleControls();break;case 4:ReturnToProfiles();break;case 5:ToggleLanguage();break;case 6:StepVolume(true);break;case 7:StepVolume(false);break;case 8:ToggleMute();break;case 9:OpenSettings();break;}}
+        {switch(index){case 0:CloseModal();break;case 1:Save();break;case 2:RequestReload();break;case 3:CloseModal();World.ToggleControls();break;case 4:ReturnToProfiles();break;case 5:ToggleLanguage();break;case 6:StepVolume(true);break;case 7:StepVolume(false);break;case 8:ToggleMute();break;case 9:OpenSettings();break;}}
         public void Tick(double delta,double? uiDelta=null)
         {
             if(!Running||!double.IsFinite(delta)||delta<0)return;TickStory(uiDelta??delta);uiRepeat=Math.Max(0,uiRepeat-delta);messageTime-=delta;if(messageTime<=0)Message="";TickItemNotices(delta);
             if(Modal=="boat_sailing"){voyageTime+=delta;if(voyageTime>=2.2){ArriveVoyage();return;}}
             if(!Gameplay.State.InputLocked&&Session.Current.MapId=="tide_cove"&&Access.SyncTide(World.Position))accessDirty=true;
-            if(accessDirty&&!Gameplay.State.InputLocked)RefreshAccessGeometry();
+            if(accessDirty&&!Gameplay.State.InputLocked)RequestAccessGeometry();
             foreach(var seal in targets.Where(t=>t.Kind=="diepte_seal"))if(Access.TickSeal(seal.Fields,SealCenter(seal),World.Position,delta)){World.RefreshRouteState();ShowMessage(Translate(Access.LastMessage));}
             inventoryFrameDelta=delta;UpdateInventoryContext(InventoryPanel?.Kind??"bag");UpdateProgressionContext();TickPickups(delta);
             TickCombat(delta);TickResidents(delta,uiDelta??delta);TickProfessions(delta,uiDelta??delta);TickHome(delta);TickFarm(delta);TickAreas(delta);TickArena(delta);TickCoast(delta);TickBow(delta);TickAtmosphere(uiDelta??delta);TickRecords(uiDelta??delta);TickCompletion(uiDelta??delta);TickWater(uiDelta??delta);TickFeel(uiDelta??delta);TickLiving(uiDelta??delta);TickStyle(uiDelta??delta);
             bool locked=Gameplay.State.InputLocked;
             if(locked){foreach(var portal in portals)portal.Armed=false;work=null;lastPosition=World.Position;return;}
-            autoTime+=delta;if(autoTime>=30&&!SaveFailed)Save();
+            autoTime+=delta;if(autoTime>=30&&!SaveFailed)SaveSoon();
             var cat=targets.FirstOrDefault(t=>t.Kind=="npc"&&t.Id=="muis_bos"&&!t.Consumed);
             if(!ResidentsSimulationEnabled&&cat!=null&&!Gameplay.State.Flag("cat_found"))Gameplay.TickCat(delta,Vector2.Distance(World.Position,cat.Position),World.Motor.Velocity.magnitude,World.Motor.Sprinting||World.Motor.IsRolling);
             NearbyPassage="";var nearby=portals.OrderBy(p=>Vector2.Distance(World.Position,p.Bounds.center)).FirstOrDefault();
@@ -408,7 +681,7 @@ namespace BlueMapMigration.Route
                 var check=conditions.CheckAll(portal.Conditions);
                 if(check.Status!=FoundationRuleStatus.Supported||!check.Value||!Maps.Contains(portal.Map,StringComparer.Ordinal))
                 {if(portal.Hint<=0){ShowMessage(Translate(portal.Locked));portal.Hint=2.5;}continue;}
-                portal.Armed=false;if(TryTravel(portal.Map,portal.Spawn))break;
+                portal.Armed=false;if(RequestTravel(portal.Map,portal.Spawn))break;
             }
             // Transfer before clamping; locked exits still retain a safe map boundary.
             Vector2 current=World.Position;
@@ -572,10 +845,13 @@ namespace BlueMapMigration.Route
             }
             lastPosition=World.Position;World.RefreshRouteState();geometrySignature=AccessGeometrySignature(Session.Current.MapId);accessDirty=false;
         }
-        private void OnGUI(){if(!Running||World.ControlsOpen||!World.gameObject.activeInHierarchy)return;var matrix=GUI.matrix;GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1152f,Screen.height/648f,1));InventoryPanel?.SetControllerActive(ControllerActive);ProgressionPanel?.SetControllerActive(ControllerActive);DrawResidentBubbles();Hud.Draw();ResidentsKitchen?.Draw();GUI.matrix=matrix;}
+        // While a load covers the screen the HUD is not drawn (it may be half built); during the fades it is drawn under the cover.
+        private void OnGUI(){if(!Running||World.ControlsOpen||!World.gameObject.activeInHierarchy||LoadInProgress&&(loader.Cover>=1||loader.PanelShown))return;var matrix=GUI.matrix;GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1152f,Screen.height/648f,1));InventoryPanel?.SetControllerActive(ControllerActive);ProgressionPanel?.SetControllerActive(ControllerActive);DrawResidentBubbles();Hud.Draw();ResidentsKitchen?.Draw();GUI.matrix=matrix;}
         private bool WantsToQuit()
         {
             if(Automated||!Running||Gameplay.State.Ended)return true;
+            // A start or reload in progress, or a failed load waiting for the player, may be half built: the last good save stays.
+            if(LoadInProgress&&(loader.AwaitingChoice||loader.Kind==LoadingKind.NewGame||loader.Kind==LoadingKind.Continue))return true;
             if(Save())return true;
             OpenPause();return false;
         }

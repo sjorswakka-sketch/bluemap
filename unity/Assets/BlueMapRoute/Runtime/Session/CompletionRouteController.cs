@@ -101,6 +101,23 @@ namespace BlueMapMigration.Route
   }
   public bool BeginNewGamePlus(PersistenceCoordinator coordinator)
   {
+   if(!PrepareNewGamePlus(coordinator))return false;
+   if(!Begin(coordinator))return false;if(!Automated)OpenIntro();return true;
+  }
+  /// <summary>
+  /// New Game+ for the player: the play copy is made at once (a refusal returns false), then the adventure opens behind the
+  /// loading screen with the same stages as Begin; started hears the result while the screen is still covered.
+  /// Automated runs and an inactive route use BeginNewGamePlus, so the probes see exactly the old order of work.
+  /// </summary>
+  public bool StartNewGamePlus(PersistenceCoordinator coordinator,Action<bool> started=null)
+  {
+   if(Automated||!isActiveAndEnabled){bool ok=BeginNewGamePlus(coordinator);started?.Invoke(ok);return ok;}
+   if(LoadInProgress||!PrepareNewGamePlus(coordinator))return false;
+   StartCoroutine(Routine(loader.Transition(LoadingKind.NewGame,"",()=>AdventureStages(coordinator,true,true),false,true,0,null,true,AbandonToTitle,started)));
+   return true;
+  }
+  bool PrepareNewGamePlus(PersistenceCoordinator coordinator)
+  {
    if(coordinator==null||!NgPlusAvailable(coordinator)){ShowMessage(T("Nieuw spel+ komt vrij nadat je het hoofdverhaal hebt uitgespeeld.","New Game+ unlocks after you finish the main story."));return false;}
    if(Running&&!Save())return false;
    var game=RouteGameplay.NewGame(repository);
@@ -108,7 +125,7 @@ namespace BlueMapMigration.Route
    if(coordinator.Current.Snapshot.State.TryGet("achievements",out var achievements))game.State.Set("achievements",achievements);
    var state=NewGamePlusState(game.State.Snapshot(),coordinator.NgMeta,CompletionRules);
    if(!coordinator.CreateRouteCopy(state,false)){ShowMessage(coordinator.Status);return false;}
-   if(!Begin(coordinator))return false;if(!Automated)OpenIntro();return true;
+   return true;
   }
   /// <summary>The main story ends here, as when the Slime King falls.</summary>
   public void RequestEnding()=>CompleteKingEnding();

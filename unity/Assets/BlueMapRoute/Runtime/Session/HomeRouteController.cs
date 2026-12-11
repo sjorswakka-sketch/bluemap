@@ -85,7 +85,7 @@ namespace BlueMapMigration.Route
   /// <summary>The interior is drawn from the saved layout; re-entering the same room rebuilds art and collisions.</summary>
   void HouseApplied()
   {
-   CloseModal();Gameplay.State.Position=PositionValue(World.Position);TryTravel("player_home","start",true);ShowMessage(T("Je inrichting is toegepast en opgeslagen.","Your design is applied and saved."));
+   CloseModal();Gameplay.State.Position=PositionValue(World.Position);TravelThen("player_home","start",true,ok=>ShowMessage(T("Je inrichting is toegepast en opgeslagen.","Your design is applied and saved.")));
   }
   void YardApplied(){CloseModal();homeWorldDirty=true;RefreshHomeWorld();ShowMessage(T("Je erf is toegepast en opgeslagen.","Your yard is applied and saved."));}
   bool HandleHomeModal(InputFrame frame)

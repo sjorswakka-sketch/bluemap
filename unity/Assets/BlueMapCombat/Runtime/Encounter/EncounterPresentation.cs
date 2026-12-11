@@ -31,7 +31,13 @@ namespace BlueMapMigration.Combat
         public int PixelStrokes=>pixelLines==null?0:pixelLines.Strokes;public int PixelLinePixels=>pixelLines==null?0:pixelLines.Pixels;
         /// <summary>How many creatures were drawn in the new look in the last frame.</summary>
         public int PixelFoes {get;private set;}
-        static readonly Dictionary<string,Sprite[]> pixelFoes=new Dictionary<string,Sprite[]>(StringComparer.Ordinal);
+        static readonly Dictionary<(string,int),Sprite[]> pixelFoes=new Dictionary<(string,int),Sprite[]>();
+        // Per-frame lookups that used to join strings or build arrays for every creature in every frame.
+        readonly Dictionary<(string,int,int,int,int),Sprite> sheets=new Dictionary<(string,int,int,int,int),Sprite>();
+        readonly Dictionary<string,string> shadowKeys=new Dictionary<string,string>(StringComparer.Ordinal);
+        readonly Dictionary<Sprite,string> shotNames=new Dictionary<Sprite,string>();
+        static readonly HashSet<string> LaneStates=new HashSet<string>(StringComparer.Ordinal){"hb_root_warn","hb_root_hit","hb_moth_warn","hb_moth_dash"};
+        static readonly float[] ChargeAngles={0f},VolleyAngles={-.45f,0,.45f};
         /// <summary>
         /// The drawing of the new look for one frame of an original creature sheet, or null when that creature is still old.
         /// A new cell is twice the original one and is shown at twice the density, so size, place and scale stay as they were.
@@ -39,15 +45,16 @@ namespace BlueMapMigration.Combat
         public static Sprite PixelFrame(string sheet,int frame,int row=0)
         {
             // A creature that looks more than one way has a list per row: foe:<sheet>, foe:<sheet>:1, ...
-            if(row>0)sheet=sheet+":"+row;
-            if(!pixelFoes.TryGetValue(sheet,out var list))
+            var key=(sheet,row>0?row:0);
+            if(!pixelFoes.TryGetValue(key,out var list))
             {
+                if(row>0)sheet=sheet+":"+row;
                 if(BlueMapMigration.Completion.PixelArtLibrary.Shared.TryFrames("foe:"+sheet,out var frames))
                 {
                     list=new Sprite[frames.Count];
                     for(int i=0;i<list.Length;i++){list[i]=Sprite.Create(frames[i].texture,frames[i].rect,Vector2.one*.5f,128,0,SpriteMeshType.FullRect);list[i].name="foe:"+sheet+":"+i;}
                 }
-                pixelFoes.Add(sheet,list);
+                pixelFoes.Add(key,list);
             }
             return list==null?null:list[Mathf.Clamp(frame,0,list.Length-1)];
         }
@@ -55,10 +62,11 @@ namespace BlueMapMigration.Combat
         public EncounterPresentation(Phase6Catalog sourceCatalog,Transform sourceParent){catalog=sourceCatalog??throw new ArgumentNullException(nameof(sourceCatalog));parent=sourceParent;}
         Sprite Sheet(string sheet,int frame,int row,int width=16,int height=16)
         {
-            string key=sheet+"/"+frame+"/"+row+"/"+width+"/"+height;if(sprites.TryGetValue(key,out var known))return known;
+            var fast=(sheet,frame,row,width,height);if(sheets.TryGetValue(fast,out var seen))return seen;
+            string key=sheet+"/"+frame+"/"+row+"/"+width+"/"+height;if(sprites.TryGetValue(key,out var known)){sheets[fast]=known;return known;}
             Sprite full=catalog.GetSprite("image:assets/pixel_"+sheet+".png");int density=2;if(full==null){full=catalog.GetSprite("image:assets/"+sheet+".png");density=1;}if(full==null)throw new FormatException("Retained combat atlas absent: "+sheet);
             int w=width*density,h=height*density;int columns=Math.Max(1,(int)full.rect.width/w),rows=Math.Max(1,(int)full.rect.height/h);frame=Mathf.Clamp(frame,0,columns-1);row=Mathf.Clamp(row,0,rows-1);
-            var sprite=Sprite.Create(full.texture,new Rect(full.rect.x+frame*w,full.rect.y+full.rect.height-(row+1)*h,w,h),Vector2.one*.5f,32*density);sprites.Add(key,sprite);return sprite;
+            var sprite=Sprite.Create(full.texture,new Rect(full.rect.x+frame*w,full.rect.y+full.rect.height-(row+1)*h,w,h),Vector2.one*.5f,32*density);sprites.Add(key,sprite);sheets[fast]=sprite;return sprite;
         }
         Sprite Circle()
         {
@@ -81,8 +89,9 @@ namespace BlueMapMigration.Combat
             if(PixelLook)
             {
                 if(pixelLines==null)pixelLines=new BlueMapMigration.Completion.PixelLines(parent,"encounter");
-                var grid=new Vector2[points.Length];for(int i=0;i<grid.Length;i++)grid[i]=FoundationCoordinates.ToUnity(points[i]);
-                pixelLines.Add(grid,color,width/32,order<0);if(warning)WarningCount++;return;
+                // Every caller passes a fresh array, so it is turned into grid units in place (PixelLines.Add copies it).
+                for(int i=0;i<points.Length;i++)points[i]=FoundationCoordinates.ToUnity(points[i]);
+                pixelLines.Add(points,color,width/32,order<0);if(warning)WarningCount++;return;
             }
             LineRenderer line;if(lineIndex>=lines.Count){var go=new GameObject("Original attack telegraph");go.transform.SetParent(parent,false);objects.Add(go);line=go.AddComponent<LineRenderer>();line.useWorldSpace=false;line.sharedMaterial=catalog.straightMaterial;line.numCapVertices=0;line.alignment=LineAlignment.View;lines.Add(line);}else line=lines[lineIndex];lineIndex++;line.gameObject.SetActive(true);line.positionCount=points.Length;line.startColor=line.endColor=color;line.startWidth=line.endWidth=width/32;line.sortingOrder=order;for(int i=0;i<points.Length;i++)line.SetPosition(i,FoundationCoordinates.ToUnity(points[i]));if(warning)WarningCount++;
         }
@@ -125,7 +134,7 @@ namespace BlueMapMigration.Combat
             else if(behavior.StartsWith("hb_",StringComparison.Ordinal)){frame=(int)(e.Time*3)%2;if(behavior=="hb_root")frame=e.State=="hb_root_warn"?2:e.State=="hb_root_hit"?3:e.State=="hb_rest"?4:frame;else{lift=-6+Sin(e.Time*6)*2;frame=e.State=="hb_moth_warn"?2:e.State=="hb_moth_dash"?3:e.Distracted?4+(int)(e.Time*3)%2:frame;}}
             else if(behavior.StartsWith("ad_",StringComparison.Ordinal)){frame=e.State=="ad_warn"||e.State=="ad_warn2"?2:e.State=="ad_swing"||e.State=="ad_pulse"?3:e.Desired.magnitude>1?(int)(e.Anim*2)%2:0;if(e.Kind=="ad_wisp")lift=Sin(e.Time*2)*3;}
             if(e.Kind=="guardian"){frame=e.State=="dormant"?6:e.State=="waking"?((e.StateTime<1.8*.35)?6:7):e.State=="charge_windup"?2:e.State=="charge_dash"?3:e.State=="stunned"?6:e.State=="slam_windup"?4:e.State=="slam_recover"?e.StateTime<.4f?5:0:e.State=="phase_shift"?7:e.State=="dying"?(int)(e.StateTime*8)%2==0?6:7:(int)(e.Anim*.4f)%2;if(e.State=="dormant")tint=new Color(.55f,.55f,.7f);}
-            int order=Mathf.RoundToInt(e.Position.y);Image(e.Address+"/shadow",Circle(),e.Position+new Vector2(0,size*.44f),new Vector2(e.Number("shadow",10)*2/32,e.Number("shadow",10)*.7f/32),order-1,new Color(0,0,0,.3f));
+            int order=Mathf.RoundToInt(e.Position.y);if(!shadowKeys.TryGetValue(e.Address,out var shadowKey)){shadowKey=e.Address+"/shadow";shadowKeys.Add(e.Address,shadowKey);}Image(shadowKey,Circle(),e.Position+new Vector2(0,size*.44f),new Vector2(e.Number("shadow",10)*2/32,e.Number("shadow",10)*.7f/32),order-1,new Color(0,0,0,.3f));
             string sheetName=e.Text("sheet",e.Kind);Sprite fresh=PixelLook?PixelFrame(sheetName,frame,row):null;
             if(fresh!=null){PixelFoes++;Image(e.Address,fresh,e.Position+new Vector2(0,lift),Vector2.one*scale,order,tint,0,true);}
             else Image(e.Address,Sheet(sheetName,frame,row,(int)e.Number("cell",16),(int)e.Number("cell",16)),e.Position+new Vector2(0,lift),Vector2.one*scale,order,tint);
@@ -136,12 +145,12 @@ namespace BlueMapMigration.Combat
             Color amber=new Color(1,.67f,.35f,.85f),red=new Color(1,.25f,.3f,.85f),blue=new Color(.55f,.8f,1,.85f);Vector2 at=e.Position;
             if(e.State=="cv_warn"){float length=e.Behavior=="cv_ram"?110:220;for(int i=16;i<length;i+=8)if(!(ClearLine?.Invoke(at,at+e.Aim*i)??true)){length=i;break;}Lane(at,e.Aim,length,9,amber,order-2);Ring(at+new Vector2(0,-27),7,amber,order+1,-Mathf.PI/2,Mathf.PI*2*Clamp01(e.StateTime/.85f));}
             if(e.State=="rf_warn"||e.State=="lw_warn"||e.State=="telegraph"||e.State=="aim")Line(new[]{at+e.Aim*15,at+e.Aim*65},amber,3,order-1);
-            if(e.State=="echo_warn")foreach(float angle in e.Behavior=="echo_charge"?new[]{0f}:new[]{-.45f,0,.45f}){Vector2 d=Dir(Mathf.Atan2(e.Aim.y,e.Aim.x)+angle);Line(new[]{at+d*14,at+d*(e.Behavior=="echo_charge"?112:90)},e.Behavior=="echo_charge"?blue:new Color(.95f,.6f,1,.8f),3,order-1);}
+            if(e.State=="echo_warn")foreach(float angle in e.Behavior=="echo_charge"?ChargeAngles:VolleyAngles){Vector2 d=Dir(Mathf.Atan2(e.Aim.y,e.Aim.x)+angle);Line(new[]{at+d*14,at+d*(e.Behavior=="echo_charge"?112:90)},e.Behavior=="echo_charge"?blue:new Color(.95f,.6f,1,.8f),3,order-1);}
             if(e.State=="windup"&&e.Behavior=="spitter"){int count=(int)e.Number("fan");float progress=Clamp01(e.StateTime/e.Number("windup",1));for(int i=0;i<count;i++){Vector2 d=Dir(Mathf.Atan2(e.Aim.y,e.Aim.x)+(i-(count-1)/2f)*e.Number("fan_spread"));Line(new[]{at+new Vector2(0,6)+d*16,at+new Vector2(0,6)+d*(26+16*progress)},new Color(1,1,.7f,.5f+.5f*progress),2,order+1);}}
             if(e.State=="cast"&&e.Behavior=="mage"){float p=Clamp01(e.StateTime/e.Number("cast_time",1));Ring(at+new Vector2(0,-27),2+6*p,new Color(.85f,.6f,1,.9f),order+1);}
             if(e.State=="windup"&&e.Behavior=="golem")Ring(at+new Vector2(0,e.Size*.3f),56*Clamp01(e.StateTime/.9f),red,order-2);
             if(e.State=="crouch"&&e.Kind=="king")Ring(e.HopTo,e.HopPhase==1?64:e.HopPhase==2?74:86,amber,-9000);
-            if(new[]{"hb_root_warn","hb_root_hit","hb_moth_warn","hb_moth_dash"}.Contains(e.State))Lane(e.Origin+e.Aim*(e.Behavior=="hb_root"?18:0),e.Aim,Math.Max(0,e.Length-(e.Behavior=="hb_root"?18:0)),12,new Color(.85f,.72f,.45f,.9f),-9000);
+            if(e.State!=null&&LaneStates.Contains(e.State))Lane(e.Origin+e.Aim*(e.Behavior=="hb_root"?18:0),e.Aim,Math.Max(0,e.Length-(e.Behavior=="hb_root"?18:0)),12,new Color(.85f,.72f,.45f,.9f),-9000);
             if(e.Kind!="ad_wisp"&&(e.State=="ad_warn"||e.State=="ad_warn2"||e.State=="ad_swing"))
             {float angle=Mathf.Atan2(e.Aim.y,e.Aim.x);Ring(e.Origin,118,amber,-9000,angle-.58f,1.16f);Line(new[]{e.Origin,e.Origin+Dir(angle-.58f)*118},amber,2,-9000);Line(new[]{e.Origin,e.Origin+Dir(angle+.58f)*118},amber,2,-9000);}
             if(e.Kind=="ad_wisp"&&(e.State=="ad_warn"||e.State=="ad_pulse")){float angle=Mathf.Atan2(e.Aim.y,e.Aim.x);Ring(e.Origin,e.State=="ad_warn"?148:e.Pulse,blue,-9000,angle+.52f,Mathf.PI*2-1.04f);}
@@ -171,7 +180,7 @@ namespace BlueMapMigration.Combat
             var sprite=PixelLook?PixelShot(p.Kind,p.PlayerOwned,angle,p.Age):null;if(sprite==null)return false;if(alpha<.34f)return true;
             Image(p.Id,sprite,p.Position,Vector2.one,Mathf.RoundToInt(p.Position.y)+1,Color.white,0,true);
             var node=renderers[p.Id].transform;var at=node.localPosition;node.localPosition=new Vector3(Mathf.Round(at.x*64)/64,Mathf.Round(at.y*64)/64,at.z);node.localRotation=Quaternion.identity;
-            PixelShots.Add(sprite.name);return true;
+            if(!shotNames.TryGetValue(sprite,out var shotName)){shotName=sprite.name;shotNames.Add(sprite,shotName);}PixelShots.Add(shotName);return true;
         }
         void Projectile(EncounterProjectile p)
         {
@@ -191,7 +200,7 @@ namespace BlueMapMigration.Combat
             var collider=renderer.GetComponent<BoxCollider2D>();if(collider!=null){collider.offset=new Vector2(0,-24f/64);collider.size=new Vector2(22f/64,14f/64);}
             if(p.Charging&&p.Windup>0)foreach(double angle in p.Angles)Line(new[]{p.Position+new Vector2(0,2)+Dir(angle)*22,p.Position+new Vector2(0,2)+Dir(angle)*(p.Rings>1?90:150)},new Color(1,.25f,.3f,.65f),p.Rings>1?2:3,-9000);
         }
-        public void Clear(){foreach(var obj in objects)if(obj!=null)UnityEngine.Object.Destroy(obj);objects.Clear();renderers.Clear();lines.Clear();pixelLines?.Dispose();pixelLines=null;}
-        public void Dispose(){Clear();foreach(var sprite in sprites.Values)UnityEngine.Object.Destroy(sprite);sprites.Clear();if(circle!=null)UnityEngine.Object.Destroy(circle);if(circleTexture!=null)UnityEngine.Object.Destroy(circleTexture);if(thorn!=null)UnityEngine.Object.Destroy(thorn);if(thornTexture!=null)UnityEngine.Object.Destroy(thornTexture);}
+        public void Clear(){foreach(var obj in objects)if(obj!=null)UnityEngine.Object.Destroy(obj);objects.Clear();renderers.Clear();lines.Clear();pixelLines?.Dispose();pixelLines=null;shadowKeys.Clear();shotNames.Clear();}
+        public void Dispose(){Clear();foreach(var sprite in sprites.Values)UnityEngine.Object.Destroy(sprite);sprites.Clear();sheets.Clear();if(circle!=null)UnityEngine.Object.Destroy(circle);if(circleTexture!=null)UnityEngine.Object.Destroy(circleTexture);if(thorn!=null)UnityEngine.Object.Destroy(thorn);if(thornTexture!=null)UnityEngine.Object.Destroy(thornTexture);}
     }
 }

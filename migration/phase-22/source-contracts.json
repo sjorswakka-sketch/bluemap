@@ -79,7 +79,10 @@
    "completion_native_unity_owned_content_layer",
    "completion_native_unity_owned_dialogue_quest_and_talk",
    "completion_native_warm_story_look_and_figure_outlines",
-   "completion_no_personal_saves_used"
+   "completion_no_personal_saves_used",
+   "ui_style2_glyph_coverage",
+   "ui_style2_no_default_skin",
+   "ui_style2_pixel_grid"
   ],
   "returnCases": 24,
   "sources": 9,
@@ -116,7 +119,7 @@
   "unity/Assets/BlueMapCompletion/Runtime/Export/LegacySaveExporter.cs": "14f4aed6bc4085dbfdfbe10b2e8ecbc9ab295e23c226eeb8fe0afc67457fc031",
   "unity/Assets/BlueMapCompletion/Runtime/Export/LegacySaveExporter.cs.meta": "0b121e1b5d5137209ff5d95d467e96e6e7b1cebc5f3a0af140650ded73a69c4f",
   "unity/Assets/BlueMapCompletion/Runtime/Probes.meta": "f6b5c843fbfa4173760724f0d17f24d10e79905afbbcb405f0579ea22bc5f59f",
-  "unity/Assets/BlueMapCompletion/Runtime/Probes/CompletionProbeRunner.cs": "d8a271b06c52d02c735630bb94f0de85b146b072b5f1ef694c9293a514003139",
+  "unity/Assets/BlueMapCompletion/Runtime/Probes/CompletionProbeRunner.cs": "5c839da6f35fc26af974dd6694e7cb363c9a6dc80daa3c227f1931c379000dc5",
   "unity/Assets/BlueMapCompletion/Runtime/Probes/CompletionProbeRunner.cs.meta": "7daee621603ad709d9ebd1ea1dac309f65f7a66837467798ab08292715260fc1",
   "unity/Assets/BlueMapCompletion/Runtime/Resources.meta": "cc7018b78e3836d9c220600dbb4c8dd7f9e146b7d4c9dafbdacc9aaa8892c92a",
   "unity/Assets/BlueMapCompletion/Runtime/Resources/BlueMapExportOracle.json": "890ecadf45c9b056d1e6a0913e2bd1b5fdbe6c91e3ed3f3d3e46ffb7fe5e9612",
@@ -321,15 +324,15 @@
   "unity/Assets/BlueMapCompletion/Runtime/Style/FigureOutline.cs.meta": "86ea2a29c77453a6c9116833526db49fa8141d211619ba48ec569ba6397e3fe6",
   "unity/Assets/BlueMapCompletion/Runtime/Style/LoadingScreen.cs": "c667d3ce392153a22527af2755ecc46dc1ef9d0a9dc774a490ed3eaf9b5ef8bf",
   "unity/Assets/BlueMapCompletion/Runtime/Style/LoadingScreen.cs.meta": "1cda0447b935e8bd95ca9c09710862cfc7338224303ee4827320c2e1c2592a84",
-  "unity/Assets/BlueMapCompletion/Runtime/Style/PixelArtLibrary.cs": "d2c68a9c174963ae79fb9f864a98cbc11615a634206f52af309e2f4fb291c771",
+  "unity/Assets/BlueMapCompletion/Runtime/Style/PixelArtLibrary.cs": "6ea69a52685e7ac8207b42d5f719435b8a9b9277a68ca7d0cb55bf6498a2b346",
   "unity/Assets/BlueMapCompletion/Runtime/Style/PixelArtLibrary.cs.meta": "9dc55ff5864431e0bc94a1ed7e8f4643bc168daa916128afee1702131acefbaf",
   "unity/Assets/BlueMapCompletion/Runtime/Style/PixelIcons.cs": "483715e3da6c176b0b0d2faf4795bb0614e4047f66e69642be49441f6a446930",
   "unity/Assets/BlueMapCompletion/Runtime/Style/PixelIcons.cs.meta": "fc1860fb1a0cb0bc76d3f628d0e2f54b3c8741001cee0372e7fffde24d743d6f",
-  "unity/Assets/BlueMapCompletion/Runtime/Style/PixelLines.cs": "4bf193e09a54d04937608fc70b3662cf8a7e47634fdbefb25c52d1e0402d7887",
+  "unity/Assets/BlueMapCompletion/Runtime/Style/PixelLines.cs": "4194ad251099658fb56455b9e2d672da05da7987eb45c88a87265f93a6c37322",
   "unity/Assets/BlueMapCompletion/Runtime/Style/PixelLines.cs.meta": "7be9a1ab3f7d9f51802745cfa03d18492b03708d98e1b6fcd84d41c621bacf26",
   "unity/Assets/BlueMapCompletion/Runtime/Style/PixelPicture.cs": "1e086df5f303a886f9edd1f9a600072d211aab7f7671b8f9d73a3ea86bf10fd9",
   "unity/Assets/BlueMapCompletion/Runtime/Style/PixelPicture.cs.meta": "d7ad364f24f9868124d4e05a0ec3b2d27d11207f064813a50e2225725d763594",
-  "unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs": "b8468b16c5aa19cfffa1ea5ae12268f276a8e459dd770f4013cba4bf750cab9e",
+  "unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs": "8a04790cc2e4e5b8e04d9ded3aec1be0be83a6edd29355ecdef5a673e75256b6",
   "unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs.meta": "b8cbe23df942e0249871837f1ace4b778e75def5159b305a02d8834d0a4d14c1",
   "unity/Assets/BlueMapCompletion/Runtime/Style/PixelText.cs": "243440a13c6626950dc8d94732453913b548d5a29f9fe72ceb6d4305ff4d327c",
   "unity/Assets/BlueMapCompletion/Runtime/Style/PixelText.cs.meta": "f6be1927e468ded5a2fd00744d48cf2aaefe038a0688f1d321e63b6103acc484",
@@ -348,7 +351,7 @@
   "unity/Assets/BlueMapCompletion/Runtime/UI/SettingsPanel.cs.meta": "86b81c5e56929aed6a10a427eeb08107eae4c7f64bc3ad4d97c2c34da9b7753c",
   "unity/Assets/BlueMapCompletion/Runtime/UI/TitlePanel.cs": "4468b039ba3675c762992a21e9dd7810dfd16bc1806e71886edc335ed9f585cd",
   "unity/Assets/BlueMapCompletion/Runtime/UI/TitlePanel.cs.meta": "79421d0cc79436aa253f660543d9dc0d919029094063efa8ada7d1d5391ed416",
-  "unity/Assets/BlueMapRoute/Runtime/Session/CompletionRouteController.cs": "bdde01575f39f98c09c02dba11ec5d7bb63d6b44a8e34f27ec264c7c0ecfac06",
+  "unity/Assets/BlueMapRoute/Runtime/Session/CompletionRouteController.cs": "7d7a0c58e92d1ceb2d607f05ee10925a3940049d6047435e4dd0a6dade67b2a0",
   "unity/Assets/BlueMapRoute/Runtime/Session/CompletionRouteController.cs.meta": "5c5f36ae356e2dbe5bb559f05375462880401c23df16124a40c2701cd1604a14"
  }
 }

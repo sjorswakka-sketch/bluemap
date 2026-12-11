@@ -85,6 +85,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(package.PREVIEW_VERSIONS[75], '0.71.0-phase75')
         self.assertEqual(package.PREVIEW_VERSIONS[76], '0.72.0-phase76')
         self.assertEqual(package.PREVIEW_VERSIONS[77], '0.73.0-phase77')
+        self.assertEqual(package.PREVIEW_VERSIONS[78], '0.74.0-phase78')
         ground = (ROOT / 'unity/Assets/BlueMapCompletion/Runtime/Style/PixelTerrain.cs').read_text(encoding='utf-8')
         # The new ground lies just above the original tiles, which stay in place with their collision.
         self.assertIn('public const int Tile=64,Period=256,GroundOrder=-19999,DetailOrder=-19998;', ground)
@@ -222,7 +223,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual([(s['id'], s['file'], s['frames'], s['width'], s['height']) for s in index['sheets'][426:430]], [
             ('terrain:desert', 'desert', 1, 256, 256), ('terrain:sandstone', 'desert', 1, 256, 256), ('terrain:dunetufts', 'desert', 8, 64, 64), ('objects:cactus', 'desert', 2, 64, 96)])
         self.assertIn('bool sandy=Array.IndexOf(names,"dune_sand")>=0;', terrain)
-        self.assertIn('else if(name=="cactus"){Node(result.Root.transform,art.Cactus[cell.AtlasY&1],at,cell.Y*32+28,material);result.Standing++;}', terrain)
+        self.assertIn('else if(name=="cactus"){Add(art.Cactus[cell.AtlasY&1],at,cell.Y*32+28);entry.Standing++;}', terrain)
         desert_nodes = {node['file'][:-4]: node for node in world if node['mapId'] in ('dorstvallei', 'sunwell') and not node['ground']}
         self.assertEqual({node['script'].split('/')[-1] for name, node in desert_nodes.items() if name not in drawn_loose}, set())
         desert_loose = [s for s in index['sheets'] if s['file'] == 'loose-desert']
@@ -236,7 +237,7 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual([(s['id'], s['file'], s['frames'], s['width'], s['height']) for s in index['sheets'][439:444]], [
             ('terrain:bog', 'marsh', 1, 256, 256), ('terrain:mud', 'marsh', 1, 256, 256), ('terrain:marshtufts', 'marsh', 8, 64, 64), ('objects:reed', 'marsh', 4, 64, 96), ('objects:willow', 'marsh', 4, 96, 128)])
         self.assertIn('Rock=15,Noise=16;', terrain)
-        self.assertIn('else if(name=="reed"){Node(result.Root.transform,art.Reed[cell.AtlasY&3],at,cell.Y*32+28,material);result.Standing++;}', terrain)
+        self.assertIn('else if(name=="reed"){Add(art.Reed[cell.AtlasY&3],at,cell.Y*32+28);entry.Standing++;}', terrain)
         self.assertIn('variant>=WillowVariant?Load().Willow:variant>=PineVariant?Load().Pine:Load().Tree', terrain)
         marsh_nodes = {node['file'][:-4]: node for node in world if node['mapId'] == 'kruipmoeras' and not node['ground']}
         self.assertEqual({node['script'].split('/')[-1] for name, node in marsh_nodes.items() if name not in drawn_loose}, set())
@@ -419,8 +420,8 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(len(set(__import__('re').findall(r'"([0-9a-f]{6})"', pixel_lines))), 69)
         self.assertIn('if(stroke.Faint&&((x+left+y+bottom)&1)!=0)continue;', pixel_lines)
         encounter_art = (ROOT / 'unity/Assets/BlueMapCombat/Runtime/Encounter/EncounterPresentation.cs').read_text(encoding='utf-8')
-        self.assertIn('pixelLines.Add(grid,color,width/32,order<0);if(warning)WarningCount++;return;', encounter_art)
-        self.assertIn('pixelLines.Add(grid,color,width/32,false);return;', combat_art)
+        self.assertIn('pixelLines.Add(points,color,width/32,order<0);if(warning)WarningCount++;return;', encounter_art)
+        self.assertIn('pixelLines.Add(points,color,width/32,false);return;', combat_art)
         self.assertIn('if(PixelPictureActive){if(colour.a<.2f)return;colour=PixelLines.Snap(colour);', (ROOT / 'unity/Assets/BlueMapRoute/Runtime/Session/FeelRouteController.cs').read_text(encoding='utf-8'))
         # The hero's wardrobe: sheets without colour, laid together in the game (body, hair, hat) and painted with what the player wears.
         looks = art.parent / 'BlueMapHeroLooks'

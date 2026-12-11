@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using BlueMapMigration.Foundation;
@@ -11,6 +12,7 @@ using PixelUi = BlueMapMigration.Completion.PixelUi;
 using PixelText = BlueMapMigration.Completion.PixelText;
 using TextTier = BlueMapMigration.Completion.TextTier;
 using UiTones = BlueMapMigration.Completion.UiTones;
+using SpritePool = BlueMapMigration.Completion.SpritePool;
 
 namespace BlueMapMigration.Player
 {
@@ -57,21 +59,56 @@ namespace BlueMapMigration.Player
         /// <summary>Lays the new ground over the original tiles when the new look is on, and takes it away again when it is off.</summary>
         public void SyncPixelGround()
         {
+            // A map being put in place (or a ground being laid) over several frames right now is finished by its own routine;
+            // taking the ground away (the new look turned off) still happens at once, and a ground still being laid is then dropped.
+            if((groundLaying||Presenting)&&PixelViewHeight>0)return;
+            LoadingRun.RunToCompletion(SyncPixelGroundRoutine());
+        }
+        /// <summary>
+        /// SyncPixelGround over several frames: yields a float (progress between from and to) whenever the time slice is used up.
+        /// A loading stage can run it right after setting PixelViewHeight, so the first frame of the new look does not lay the whole ground at once.
+        /// </summary>
+        public IEnumerator SyncPixelGroundRoutine(float from=0,float to=1,LoadingRun.Slice slice=null)
+        {
             bool wanted=PixelViewHeight>0&&terrainRoot!=null&&Snapshot!=null;
             if(!wanted)
             {
-                if(pixelGround!=null){pixelGround.SetActive(false);Destroy(pixelGround);foreach(var tree in treeCrowns)if(tree.Item1!=null)catalog.Apply(tree.Item1,tree.Item2);}
+                if(pixelGround!=null){BlueMapMigration.Completion.PixelTerrain.Release(PixelGround);pixelGround.SetActive(false);Destroy(pixelGround);foreach(var tree in treeCrowns)if(tree.Item1!=null)catalog.Apply(tree.Item1,tree.Item2);}
                 RoutePresentation?.SetPixelLook(false);
-                pixelGround=null;PixelGround=null;PixelTrees=0;BlueMapMigration.Combat.EncounterPresentation.PixelLook=false;BlueMapMigration.Completion.PixelIcons.On=false;return;
+                pixelGround=null;PixelGround=null;PixelTrees=0;BlueMapMigration.Combat.EncounterPresentation.PixelLook=false;BlueMapMigration.Completion.PixelIcons.On=false;yield break;
             }
             // Each frame: a loose drawing may have been given another original picture in the meantime.
             BlueMapMigration.Combat.EncounterPresentation.PixelLook=true;BlueMapMigration.Completion.PixelIcons.On=true;
-            if(pixelGround!=null){RoutePresentation?.SetPixelLook(true);return;}
-            PixelGround=BlueMapMigration.Completion.PixelTerrain.Build(terrainRoot.transform,Snapshot,tileNames,catalog.straightMaterial);pixelGround=PixelGround.Root;
+            if(pixelGround!=null){RoutePresentation?.SetPixelLook(true);yield break;}
+            if(groundLaying)yield break;
+            BlueMapMigration.Completion.PixelTerrain.Result laid=null;var under=terrainRoot;
+            groundLaying=true;
+            try{var build=Inline(BlueMapMigration.Completion.PixelTerrain.BuildRoutine(terrainRoot.transform,Snapshot,tileNames,catalog.straightMaterial,result=>laid=result,nodePool,from,to,slice));while(build.MoveNext())yield return build.Current;}
+            finally{groundLaying=false;}
+            // The map was put away (or the new look turned off) while its ground was laid: the ground goes with it.
+            if(laid==null||under==null||!ReferenceEquals(under,terrainRoot)||PixelViewHeight<=0){if(laid!=null){BlueMapMigration.Completion.PixelTerrain.Release(laid);if(laid.Root!=null)Destroy(laid.Root);}yield break;}
+            PixelGround=laid;pixelGround=laid.Root;
             // The original stump is under the new grass; the crown becomes the whole new tree and keeps its place, order and fading.
             foreach(var tree in treeCrowns){tree.Item1.sprite=BlueMapMigration.Completion.PixelTerrain.Tree(tree.Item3);tree.Item1.sharedMaterial=catalog.straightMaterial;}
             PixelTrees=treeCrowns.Count;
             RoutePresentation?.SetPixelLook(true);
+        }
+        private bool groundLaying;
+        /// <summary>
+        /// Runs a nested routine (and the routines it yields) inside the caller's own MoveNext: the caller writes
+        /// var e=Inline(r);while(e.MoveNext())yield return e.Current; so an exception in it passes through the caller's finally
+        /// blocks (Presenting, groundLaying) instead of leaving them set when a driver flattens the nesting.
+        /// </summary>
+        private static IEnumerator Inline(IEnumerator routine)
+        {
+            var stack=new Stack<IEnumerator>();stack.Push(routine);
+            while(stack.Count>0)
+            {
+                var top=stack.Peek();
+                if(!top.MoveNext()){stack.Pop();continue;}
+                if(top.Current is IEnumerator nested){stack.Push(nested);continue;}
+                yield return top.Current;
+            }
         }
         private Vector2 CameraView=>PixelViewHeight>0?new Vector2(PixelViewHeight*Screen.width/Mathf.Max(1,Screen.height),PixelViewHeight):PlayerCameraMath.View;
         public WorldAccessModel WorldAccess { get; private set; }
@@ -116,13 +153,15 @@ namespace BlueMapMigration.Player
         private double clock;
         private bool rollPending, initialized, lastController;
         private readonly RaycastHit2D[] hits = new RaycastHit2D[64];
-        public void Initialize(Phase6Catalog source, Camera camera, bool automated)
+        /// <summary>presentVillage=false leaves the world empty until the route presents its first map (the player's start skips the hidden village build).</summary>
+        public void Initialize(Phase6Catalog source, Camera camera, bool automated, bool presentVillage=true)
         {
             catalog = source; cameraView = camera; Frozen = automated;
             repository = FoundationWorldRepository.LoadRequired(); tileSet = new FoundationTileSet(repository);
             Session = new FoundationSession(repository, new FoundationGameState());
             terrain = catalog.sprites.Where(s=>s.definition.id.StartsWith("tile:",StringComparison.Ordinal))
                 .ToDictionary(s=>(s.definition.x/32)+":"+(s.definition.y/32));
+            terrainAtlas = terrain.Values.ToDictionary(s=>(s.definition.x/32)<<16|(s.definition.y/32)&0xffff);
             tileNames = catalog.sprites.Where(s=>s.definition.id.StartsWith("tile:",StringComparison.Ordinal) && s.definition.y == 0)
                 .OrderBy(s=>s.definition.x).Select(s=>s.definition.id.Split(':')[1]).ToArray();
             stepAudio = gameObject.AddComponent<Phase6Audio>(); stepAudio.Initialize(catalog);
@@ -134,7 +173,8 @@ namespace BlueMapMigration.Player
             actor = visual.AddComponent<SpriteRenderer>();
             input = new PlayerInputSource(); controls = new PlayerControlsPanel(input); input.SetContext(true,false);
             Time.fixedDeltaTime = 1f/60f;
-            initialized = true; Show("village");
+            nodePool = new SpritePool(transform);
+            initialized = true; if (presentVillage) Show("village");
         }
         public void BindSession(FoundationSession session, bool takeOwnership = false)
         {
@@ -146,11 +186,13 @@ namespace BlueMapMigration.Player
             routeBonuses=RouteMode?new RouteGameplay(repository,Session.State):null;
             Session.State.SetUi("preview-hidden",false); Session.State.SetUi("controls-preview",false);
         }
-        public void PresentCurrent(bool preserveMotion=false)
+        public void PresentCurrent(bool preserveMotion=false)=>LoadingRun.RunToCompletion(PresentCurrentRoutine(preserveMotion));
+        /// <summary>PresentCurrent over several frames (the loading stage of a player-driven travel); the same steps as PresentCurrent.</summary>
+        public IEnumerator PresentCurrentRoutine(bool preserveMotion=false,float from=0,float to=1,LoadingRun.Slice slice=null)
         {
             if (Session.Current==null) throw new InvalidOperationException("Enter the route session before rendering it.");
             var position=Session.State.Position;
-            Present(Session.Current,new Vector2((float)position.Items[0].AsDouble(),(float)position.Items[1].AsDouble()),preserveMotion);
+            return PresentRoutine(Session.Current,new Vector2((float)position.Items[0].AsDouble(),(float)position.Items[1].AsDouble()),preserveMotion,from,to,slice);
         }
         public void Show(string mapId)
         {
@@ -159,19 +201,33 @@ namespace BlueMapMigration.Player
             if (!Session.TryEnter(mapId,spawn)) throw new InvalidOperationException(Session.LastDiagnostic);
             Present(Session.Current,Session.Current.Arrivals.First(a=>a.Name==spawn).Resolved);
         }
-        public void Present(FoundationWorldSnapshot snapshot, Vector2 sourcePosition,bool preserveMotion=false)
+        public void Present(FoundationWorldSnapshot snapshot, Vector2 sourcePosition,bool preserveMotion=false)=>LoadingRun.RunToCompletion(PresentRoutine(snapshot,sourcePosition,preserveMotion));
+        /// <summary>True while a map is being put in place over several frames; the player stands still until it is done.</summary>
+        public bool Presenting {get;private set;}
+        /// <summary>
+        /// Present over several frames: the cells, the new ground and the object feet are built in time slices of about 8 ms and a float
+        /// (progress between from and to) is yielded after each slice. Present runs the very same steps in place, so probes see no difference.
+        /// </summary>
+        public IEnumerator PresentRoutine(FoundationWorldSnapshot snapshot, Vector2 sourcePosition,bool preserveMotion=false,float from=0,float to=1,LoadingRun.Slice slice=null)
         {
             Snapshot=snapshot??throw new ArgumentNullException(nameof(snapshot));
             if (!float.IsFinite(sourcePosition.x)||!float.IsFinite(sourcePosition.y))throw new FormatException("Non-finite route position.");
+            slice=slice??new LoadingRun.Slice();float span=to-from;
+            Presenting=true;groundLaying=false;
+            try
+            {
             RoutePresentation?.Dispose(); RoutePresentation=null;
             if(!preserveMotion){Motor.StopForTransition();rollPending=false;Aim.DeviceChanged();}
-            if (terrainRoot != null) { terrainRoot.SetActive(false); Destroy(terrainRoot); }
+            PutTerrainAway();
             pixelGround=null;PixelGround=null;PixelTrees=0;treeCrowns.Clear();
             terrainRoot = new GameObject("Retained terrain and passive collision geometry"); terrainRoot.transform.SetParent(transform,false);
             crowns.Clear(); waters.Clear();routeColliderOwners.Clear();residentFootOffsets.Clear();residentMoveVelocities.Clear();dynamicResidentFeet.Clear(); SourceTileColliders=0; SourceObjectColliders=0;
-            foreach (var cell in Snapshot.TerrainCells)
+            var cells=Snapshot.TerrainCells;
+            for (int index=0;index<cells.Count;index++)
             {
-                CatalogSprite sprite = terrain[cell.AtlasX+":"+cell.AtlasY];
+                if(index>0&&slice.Due){yield return from+span*.35f*index/cells.Count;slice.Restart();}
+                var cell=cells[index];
+                if(!terrainAtlas.TryGetValue(cell.AtlasX<<16|cell.AtlasY&0xffff,out CatalogSprite sprite))throw new KeyNotFoundException("Original terrain tile is missing: "+cell.AtlasX+":"+cell.AtlasY);
                 var node = SpriteNode(sprite.sprite,FoundationCoordinates.TileCenter(cell.X,cell.Y),-20000,terrainRoot.transform);
                 SourceTileColliders += tileSet.AddColliders(terrainRoot,cell);
                 string name = tileNames[cell.AtlasX];
@@ -187,10 +243,12 @@ namespace BlueMapMigration.Player
                 int waterRow = name=="water" ? 0 : name=="ce_sea" ? 1 : name=="bog_water" ? 2 : name=="ce_shore" ? 3 : -1;
                 if (waterRow>=0) waters.Add(Tuple.Create(node,cell.X,cell.Y,waterRow));
             }
-            SyncPixelGround();
-            AddSourceObjects();
+            var ground=Inline(SyncPixelGroundRoutine(from+span*.35f,from+span*.7f,slice));while(ground.MoveNext())yield return ground.Current;
+            var objects=Inline(AddSourceObjects(slice,from+span*.7f,from+span*.8f));while(objects.MoveNext())yield return objects.Current;
             if(RouteMode)
             {
+                // The captured pictures load in the background first; the presentation then finds them in memory.
+                var preload=Inline(RouteSourcePresentation.PreloadRoutine(Snapshot,from+span*.8f,from+span*.9f,slice));while(preload.MoveNext())yield return preload.Current;
                 RoutePresentation=new RouteSourcePresentation(catalog,Snapshot,Session.State,terrainRoot.transform,WorldAccess);
                 RoutePresentation.SetPixelLook(pixelGround!=null);
                 if(routeAppearance==null)routeAppearance=new RouteAvatarAppearance(catalog,visual.transform);
@@ -203,21 +261,42 @@ namespace BlueMapMigration.Player
             ConfigureCamera(); UpdateAppearance();
             if (!Frozen) stepAudio.PlayMusic(Snapshot.MapData.TryGet("music",out var music)?music.AsString():"forest");
             SyncRouteFeet();Physics2D.SyncTransforms();
+            // The frame after a map was put in place skips its physics catch-up: a long load frame must not become many steps at once.
+            settleFrame=Time.frameCount+1;
+            }
+            finally{Presenting=false;groundLaying=false;}
+        }
+        private int settleFrame=-1;
+        // Terrain nodes come from the pool and go back to it when the map is put away, instead of being destroyed and made again.
+        private SpritePool nodePool;
+        private readonly List<SpriteRenderer> pooledNodes=new List<SpriteRenderer>();
+        private Dictionary<int,CatalogSprite> terrainAtlas;
+        /// <summary>Pooled terrain nodes waiting for the next map, and how many were reused so far.</summary>
+        public int PooledSprites=>nodePool==null?0:nodePool.Free;public int ReusedSprites=>nodePool==null?0:nodePool.Reused;
+        /// <summary>Gives the pooled nodes of the shown map back and destroys the rest of it (colliders, object feet, pictures).</summary>
+        private void PutTerrainAway()
+        {
+            if(PixelGround!=null)BlueMapMigration.Completion.PixelTerrain.Release(PixelGround);
+            if(nodePool!=null)foreach(var node in pooledNodes)nodePool.Give(node);
+            pooledNodes.Clear();
+            if (terrainRoot != null) { terrainRoot.SetActive(false); Destroy(terrainRoot); }
         }
         private SpriteRenderer SpriteNode(Sprite sprite, Vector2 position,int order,Transform parent)
         {
             if(sprite==null) throw new FormatException("Original sprite missing.");
-            var node=new GameObject("Retained sprite"); node.transform.SetParent(parent,false); node.transform.localPosition=position;
-            var renderer=node.AddComponent<SpriteRenderer>(); catalog.Apply(renderer,sprite); renderer.sortingOrder=order; return renderer;
+            var renderer=nodePool!=null?nodePool.Take(parent,"Retained sprite"):SpritePool.Make(parent,"Retained sprite");
+            renderer.transform.localPosition=position; catalog.Apply(renderer,sprite); renderer.sortingOrder=order; pooledNodes.Add(renderer); return renderer;
         }
-        private void AddSourceObjects()
+        private IEnumerator AddSourceObjects(LoadingRun.Slice slice,float from,float to)
         {
             // Preserve every source static/actor foot shape. Pending object graphics are
             // deliberately marked with a small amber outline instead of invisible walls.
             var nodes=Snapshot.Root.Require("scene").Items;
             var byAddress=nodes.ToDictionary(n=>n.Require("address").CanonicalJson);
+            int seen=0;
             foreach(var node in nodes)
             {
+                if(seen++>0&&slice.Due){yield return from+(to-from)*seen/nodes.Count;slice.Restart();}
                 if(!node.TryGet("shape",out var shape)) continue;
                 var parent=byAddress[node.Require("parent").CanonicalJson];
                 bool disabled=shape.Require("disabled").AsBool();
@@ -334,7 +413,10 @@ namespace BlueMapMigration.Player
             }
             Physics2D.SyncTransforms();return FoundationCoordinates.ToGodot(position);
         }
-        public string Step(double delta,MotionInput motion)
+        /// <summary>One movement step, with the picture brought up to date at once (probes read it on the next line).</summary>
+        public string Step(double delta,MotionInput motion)=>Step(delta,motion,true);
+        // The physics loop leaves the picture to LateUpdate: after a long frame Unity runs many steps, and each used to repaint the hero.
+        private string Step(double delta,MotionInput motion,bool appearance)
         {
             Vector2 before=Position; motion.TileName=SurfaceAt(before);
             if(Combat!=null&&!motion.Paused){Combat.Player.Position=before;Combat.Player.AimDirection=Aim.Direction;Combat.BeforePhysics(delta);motion.AttackActive|=Combat.Player.AttackTimer>0;motion.BowActive|=Combat.Player.BowAnim>0;motion.CombatBusy|=Combat.TechniqueBusy;motion.CombatMovementFactor=Combat.MovementScale;}
@@ -347,11 +429,11 @@ namespace BlueMapMigration.Player
             string sound=Motor.CompleteStep(next,PlayerMotorModel.SourceLength(Position-before),SurfaceAt(Position));
             if(sound!=""&&stepAudio.PlayEffect("step_"+sound,Motor.Sprinting?-13:-17,UnityEngine.Random.Range(.94f,1.06f)))LastStepEffects++;
             if(Combat!=null&&!motion.Paused){Combat.Player.Position=Position;Combat.AfterPhysics(delta);}
-            Session.State.Position=FoundationValue.Array(new[]{FoundationValue.Number(Position.x),FoundationValue.Number(Position.y)});UpdateAppearance();return sound;
+            Session.State.Position=FoundationValue.Array(new[]{FoundationValue.Number(Position.x),FoundationValue.Number(Position.y)});if(appearance)UpdateAppearance();return sound;
         }
         private void Update()
         {
-            if(!initialized||Frozen)return;
+            if(!initialized||Frozen||Presenting||Snapshot==null)return;
             hitstop=Math.Max(0,hitstop-Time.unscaledDeltaTime);shake=Mathf.MoveTowards(shake,0,22*Time.unscaledDeltaTime);
             frame=input.Read();ControllerActive=frame.ControllerActive;
             if(ControllerActive!=lastController){Aim.DeviceChanged();Combat?.Cancel();rollPending=false;lastController=ControllerActive;}
@@ -372,19 +454,20 @@ namespace BlueMapMigration.Player
                 Aim.Update(Position,Motor.Facing,frame.Move,frame.Aim,frame.ControllerActive,frame.MouseAimActive,mouse,false);
                 Motor.AimDirection=Aim.Direction;
             }
-            UpdateAppearance();
             RoutePresentation?.Tick(clock,Session.State);SyncRouteFeet();
         }
         private void FixedUpdate()
         {
-            if(!initialized||Frozen||frame==null)return;
+            if(!initialized||Frozen||frame==null||Presenting||Snapshot==null||Time.frameCount<=settleFrame)return;
             if(rollPending)
             { Roll(frame.Move);rollPending=false; }
-            Step(Time.fixedDeltaTime*CombatTimeScale,new MotionInput { Direction=frame.Move,SprintHeld=frame.SprintHeld,Locked=Session.State.InputLocked,Paused=Session.State.Paused });
+            Step(Time.fixedDeltaTime*CombatTimeScale,new MotionInput { Direction=frame.Move,SprintHeld=frame.SprintHeld,Locked=Session.State.InputLocked,Paused=Session.State.Paused },false);
         }
         private void LateUpdate()
         {
-            if(!initialized)return;
+            if(!initialized||Snapshot==null)return;
+            // The hero, his clothes and the lines of his techniques are drawn once per shown frame, after every physics step of it.
+            if(!Frozen&&!Presenting)UpdateAppearance();
             if(!Frozen&&!Session.State.Paused)cameraPosition=PlayerCameraMath.Follow(cameraPosition,Position+CameraLead,Time.unscaledDeltaTime*CombatTimeScale);
             cameraPosition=PlayerCameraMath.Clamp(cameraPosition,Snapshot.Width,Snapshot.Height,CameraView);ConfigureCamera();
             foreach(var crown in crowns)
@@ -492,7 +575,7 @@ namespace BlueMapMigration.Player
         }
         private void OnGUI()
         {
-            if(!initialized)return;
+            if(!initialized||Snapshot==null)return;
             Matrix4x4 old=GUI.matrix;GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1152f,Screen.height/648f,1));
             if(controls.IsOpen)
             {

@@ -10,7 +10,7 @@ namespace BlueMapMigration.WorldAccess
     {
         readonly FoundationWorldRepository repository;
         static FoundationValue reference;
-        static FoundationValue Reference { get {if(reference==null){var asset=Resources.Load<TextAsset>("BlueMapWorldAccessOracle");if(asset==null)throw new FormatException("Missing world access source reference.");reference=FoundationJson.ParsePlain(asset.text);if(reference.Require("schema").AsString()!="bluemap.world-access.source-oracle.v1"||reference.Require("personalSavesUsed").AsBool())throw new FormatException("Invalid world access source reference.");}return reference;} }
+        static FoundationValue Reference { get {var value=FoundationOracleCache.Plain(FoundationOracleCache.WorldAccess)??throw new FormatException("Missing world access source reference.");if(!ReferenceEquals(value,reference)){if(value.Require("schema").AsString()!="bluemap.world-access.source-oracle.v1"||value.Require("personalSavesUsed").AsBool())throw new FormatException("Invalid world access source reference.");reference=value;}return reference;} }
         public FoundationGameState State { get; }
         public FoundationConditionRegistry Conditions { get; }
         public string LastMessage { get; private set; }="";
@@ -136,18 +136,22 @@ namespace BlueMapMigration.WorldAccess
                 default:return "fresh_baseline";
             }
         }
+        // The east-only ice mix is a pure function of the (immutable, LRU-shared) selected snapshot: build it once per instance.
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FoundationWorldSnapshot,FoundationWorldSnapshot> eastOnlyIce=new System.Runtime.CompilerServices.ConditionalWeakTable<FoundationWorldSnapshot,FoundationWorldSnapshot>();
         public FoundationWorldSnapshot Project(string map)
         {
             var selected=repository.Read(map,SelectScenario(map));
             // Heating the east independently never thaws the unearned west housing strip.
             if(map=="ijsdal"&&State.Flag("lw_heat_east")&&!State.Flag("lw_heat_west"))
             {
+                if(repository.UsesSharedCache&&eastOnlyIce.TryGetValue(selected,out var known))return known;var source=selected;
                 var baseline=repository.Read(map);var rows=selected.MapData.Require("rows").Items.ToList();var original=baseline.MapData.Require("rows").Items;
                 for(int y=12;y<=13;y++){char[] row=rows[y].AsString().ToCharArray();for(int x=10;x<16;x++)row[x]=original[y].AsString()[x];rows[y]=FoundationValue.StringValue(new string(row));}
                 var root=Replace(selected.Root,"mapData",Replace(selected.MapData,"rows",FoundationValue.Array(rows)));
                 var cells=selected.Root.Require("terrain").Require("cells").Items.ToList();var baseCells=baseline.Root.Require("terrain").Require("cells").Items;
                 for(int i=0;i<cells.Count;i++)if(cells[i].Items[0].AsInt64()>=10&&cells[i].Items[0].AsInt64()<16&&cells[i].Items[1].AsInt64()>=12&&cells[i].Items[1].AsInt64()<=13)cells[i]=baseCells[i];
                 root=Replace(root,"terrain",Replace(root.Require("terrain"),"cells",FoundationValue.Array(cells)));selected=new FoundationWorldSnapshot(root,map,selected.ScenarioId);
+                if(repository.UsesSharedCache){eastOnlyIce.Remove(source);eastOnlyIce.Add(source,selected);}
             }
             return selected;
         }
@@ -161,7 +165,34 @@ namespace BlueMapMigration.WorldAccess
         {
             if(State.MapId!=sourceMap||State.Transitioning||State.Ended||(playerPosition-sourcePosition).magnitude>64||!repository.MapIds.Contains(targetMap))return false;
             if(!BoatRoutes(fieldsOrSpec).Any(route=>route.Require("to").AsString()==targetMap&&Get(route,"spawn",FoundationValue.StringValue("start")).AsString()==spawn))return false;
-            return repository.Read(targetMap).MapData.Require("spawns").TryGet(spawn,out _);
+            // Baked fresh_baseline facts: the same answer as reading the target snapshot, without parsing it.
+            return MapMetaTable.Get(repository,targetMap).HasSpawn(spawn);
+        }
+        /// <summary>
+        /// Main thread, after arrival: starts worker parses of the portal and boat destinations of a map, each in the
+        /// scenario this state would select, so the next travel finds its snapshot in the LRU. Advisory; never throws.
+        /// </summary>
+        public System.Threading.Tasks.Task PrefetchDestinations(FoundationWorldSnapshot from,int limit=FoundationWorldCache.SnapshotCapacity-2)
+        {
+            var maps=new List<string>();
+            try
+            {
+                if(from!=null&&from.MapData.TryGet("objects",out var objects))
+                    foreach(var spec in objects.Items)
+                    {
+                        if(spec.TryGet("to",out var to)&&to.Kind=="string")maps.Add(to.AsString());
+                        if(spec.TryGet("routes",out var routes)&&routes.Kind=="array")foreach(var route in routes.Items)if(route.TryGet("to",out var target)&&target.Kind=="string")maps.Add(target.AsString());
+                    }
+            }
+            catch(FormatException){}
+            var tasks=new List<System.Threading.Tasks.Task>();
+            foreach(string map in maps.Distinct(StringComparer.Ordinal))
+            {
+                if(tasks.Count>=Math.Max(0,limit))break;if((from!=null&&map==from.MapId)||!repository.MapIds.Contains(map))continue;
+                string scenario;try{scenario=SelectScenario(map);}catch(FormatException){continue;}
+                if(!repository.IsCached(map,scenario))tasks.Add(repository.Prefetch(map,scenario));
+            }
+            return System.Threading.Tasks.Task.WhenAll(tasks);
         }
         public bool SealBreaking(Vector2 center)=>seals.ContainsKey(State.MapId+":"+center.x+","+center.y);
         public bool TickSeal(FoundationValue fieldsOrSpec,Vector2 center,Vector2 playerPosition,double delta)

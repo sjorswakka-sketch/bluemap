@@ -32,16 +32,31 @@ namespace BlueMapMigration.Completion
             nearest[key]=found;return found;
         }
         public static bool InPalette(Color32 colour){Snap(Color.white);foreach(var candidate in palette)if(candidate.r==colour.r&&candidate.g==colour.g&&candidate.b==colour.b)return true;return false;}
-        sealed class Stroke{public Vector2[] Points;public Color32 Colour;public float Half;public bool Faint;}
+        sealed class Stroke
+        {
+            public Vector2[] Points;public Color32 Colour;public float Half;public bool Faint;
+            public bool Same(Stroke o)
+            {
+                if(o==null||o.Half!=Half||o.Faint!=Faint||o.Colour.r!=Colour.r||o.Colour.g!=Colour.g||o.Colour.b!=Colour.b||o.Points.Length!=Points.Length)return false;
+                for(int i=0;i<Points.Length;i++)if(Points[i]!=o.Points[i])return false;return true;
+            }
+        }
         sealed class Layer
         {
             public GameObject Node;public SpriteRenderer Renderer;public Texture2D Texture;public Sprite Sprite;public Color32[] Pixels;public int Width,Height;
-            public readonly List<Stroke> Strokes=new List<Stroke>();
+            /// <summary>Lines added since Begin; Ended holds those of the last End, which the next paint shows.</summary>
+            public readonly List<Stroke> Strokes=new List<Stroke>(),Ended=new List<Stroke>(),Shown=new List<Stroke>();
+            /// <summary>The corner of the part the last paint used (everything outside it is clear), its pixel count and where it lies.</summary>
+            public int UsedWidth,UsedHeight,Count,Left,Bottom;public bool Valid;
+            /// <summary>Paints in a row that would fit a picture of half the size.</summary>
+            public int Small;
         }
-        readonly Layer floor=new Layer(),top=new Layer();readonly Transform parent;readonly string name;
+        readonly Layer floor=new Layer(),top=new Layer();readonly Transform parent;readonly string name;bool dirty;int pixels;
         /// <summary>How many lines and how many pixels the last picture holds.</summary>
-        public int Strokes {get;private set;} public int Pixels {get;private set;}
-        public Texture2D TopPicture=>top.Texture;public bool TopShown=>top.Node!=null&&top.Node.activeSelf;
+        public int Strokes {get;private set;} public int Pixels{get{Flush();return pixels;}}
+        public Texture2D TopPicture{get{Flush();return top.Texture;}}public bool TopShown{get{Flush();return top.Node!=null&&top.Node.activeSelf;}}
+        /// <summary>Pictures painted (not skipped as unchanged) since the start; for the frame-budget probe.</summary>
+        public static long Paints {get;private set;}
         public PixelLines(Transform parent,string name){this.parent=parent;this.name=name;}
         /// <summary>Starts a new picture: forget the lines of the last one.</summary>
         public void Begin(){floor.Strokes.Clear();top.Strokes.Clear();}
@@ -52,35 +67,56 @@ namespace BlueMapMigration.Completion
             var copy=new Vector2[points.Length];for(int i=0;i<copy.Length;i++)copy[i]=points[i]*PixelsPerUnit;
             (onFloor?floor:top).Strokes.Add(new Stroke{Points=copy,Colour=Snap(colour),Half=Mathf.Max(2,Mathf.Round(width*PixelsPerUnit))*.5f,Faint=colour.a<.5f});
         }
-        /// <summary>Paints the picture of the lines added since Begin, or hides it when there are none.</summary>
-        public void End(){Strokes=floor.Strokes.Count+top.Strokes.Count;Pixels=Paint(floor,FloorOrder,"floor")+Paint(top,TopOrder,"top");}
+        /// <summary>
+        /// Takes the lines added since Begin as the picture. It is painted once per rendered frame (after every update, so the fixed-step
+        /// catch-up after a long frame paints once instead of up to twenty times), or at once when Pixels, TopPicture or TopShown is read.
+        /// Outside play mode it is painted at once.
+        /// </summary>
+        public void End()
+        {
+            Strokes=floor.Strokes.Count+top.Strokes.Count;floor.Ended.Clear();floor.Ended.AddRange(floor.Strokes);top.Ended.Clear();top.Ended.AddRange(top.Strokes);
+            if(dirty)return;dirty=true;if(!PixelLinesPainter.Queue(this))Flush();
+        }
+        /// <summary>Paints the picture of the last End now when it is not painted yet (nothing when its parent was destroyed meanwhile, e.g. by a travel in the same frame).</summary>
+        public void Flush(){if(!dirty)return;dirty=false;if(!ReferenceEquals(parent,null)&&parent==null)return;pixels=Paint(floor,FloorOrder,"floor")+Paint(top,TopOrder,"top");}
+        static int Round256(int size)=>Mathf.Min(Largest,(size+255)/256*256);
         int Paint(Layer layer,int order,string label)
         {
-            if(layer.Strokes.Count==0){if(layer.Node!=null)layer.Node.SetActive(false);return 0;}
+            // A node destroyed with its parent's scene (the parent lives on): drop the old picture and build a new node below.
+            if(!ReferenceEquals(layer.Node,null)&&layer.Node==null){layer.Node=null;layer.Renderer=null;Release(layer);}
+            if(layer.Ended.Count==0){if(layer.Node!=null)layer.Node.SetActive(false);return 0;}
             float minX=float.MaxValue,minY=float.MaxValue,maxX=float.MinValue,maxY=float.MinValue;
-            foreach(var stroke in layer.Strokes)foreach(var point in stroke.Points)
+            foreach(var stroke in layer.Ended)foreach(var point in stroke.Points)
             {minX=Mathf.Min(minX,point.x-stroke.Half-1);minY=Mathf.Min(minY,point.y-stroke.Half-1);maxX=Mathf.Max(maxX,point.x+stroke.Half+1);maxY=Mathf.Max(maxY,point.y+stroke.Half+1);}
             int left=Mathf.FloorToInt(minX),bottom=Mathf.FloorToInt(minY),width=Mathf.CeilToInt(maxX)-left+1,height=Mathf.CeilToInt(maxY)-bottom+1;
             // Lines that reach further than the largest picture are cut off around their middle.
             if(width>Largest){left+=(width-Largest)/2;width=Largest;}
             if(height>Largest){bottom+=(height-Largest)/2;height=Largest;}
-            if(layer.Texture==null||layer.Width<width||layer.Height<height)
+            // The same lines as the picture already holds (a warning that stands still): show it again without painting or uploading.
+            if(layer.Valid&&layer.Texture!=null&&layer.Left==left&&layer.Bottom==bottom&&SameLines(layer.Ended,layer.Shown))
+            {layer.Node.SetActive(true);layer.Renderer.sortingOrder=order;layer.Node.transform.localPosition=new Vector3((float)left/PixelsPerUnit,(float)bottom/PixelsPerUnit,0);return layer.Count;}
+            // The picture grows to fit (in steps of 256 pixels) and shrinks again after 30 paints in a row that would fit half of it,
+            // so one large warning does not make every later small trail clear and upload the largest picture.
+            bool shrink=layer.Texture!=null&&(Round256(width)*2<=layer.Width||Round256(height)*2<=layer.Height);layer.Small=shrink?layer.Small+1:0;
+            if(layer.Texture==null||layer.Width<width||layer.Height<height||layer.Small>=30)
             {
-                Release(layer);
-                layer.Width=Mathf.Min(Largest,(Mathf.Max(width,layer.Width)+255)/256*256);layer.Height=Mathf.Min(Largest,(Mathf.Max(height,layer.Height)+255)/256*256);
+                bool smaller=layer.Small>=30;Release(layer);
+                layer.Width=smaller?Round256(width):Round256(Mathf.Max(width,layer.Width));layer.Height=smaller?Round256(height):Round256(Mathf.Max(height,layer.Height));layer.Small=0;
                 layer.Texture=new Texture2D(layer.Width,layer.Height,TextureFormat.RGBA32,false){name="pixel-lines",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
                 layer.Sprite=Sprite.Create(layer.Texture,new Rect(0,0,layer.Width,layer.Height),Vector2.zero,PixelsPerUnit,0,SpriteMeshType.FullRect);layer.Sprite.name="lines:"+name+":"+label;
-                layer.Pixels=new Color32[layer.Width*layer.Height];
+                layer.Pixels=new Color32[layer.Width*layer.Height];layer.UsedWidth=layer.UsedHeight=0;
                 if(layer.Node==null){layer.Node=new GameObject("Pixel lines "+name+" "+label);layer.Node.transform.SetParent(parent,false);layer.Renderer=layer.Node.AddComponent<SpriteRenderer>();}
                 layer.Renderer.sprite=layer.Sprite;
             }
-            else Array.Clear(layer.Pixels,0,layer.Pixels.Length);
+            else for(int y=0;y<layer.UsedHeight;y++)Array.Clear(layer.Pixels,y*layer.Width,layer.UsedWidth);
             int count=0;
-            foreach(var stroke in layer.Strokes)for(int i=1;i<stroke.Points.Length;i++)count+=Segment(layer,stroke,stroke.Points[i-1],stroke.Points[i],left,bottom);
-            layer.Texture.SetPixels32(layer.Pixels);layer.Texture.Apply(false,false);
+            foreach(var stroke in layer.Ended)for(int i=1;i<stroke.Points.Length;i++)count+=Segment(layer,stroke,stroke.Points[i-1],stroke.Points[i],left,bottom);
+            layer.Texture.SetPixels32(layer.Pixels);layer.Texture.Apply(false,false);Paints++;
+            layer.UsedWidth=Mathf.Min(width,layer.Width);layer.UsedHeight=Mathf.Min(height,layer.Height);layer.Count=count;layer.Left=left;layer.Bottom=bottom;layer.Shown.Clear();layer.Shown.AddRange(layer.Ended);layer.Valid=true;
             layer.Node.SetActive(true);layer.Renderer.sortingOrder=order;layer.Node.transform.localPosition=new Vector3((float)left/PixelsPerUnit,(float)bottom/PixelsPerUnit,0);
             return count;
         }
+        static bool SameLines(List<Stroke> a,List<Stroke> b){if(a.Count!=b.Count)return false;for(int i=0;i<a.Count;i++)if(!ReferenceEquals(a[i],b[i])&&!a[i].Same(b[i]))return false;return true;}
         static int Segment(Layer layer,Stroke stroke,Vector2 a,Vector2 b,int left,int bottom)
         {
             float half=stroke.Half;Vector2 d=b-a;float length=d.sqrMagnitude;int count=0;
@@ -98,11 +134,31 @@ namespace BlueMapMigration.Completion
         }
         static void Release(Layer layer)
         {
-            if(layer.Sprite!=null)UnityEngine.Object.Destroy(layer.Sprite);if(layer.Texture!=null)UnityEngine.Object.Destroy(layer.Texture);layer.Sprite=null;layer.Texture=null;
+            if(layer.Sprite!=null)UnityEngine.Object.Destroy(layer.Sprite);if(layer.Texture!=null)UnityEngine.Object.Destroy(layer.Texture);layer.Sprite=null;layer.Texture=null;layer.Valid=false;layer.Shown.Clear();
         }
         public void Dispose()
         {
-            foreach(var layer in new[]{floor,top}){Release(layer);if(layer.Node!=null)UnityEngine.Object.Destroy(layer.Node);layer.Node=null;layer.Strokes.Clear();}
+            dirty=false;foreach(var layer in new[]{floor,top}){Release(layer);if(layer.Node!=null)UnityEngine.Object.Destroy(layer.Node);layer.Node=null;layer.Strokes.Clear();layer.Ended.Clear();}
         }
+    }
+    /// <summary>Paints the pixel-line pictures ended in a frame once, after every other LateUpdate (hidden; lives across scenes).</summary>
+    [DefaultExecutionOrder(32000)]
+    sealed class PixelLinesPainter : MonoBehaviour
+    {
+        static PixelLinesPainter instance;static readonly List<PixelLines> queue=new List<PixelLines>();
+        /// <summary>Queues a picture for this frame's paint; false outside play mode (the caller paints at once).</summary>
+        internal static bool Queue(PixelLines lines)
+        {
+            if(!Application.isPlaying)return false;
+            if(instance==null){var go=new GameObject("Pixel lines painter"){hideFlags=HideFlags.HideInHierarchy};DontDestroyOnLoad(go);instance=go.AddComponent<PixelLinesPainter>();}
+            queue.Add(lines);return true;
+        }
+        void LateUpdate()
+        {
+            // A picture that fails to paint is logged and the others still paint; the queue is always emptied.
+            for(int i=0;i<queue.Count;i++){try{queue[i].Flush();}catch(Exception error){Debug.LogException(error);}}
+            queue.Clear();
+        }
+        void OnDestroy(){if(instance==this){instance=null;for(int i=0;i<queue.Count;i++){try{queue[i].Flush();}catch(Exception error){Debug.LogException(error);}}queue.Clear();}}
     }
 }

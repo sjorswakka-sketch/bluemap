@@ -29,6 +29,8 @@ namespace BlueMapMigration.Route
   public bool OutlinesActive=>FigureOutline.Enabled;public int OutlinedFigures=>outlined.Count(row=>row.Value!=null);
   public int OutlineCopiesShown=>outlined.Values.Where(outline=>outline!=null).Sum(outline=>outline.Visible);
   WarmStoryEffect warmStory;readonly Dictionary<GameObject,FigureOutline> outlined=new Dictionary<GameObject,FigureOutline>();double outlineSearch;
+  // Enemy bodies already outlined, by combat address: a living outlined body is not searched for again by name.
+  readonly Dictionary<string,GameObject> outlinedBodies=new Dictionary<string,GameObject>(StringComparer.Ordinal);readonly List<GameObject> outlineGone=new List<GameObject>();readonly List<string> outlineGoneBodies=new List<string>();
   void ApplyStyle()
   {
    if(Camera==null)return;
@@ -43,7 +45,7 @@ namespace BlueMapMigration.Route
    if(warmStory==null){if(!warm)return;warmStory=Camera.GetComponent<WarmStoryEffect>();if(warmStory==null)warmStory=Camera.gameObject.AddComponent<WarmStoryEffect>();}
    warmStory.Active=warm;warmStory.enabled=warm;
   }
-  void ClearStyle(){PixelScale=0;if(World!=null){World.PixelViewHeight=0;World.SyncPixelGround();}if(warmStory!=null){warmStory.Active=false;warmStory.enabled=false;}FigureOutline.Enabled=false;outlined.Clear();outlineSearch=0;}
+  void ClearStyle(){PixelScale=0;if(World!=null){World.PixelViewHeight=0;World.SyncPixelGround();}if(warmStory!=null){warmStory.Active=false;warmStory.enabled=false;}FigureOutline.Enabled=false;outlined.Clear();outlinedBodies.Clear();outlineSearch=0;}
   void Outline(GameObject figure,bool ownOnly)
   {
    if(figure==null||outlined.ContainsKey(figure))return;var outline=figure.GetComponent<FigureOutline>();if(outline==null)outline=figure.AddComponent<FigureOutline>();outline.OwnOnly=ownOnly;outlined.Add(figure,outline);
@@ -52,11 +54,20 @@ namespace BlueMapMigration.Route
   {
    if(World==null||Session?.Current==null)return;ApplyStyle();
    outlineSearch-=delta;if(!FigureOutline.Enabled||outlineSearch>0)return;outlineSearch=.5;
-   foreach(var gone in outlined.Where(row=>row.Key==null).Select(row=>row.Key).ToList())outlined.Remove(gone);
+   outlineGone.Clear();foreach(var row in outlined)if(row.Key==null)outlineGone.Add(row.Key);foreach(var gone in outlineGone)outlined.Remove(gone);
+   if(outlineGone.Count>0){outlineGoneBodies.Clear();foreach(var row in outlinedBodies)if(row.Value==null)outlineGoneBodies.Add(row.Key);foreach(var key in outlineGoneBodies)outlinedBodies.Remove(key);outlineGoneBodies.Clear();}outlineGone.Clear();
    // The player (all layers as one figure), residents and walking people, and every enemy.
    Outline(World.FigureVisual,false);
    if(World.RoutePresentation!=null)foreach(var figure in World.RoutePresentation.FigureObjects())Outline(figure,true);
-   if(Encounter!=null)foreach(var actor in Encounter.Actors){var body=GameObject.Find("Original combat "+actor.Address);if(body!=null)Outline(body,true);}
+   if(Encounter!=null)
+   {
+    var actors=Encounter.Actors;
+    for(int i=0;i<actors.Count;i++)
+    {
+     string address=actors[i].Address;if(address!=null&&outlinedBodies.TryGetValue(address,out var known)&&known!=null&&known.activeInHierarchy&&outlined.ContainsKey(known))continue;
+     var body=GameObject.Find("Original combat "+address);if(body!=null){Outline(body,true);if(address!=null)outlinedBodies[address]=body;}
+    }
+   }
   }
  }
 }

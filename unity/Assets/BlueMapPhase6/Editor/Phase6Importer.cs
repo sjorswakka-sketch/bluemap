@@ -149,6 +149,17 @@ namespace BlueMapMigration.Editor
                 clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
                 Require(clip.channels == definition.channels && clip.frequency == definition.sampleRate && clip.samples == definition.sampleFrames, "Native audio shape changed: " + definition.id);
                 audioProofs.Add(ComparePcm(definition, clip, File.ReadAllBytes(AssetFile(path))));
+                // Music is long and only one track plays at a time: once its samples are proven exact it streams from disk
+                // (still PCM, so the same samples) instead of being decompressed whole into memory while the game starts.
+                // Not loaded in the background: opening a stream is cheap, and Play then starts at once, so MusicIsPlaying
+                // (the gallery check) and sameMusicDoesNotRestart see a playing source on the very next line.
+                if (definition.role == "music")
+                {
+                    importer.loadInBackground = false; settings = importer.defaultSampleSettings;
+                    settings.loadType = AudioClipLoadType.Streaming; settings.preloadAudioData = false; importer.defaultSampleSettings = settings; importer.SaveAndReimport();
+                    clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                    Require(clip.channels == definition.channels && clip.frequency == definition.sampleRate && clip.samples == definition.sampleFrames && clip.loadType == AudioClipLoadType.Streaming, "Streamed music shape changed: " + definition.id);
+                }
                 clips.Add(new CatalogAudio { definition = definition, clip = clip });
             }
             catalog.audio = clips.ToArray();

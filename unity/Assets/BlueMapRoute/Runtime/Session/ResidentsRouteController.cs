@@ -17,6 +17,8 @@ namespace BlueMapMigration.Route
   public string Sheet="";
   public string Bubble="";
   public int RoleFrame;
+  /// <summary>The motion context of this resident, made once and refreshed every frame instead of rebuilt with new delegates.</summary>
+  internal ResidentMotionContext Context;
  }
  public sealed partial class RouteWorldController
  {
@@ -31,6 +33,11 @@ namespace BlueMapMigration.Route
   ResidentFootGrid residentTerrain;
   ResidentSourceVisuals residentSourceVisuals;
   List<ResidentRoamObstacle> residentObstacles=new List<ResidentRoamObstacle>();
+  // Reused per-frame lists, so ticking the residents allocates nothing while nobody appears or leaves.
+  // A list in use is taken out of its slot, so a nested call (a probe or a listener) gets its own list instead of a shared one.
+  List<ResidentLiveActor> residentTick=new List<ResidentLiveActor>(),residentLeaving=new List<ResidentLiveActor>();List<RouteTarget> residentArriving=new List<RouteTarget>();IReadOnlyList<string> residentRoles;
+  static List<T> TakeList<T>(ref List<T> spare){var list=spare??new List<T>();spare=null;list.Clear();return list;}
+  static void ReturnList<T>(ref List<T> spare,List<T> list){list.Clear();spare=list;}
   public bool ResidentsSimulationEnabled
   {
    get=>residentsEnabled??!Automated;
@@ -39,7 +46,7 @@ namespace BlueMapMigration.Route
   static FoundationValue RV(FoundationValue value,string key,FoundationValue fallback)=>StoryModel.G(value,key,fallback);
   void InitializeResidents()
   {
-   Residents=new ResidentSocialModel(repository,Story);
+   Residents=new ResidentSocialModel(repository,Story);residentRoles=null;
    ResidentsKitchen=new ResidentsKitchenView(Catalog,Residents,T,BindingLabel);
    Story.ContextActionResolver=Residents.ResolveStagedAction;
    Residents.PresentationChanged+=ResidentPresentationChanged;
@@ -53,7 +60,7 @@ namespace BlueMapMigration.Route
    if(Story!=null)Story.Changed-=ResidentStoryChanged;
    if(Story!=null)Story.ContextActionResolver=null;
    residentSourceVisuals?.Dispose();residentSourceVisuals=null;
-   Residents=null;ResidentsKitchen=null;residents.Clear();supperObjects.Clear();residentsMap="";activeSupperAddress="";
+   Residents=null;ResidentsKitchen=null;residentRoles=null;residents.Clear();supperObjects.Clear();residentsMap="";activeSupperAddress="";
   }
   void ResidentKitchenChanged(){World?.Motor?.StopForTransition();}
   void ResidentStoryChanged(){if(Residents?.Pending==true)Residents.SynchronizePendingStitch();}
@@ -134,21 +141,27 @@ namespace BlueMapMigration.Route
    else if(target.Fields.TryGet("data",out var data))sheet=RV(data,"sheet",StoryModel.S("")).AsString();
    return new ResidentLiveActor{Target=target,Motion=motion,Sheet=sheet,RoleFrame=frame};
   }
-  ResidentMotionContext ResidentContext(ResidentLiveActor actor)
+  string ResidentWeather=>RV(Session.Current.MapData,"weather",StoryModel.S("")).AsString();
+  ResidentMotionContext ResidentContext(ResidentLiveActor actor,string weather)
   {
-   var s=actor.Motion;string weather=RV(Session.Current.MapData,"weather",StoryModel.S("")).AsString();
-   return new ResidentMotionContext{MapId=residentsMap,Weather=weather,DayTime=Gameplay.State.DayTime,
-    Flowing=Residents.Flowing,WaterWild=Gameplay.State.Flag("ra_water_wild"),Resting=Residents.Resting(weather),
-    Locked=Gameplay.State.InputLocked,Paused=Gameplay.State.Paused,PlayerPosition=World.Position,
+   // The delegates read the live fields when called, exactly as the per-frame ones did; only the frame values are refreshed.
+   var c=actor.Context;
+   if(c==null)c=actor.Context=new ResidentMotionContext{
     IsSolid=p=>residentTerrain.IsSolid(ResidentMotionModel.Cell(p)),
-    RoamSafe=p=>ResidentPassability.RoamSafe(p,s.Anchor,residentsMap,
+    RoamSafe=p=>ResidentPassability.RoamSafe(p,actor.Motion.Anchor,residentsMap,
      probe=>residentTerrain.IsSolid(ResidentMotionModel.Cell(probe)),residentObstacles,
      residents.Where(a=>a!=actor&&(a.Motion.Kind=="npc"||a.Motion.Kind=="coast"||a.Motion.Id=="meer_joris")).Select(a=>a.Motion.Position)),
     FindPath=(from,goal)=>ResidentPath(actor,from,goal),
     ResolveMove=(from,velocity,dt)=>World.ResolveResidentMove(actor.Target.Address,from,velocity,dt),
     ResolveVelocity=v=>World.ResidentMoveVelocity(actor.Target.Address),
     DrawWaitSeconds=()=>3+residentRandom.NextDouble()*4,DrawChoiceIndex=count=>residentRandom.Next(count)};
+   c.MapId=residentsMap;c.Weather=weather;c.DayTime=Gameplay.State.DayTime;
+   c.Flowing=Residents.Flowing;c.WaterWild=Gameplay.State.Flag("ra_water_wild");c.Resting=Residents.Resting(weather);
+   c.Locked=Gameplay.State.InputLocked;c.Paused=Gameplay.State.Paused;c.PlayerPosition=World.Position;
+   return c;
   }
+  bool HasResidentAddress(string address){foreach(var a in residents)if(a.Target.Address==address)return true;return false;}
+  ResidentLiveActor FindResident(string kind,string role){foreach(var a in residents)if(a.Motion.Kind==kind&&a.Motion.Role==role)return a;return null;}
   ResidentFootGrid ResidentGrid(string kind)
   {
    var grid=residentTerrain.Clone();
@@ -194,14 +207,20 @@ namespace BlueMapMigration.Route
   public void RefreshResidentActors()
   {
    if(Residents==null||!ResidentsSimulationEnabled)return;
-   foreach(var actor in residents.Where(a=>(a.Motion.Kind=="npc"||a.Motion.Kind=="coast")&&!Enabled(a.Target)).ToArray())
-   {residents.Remove(actor);World.RemoveResident(actor.Target.Address);}
-   foreach(var target in targets.Where(t=>(t.Kind=="npc"||t.Kind=="coast_resident")&&Enabled(t)).ToArray())
-    if(!residents.Any(a=>a.Target.Address==target.Address)){var actor=CreateResident(target);residents.Add(actor);PresentResident(actor);}
-   foreach(string role in Residents.Roles)
+   var leaving=TakeList(ref residentLeaving);
+   foreach(var a in residents)if((a.Motion.Kind=="npc"||a.Motion.Kind=="coast")&&!Enabled(a.Target))leaving.Add(a);
+   foreach(var actor in leaving){residents.Remove(actor);World.RemoveResident(actor.Target.Address);}ReturnList(ref residentLeaving,leaving);
+   var arriving=TakeList(ref residentArriving);
+   foreach(var t in targets)if((t.Kind=="npc"||t.Kind=="coast_resident")&&Enabled(t))arriving.Add(t);
+   foreach(var target in arriving)
+    if(!HasResidentAddress(target.Address)){var actor=CreateResident(target);residents.Add(actor);PresentResident(actor);}
+   ReturnList(ref residentArriving,arriving);
+   // The role list comes from the fixed catalog; it is read once per resident model.
+   if(residentRoles==null)residentRoles=Residents.Roles;
+   foreach(string role in residentRoles)
    {
     var spec=Residents.Place(role);if(spec.Require("map").AsString()!=residentsMap)continue;
-    var existing=residents.FirstOrDefault(a=>a.Motion.Kind=="memory"&&a.Motion.Role==role);
+    var existing=FindResident("memory",role);
     if(!Residents.Enabled(role))
     {if(existing!=null){residents.Remove(existing);targets.Remove(existing.Target);World.RemoveResident(existing.Target.Address);}continue;}
     if(existing!=null)continue;
@@ -215,7 +234,7 @@ namespace BlueMapMigration.Route
    {
     string[] roles={"joris","bo","nelle"};for(int i=0;i<roles.Length;i++)
     {
-     string role=roles[i];if(residents.Any(a=>a.Motion.Kind=="supper"&&a.Motion.Role==role))continue;
+     string role=roles[i];if(FindResident("supper",role)!=null)continue;
      var pos=new Vector2(15.5f,3.5f+i*2)*32;if(Vector2.Distance(pos,World.Position)<28)pos.x+=32;
      var target=new RouteTarget{Address="resident-supper/"+role,Kind="supper_actor",Id="ls_"+role,Label=Translate(role=="joris"?"Visser Joris":role=="bo"?"Bo de broodbezorger":"Nelle de hovenier"),Position=pos,
       Fields=RouteGameplay.Object(("role",StoryModel.S(role)),("npc_id",StoryModel.S("ls_"+role)),("data",RouteGameplay.Object(("name",StoryModel.S(role)))))};
@@ -258,8 +277,8 @@ namespace BlueMapMigration.Route
    RefreshResidentActors();residentSourceVisuals.Tick(Gameplay.State);
    if(residentsMap=="village"&&Residents.Village!=null)
    {
-    var gardener=residents.FirstOrDefault(a=>a.Motion.Kind=="village"&&a.Motion.Role=="gardener");
-    var courier=residents.FirstOrDefault(a=>a.Motion.Kind=="village"&&a.Motion.Role=="courier");
+    var gardener=FindResident("village","gardener");
+    var courier=FindResident("village","courier");
     if(gardener!=null){Residents.Village.GardenerPosition=gardener.Motion.Position;Residents.Village.GardenerTime=gardener.Motion.BubbleTime;}
     if(courier!=null)Residents.Village.CourierTime=courier.Motion.BubbleTime;
     Residents.TickVillage(delta,World.Motor.Sprinting);
@@ -270,9 +289,11 @@ namespace BlueMapMigration.Route
    foreach(var pair in supperObjects)
    {if(!pair.Value.Alive)continue;Residents.BindObject(pair.Value);activeSupperAddress=pair.Key;Residents.TickObject(delta);PresentSupperObject(pair.Key,pair.Value);}
    Residents.BindObject(selectedObject);activeSupperAddress=selectedAddress;
-   foreach(var actor in residents.ToArray())
+   // A copy, as before: a step may add or remove residents; the weather is read once for the whole frame (only when someone walks, as before).
+   var ticking=TakeList(ref residentTick);ticking.AddRange(residents);string weather=ticking.Count>0?ResidentWeather:"";
+   foreach(var actor in ticking)
    {
-    var s=actor.Motion;var context=ResidentContext(actor);
+    var s=actor.Motion;var context=ResidentContext(actor,weather);
     if(s.Kind=="npc"||s.Kind=="coast")s.Time+=delta;
     if(s.Id=="muis_bos")
     {
@@ -283,6 +304,7 @@ namespace BlueMapMigration.Route
     else ResidentMotionModel.Step(s,delta,context);
     PresentResident(actor);
    }
+   ReturnList(ref residentTick,ticking);
   }
   bool InteractResidentObject(RouteTarget target)
   {
@@ -298,8 +320,9 @@ namespace BlueMapMigration.Route
    if(!ResidentsSimulationEnabled||Gameplay.State.InputLocked||Modal!=""||Gameplay.DialogueOpen||CurrentTarget!=null)return;
    // Style-2 speech bubble: paper frame with the tail towards the speaker, small ink text measured on the bitmap font.
    var ui=PixelUi.UiPx;float textWidth=188-10*ui.x;
-   foreach(var actor in residents.Where(a=>a.Motion.BubbleTime>0&&a.Bubble!=""&&Vector2.Distance(World.Position,a.Motion.Position)<130))
+   foreach(var actor in residents)
    {
+    if(!(actor.Motion.BubbleTime>0&&actor.Bubble!=""&&Vector2.Distance(World.Position,actor.Motion.Position)<130))continue;
     var point=Camera.WorldToScreenPoint(FoundationCoordinates.ToUnity(actor.Motion.Position+new Vector2(0,-40)));
     if(point.z<0)continue;float x=point.x*1152/Screen.width,y=(Screen.height-point.y)*648/Screen.height;
     float h=PixelText.Height(actor.Bubble,TextTier.Small,textWidth)+8*ui.y;var r=new Rect(Mathf.Clamp(x-94,10,954),y-h-4*ui.y,188,h);

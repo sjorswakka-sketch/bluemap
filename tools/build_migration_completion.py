@@ -105,12 +105,12 @@ def asset_files(root: Path) -> list[str]:
 def native_checks(root: Path, ids: list[str]) -> list[str]:
     runner = read(root, ASSETS + '/Runtime/Probes/CompletionProbeRunner.cs').decode('utf-8')
     export = read(root, ASSETS + '/Runtime/Export/LegacyExportChecks.cs').decode('utf-8')
-    names = re.findall(r'[cC]heck\("(completion_[a-z0-9_]+)"', runner)
+    names = re.findall(r'[cC]heck\("((?:completion|ui_style2)_[a-z0-9_]+)"', runner)
     fixed = re.findall(r'check\("(completion_export_[a-z0-9_]+)"[,)]', export)
     require('"completion_export_roundtrip_" + id' in export and '"completion_export_godot_loaded_" + id' in export,
             'Per-save return checks are missing')
     names += fixed + ['completion_export_roundtrip_' + i for i in ids] + ['completion_export_godot_loaded_' + i for i in ids]
-    require(len(names) == len(set(names)) and len(names) == 78, 'Native completion checks are missing or duplicated')
+    require(len(names) == len(set(names)) and len(names) == 81, 'Native completion checks are missing or duplicated')
     return sorted(names)
 
 

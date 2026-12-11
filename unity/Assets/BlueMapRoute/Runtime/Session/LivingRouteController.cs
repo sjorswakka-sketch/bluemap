@@ -111,6 +111,8 @@ namespace BlueMapMigration.Route
    var at=FoundationCoordinates.ToUnity(FishAt(fishFrom,fishTo,fishAge));fishRenderer.transform.position=new Vector3(at.x,at.y,0);
    fishRenderer.transform.rotation=Quaternion.Euler(0,0,-(float)(fishAge/FishJumpTime-.5)*1.8f*Mathf.Rad2Deg);
   }
+  /// <summary>Loading stage: places the small life of the current map now instead of on the first frame after arrival (same build as TickLiving).</summary>
+  public System.Collections.IEnumerator BuildLivingStage(){if(Session?.Current!=null&&World!=null&&!ReferenceEquals(livingBuiltFor,Session.Current))BuildLiving();yield break;}
   void TickLiving(double delta)
   {
    if(Session?.Current==null||World==null)return;if(!ReferenceEquals(livingBuiltFor,Session.Current))BuildLiving();

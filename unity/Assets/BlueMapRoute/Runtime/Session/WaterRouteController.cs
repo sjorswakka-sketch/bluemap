@@ -62,6 +62,8 @@ namespace BlueMapMigration.Route
    return Math.Sin(time*1.1+phase)>.96;
   }
   public static float GeyserHeightAt(double time){double pulse=time%GeyserPeriod;return pulse<GeyserBurst?(float)(Math.Sin(pulse/GeyserBurst*Math.PI)*GeyserHeight):0;}
+  /// <summary>Loading stage: prepares the moving water of the current map now instead of on the first frame after arrival (same build as TickWater).</summary>
+  public System.Collections.IEnumerator BuildWaterStage(){if(Session?.Current!=null&&!ReferenceEquals(waterBuiltFor,Session.Current))BuildWater();yield break;}
   void TickWater(double delta)
   {
    if(Session?.Current==null)return;if(!ReferenceEquals(waterBuiltFor,Session.Current))BuildWater();

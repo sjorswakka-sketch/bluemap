@@ -70,8 +70,14 @@ namespace BlueMapMigration.Route
    if(point.Map==Gameplay.State.MapId){World.Teleport(point.Spawn!=""?Session.Current.Arrivals.First(a=>a.Name==point.Spawn).Resolved:beside);World.Motor.StopForTransition();World.FocusCameraOnPlayer();arrived=true;}
    else
    {
-    arrived=TryTravel(point.Map,point.Spawn!=""?point.Spawn:(repository.Read(point.Map).Arrivals.FirstOrDefault(a=>a.Name=="start")??repository.Read(point.Map).Arrivals[0]).Name);
-    if(arrived&&point.Spawn==""&&GardenSpawnFitsAt(beside)){World.Teleport(beside);World.FocusCameraOnPlayer();}
+    // The player travels behind the fade and loading screen; the rest happens on arrival, before the screen is uncovered.
+    // Automated runs travel at once and the arrival runs before RequestTravel returns, exactly as before.
+    string spawn=point.Spawn!=""?point.Spawn:(MapMetaTable.Get(repository,point.Map)?.StartArrival??repository.Read(point.Map).Arrivals.FirstOrDefault(a=>a.Name=="start")??repository.Read(point.Map).Arrivals[0]).Name;
+    return RequestTravel(point.Map,spawn,false,ok=>
+    {
+     if(!ok)return;if(point.Spawn==""&&GardenSpawnFitsAt(beside)){World.Teleport(beside);World.FocusCameraOnPlayer();}
+     Gameplay.State.SetFlag("wereld_snel_gereisd",true);SaveSoon();World.RefreshRouteState();
+    });
    }
    if(!arrived)return false;Gameplay.State.SetFlag("wereld_snel_gereisd",true);Save();World.RefreshRouteState();return true;
   }

@@ -97,6 +97,26 @@ namespace BlueMapMigration.Route
   double DustTarget()=>Gameplay.State.MapId=="sunwell"&&Gameplay.State.Flag("ra_spring")?0:weather=="heat"?1:0;
   double HazeTarget()=>weather!="swamp"?0:Gameplay.State.Flag("lw_drained")&&Gameplay.State.MapId=="kruipmoeras"?.3:1;
   static double Toward(double value,double target,double step)=>value<target?Math.Min(target,value+step):Math.Max(target,value-step);
+  /// <summary>
+  /// Loading stage: builds the light and weather of the current map now (the same build TickAtmosphere does on the first frame
+  /// after arrival when this stage did not run). Runs in either driver; nothing is built twice.
+  /// </summary>
+  public System.Collections.IEnumerator BuildAtmosphereStage(){if(Session?.Current!=null&&!ReferenceEquals(atmosphereBuiltFor,Session.Current))BuildAtmosphere();yield break;}
+  /// <summary>
+  /// Loading stage: every build that the first frames after arrival used to do lazily (garden, area state, light and weather,
+  /// moving water, small life), in the order Tick runs them, so the random draws come in the same order as before.
+  /// Yields a float between from and to after each build whose time slice ran out.
+  /// </summary>
+  public System.Collections.IEnumerator BuildPlaceStage(float from=0,float to=1,LoadingRun.Slice slice=null)
+  {
+   slice=slice??new LoadingRun.Slice();
+   var builds=new Func<System.Collections.IEnumerator>[]{BuildGardenStage,BuildAreasStage,BuildAtmosphereStage,BuildWaterStage,BuildLivingStage};
+   for(int i=0;i<builds.Length;i++)
+   {
+    yield return builds[i]();
+    if(slice.Due&&i+1<builds.Length){yield return from+(to-from)*(i+1f)/builds.Length;slice.Restart();}
+   }
+  }
   void TickAtmosphere(double delta)
   {
    if(Session?.Current==null)return;var state=Gameplay.State;

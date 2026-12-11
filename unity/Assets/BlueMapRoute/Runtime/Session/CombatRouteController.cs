@@ -134,8 +134,7 @@ namespace BlueMapMigration.Route
             if(Gameplay.State.Flag("game_completed"))return;
             Gameplay.State.SetFlag("game_completed",true);Progression.FinishQuest("main");
             var map=repository.Read("village");string spawn=map.Arrivals.FirstOrDefault(a=>a.Name=="start")?.Name??map.Arrivals[0].Name;
-            if(!TryTravel("village",spawn))return;
-            CheckAchievements();Save();OpenEnding();
+            TravelThen("village",spawn,false,ok=>{if(!ok)return;CheckAchievements();Save();OpenEnding();});
         }
     }
 }

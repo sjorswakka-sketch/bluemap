@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using BlueMapMigration.Foundation;
 using UnityEngine;
@@ -66,16 +67,56 @@ namespace BlueMapMigration.Route
         /// <summary>The shape that shows a hair style of the original: kort when the style is not known.</summary>
         public string Shape(string hair)
         {string name=hair.Length>2&&hair[1]=='_'?hair.Substring(2):hair;return styles.TryGetValue(name,out var shape)?shape:"kort";}
-        private Color32[] Layer(string sheet)
+        // Decoded layers, shared by every wardrobe: a sheet is decoded once and handed out as a copy (painting changes the copy).
+        // At most LayerCacheSize sheets (about 2 MB each) are kept; the one used longest ago goes first.
+        private const int LayerCacheSize=8;
+        private static readonly Dictionary<string,Color32[]> layers=new Dictionary<string,Color32[]>(StringComparer.Ordinal);
+        private static readonly LinkedList<string> layerOrder=new LinkedList<string>();
+        private static Texture2D scratch;
+        /// <summary>How often a layer sheet was decoded from its PNG data (cache misses), for the measurements.</summary>
+        public static int Decoded {get;private set;}
+        /// <summary>Forgets the decoded layers (between probe cases, or to free memory); the next paint decodes again.</summary>
+        public static void ClearCache()
         {
+            layers.Clear();layerOrder.Clear();
+            if(scratch!=null){if(Application.isPlaying)UnityEngine.Object.Destroy(scratch);else UnityEngine.Object.DestroyImmediate(scratch);}scratch=null;
+        }
+        private Color32[] Layer(string sheet)=>(Color32[])Source(sheet).Clone();
+        // The decoded pixels of one sheet, from the cache or from its PNG data; never handed out without a copy.
+        private Color32[] Source(string sheet)
+        {
+            int size=frameWidth*28*frameHeight*3;
+            if(layers.TryGetValue(sheet,out var known)&&known.Length==size){layerOrder.Remove(sheet);layerOrder.AddFirst(sheet);return known;}
             var data=Resources.Load<TextAsset>(Folder+sheet);if(data==null)throw new FormatException("Hero look is missing: "+sheet);
-            var source=new Texture2D(2,2,TextureFormat.RGBA32,false);
-            try
+            if(scratch==null)scratch=new Texture2D(2,2,TextureFormat.RGBA32,false){name="hero-wardrobe-layer"};
+            if(!ImageConversion.LoadImage(scratch,data.bytes,false)||scratch.width!=frameWidth*28||scratch.height!=frameHeight*3)throw new FormatException("Hero look is not a sheet: "+sheet);
+            var pixels=scratch.GetPixels32();Decoded++;
+            // Keep the scratch picture small between decodes.
+            scratch.Reinitialize(2,2);
+            layers[sheet]=pixels;layerOrder.Remove(sheet);layerOrder.AddFirst(sheet);
+            while(layerOrder.Count>LayerCacheSize){layers.Remove(layerOrder.Last.Value);layerOrder.RemoveLast();}
+            return pixels;
+        }
+        // The sheets a look is laid together from: body, hair shape (or none when bald) and hat (or none).
+        private void LookSheets(RouteAvatarAppearance.Outfit worn,out string body,out string hair,out string cover)
+        {
+            bool bare=worn.Hat==""&&worn.Top==""&&worn.Bottom==""&&worn.Feet==""&&worn.Back==""&&worn.Head=="";int back=Back(worn.Back),hat=Hat(worn.Hat,worn.Head);
+            int low=worn.Top=="cloth_dress"?1:worn.Bottom=="cloth_skirt"?2:worn.Bottom=="cloth_shorts"?3:0;string shape=Shape(worn.Hair);
+            body=bare?"body-own":"body-"+low+back;hair=shape=="kaal"?null:"hair-"+shape;cover=hat==0?null:"hat-"+hat;
+        }
+        /// <summary>
+        /// Show for a loading screen: decodes the layer sheets that are not cached yet one per frame (yielding null between them),
+        /// then paints exactly as Show does. Run to completion in place it is the same as Show.
+        /// </summary>
+        public IEnumerator ShowAsync(RouteAvatarAppearance.Outfit worn)
+        {
+            LookSheets(worn,out var body,out var hair,out var cover);
+            foreach(var sheet in new[]{body,hair,cover})
             {
-                if(!ImageConversion.LoadImage(source,data.bytes,false)||source.width!=frameWidth*28||source.height!=frameHeight*3)throw new FormatException("Hero look is not a sheet: "+sheet);
-                return source.GetPixels32();
+                if(sheet==null||layers.ContainsKey(sheet))continue;
+                Source(sheet);yield return null;
             }
-            finally{UnityEngine.Object.Destroy(source);}
+            Show(worn);
         }
         /// <summary>Shows what is worn; paints only when it changed.</summary>
         public void Show(RouteAvatarAppearance.Outfit worn)
@@ -91,7 +132,8 @@ namespace BlueMapMigration.Route
             };
             string look=sheet;foreach(var colour in chosen)look+="|"+(colour.HasValue?ColorUtility.ToHtmlStringRGB(colour.Value).ToLowerInvariant():"-");
             if(look==Look&&texture!=null)return;
-            int width=frameWidth*28,height=frameHeight*3;var pixels=Layer(body);var locks=shape=="kaal"?null:Layer("hair-"+shape);var cover=hat==0?null:Layer("hat-"+hat);
+            int width=frameWidth*28,height=frameHeight*3;LookSheets(worn,out var bodySheet,out var hairSheet,out var hatSheet);
+            var pixels=Layer(bodySheet);var locks=hairSheet==null?null:Layer(hairSheet);var cover=hatSheet==null?null:Layer(hatSheet);
             // A hat that covers the head hides the hair above its rim: per frame the lowest row of the hat (rows count from the bottom).
             if(cover!=null&&locks!=null)for(int cell=0;cell<3*28;cell++)
             {

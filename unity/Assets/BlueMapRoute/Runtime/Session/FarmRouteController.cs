@@ -22,9 +22,14 @@ namespace BlueMapMigration.Route
   public int GardenSoilNodes {get;private set;} public int GardenChannelNodes {get;private set;} public int GardenWetChannels {get;private set;} public int GardenCropNodes {get;private set;}
   public int GardenTreeNodes=>orchardTrees.Count;public long GardenWorldVersion {get;private set;} public bool GardenPreviewVisible=>gardenPreview!=null&&gardenPreview.enabled;
   public double PendingFarmTime=>pendingFarmTime;
-  IDisposable farmClock;double pendingFarmTime,farmCooldown=.3,gardenCheck;bool farmWaitRelease,gardenDirty;string gardenSignature="",strokeMode="",gardenRole="";
+  IDisposable farmClock;double pendingFarmTime,farmCooldown=.3,gardenCheck;bool farmWaitRelease,gardenDirty;string strokeMode="",gardenRole="";
   readonly HashSet<HomeCell> stroke=new HashSet<HomeCell>();HomeCell lastStrokeCell=new HomeCell(-100,-100);RouteTarget gardenStation;
   GameObject gardenRoot;SpriteRenderer gardenPreview;FoundationWorldSnapshot gardenBuiltFor;readonly List<OrchardTree> orchardTrees=new List<OrchardTree>();
+  /// <summary>The drawn pieces of one garden tile (or wild-flower patch) and the picture they show, so only changed tiles are redrawn.</summary>
+  sealed class GardenTile{public string Signature="";public readonly List<GameObject> Nodes=new List<GameObject>();public OrchardTree Tree;public int Soil,Channel,Wet,Crop;}
+  readonly Dictionary<string,GardenTile> gardenTiles=new Dictionary<string,GardenTile>(StringComparer.Ordinal);readonly HashSet<string> gardenSeen=new HashSet<string>(StringComparer.Ordinal);readonly List<string> gardenGone=new List<string>();
+  List<GameObject> gardenSink;FoundationValue gardenCheckedView;bool gardenCheckedOverview;int gardenTileCount;string waterInfoKind,waterInfoMap,waterInfoLocale,waterInfoText="";
+  static readonly int[] GardenSides={-1,0,1,0,0,-1,0,1};
   static bool FarmModal(string mode)=>mode=="garden_menu"||mode=="seed_book";
   /// <summary>The waterfall and the fixed house furniture are scenery; only the working stations can be used.</summary>
   static bool SceneryStation(string role)=>role=="fall"||role=="shelf"||role=="table";
@@ -37,7 +42,7 @@ namespace BlueMapMigration.Route
    GardenMenu=new GardenMenu(Catalog,T,BindingLabel);GardenMenu.CloseRequested+=CloseModal;GardenMenu.Chosen+=GardenChosen;
    SeedBook=new SeedBookPanel(Catalog,Farm,T,BindingLabel);SeedBook.CloseRequested+=CloseModal;SeedBook.SoundRequested+=OnSound;SeedBook.ModeChosen+=ChooseGardenMode;
    farmClock=Gameplay.State.Events.Subscribe<FoundationActiveTimeAdvanced>(tick=>pendingFarmTime+=tick.Seconds);
-   pendingFarmTime=0;farmCooldown=.3;farmWaitRelease=false;gardenDirty=true;gardenBuiltFor=null;gardenSignature="";GardenHint="";WaterInfo="";ClearStroke();
+   pendingFarmTime=0;farmCooldown=.3;farmWaitRelease=false;gardenDirty=true;gardenBuiltFor=null;GardenHint="";WaterInfo="";waterInfoKind=null;ClearStroke();
   }
   void DetachFarm()
   {
@@ -233,11 +238,11 @@ namespace BlueMapMigration.Route
    return OpenGardenMenu(role,target);
   }
   // --- World ------------------------------------------------------------------------------------
-  void ClearGardenWorld(){if(gardenRoot!=null)UnityEngine.Object.Destroy(gardenRoot);gardenRoot=null;gardenPreview=null;orchardTrees.Clear();GardenSoilNodes=GardenChannelNodes=GardenWetChannels=GardenCropNodes=0;}
+  void ClearGardenWorld(){if(gardenRoot!=null)UnityEngine.Object.Destroy(gardenRoot);gardenRoot=null;gardenPreview=null;orchardTrees.Clear();gardenTiles.Clear();gardenCheckedView=null;gardenTileCount=0;GardenSoilNodes=GardenChannelNodes=GardenWetChannels=GardenCropNodes=0;}
   SpriteRenderer GardenNode(string name,HomeCell cell,Sprite sprite,int order,bool catalogSprite=false)
   {
    var node=new GameObject(name);node.transform.SetParent(gardenRoot.transform,false);node.transform.localPosition=FoundationCoordinates.ToUnity(new Vector2(cell.X*32+16,cell.Y*32+16));
-   var renderer=node.AddComponent<SpriteRenderer>();if(catalogSprite)Catalog.Apply(renderer,sprite);else renderer.sprite=sprite;renderer.sortingOrder=order;return renderer;
+   gardenSink?.Add(node);var renderer=node.AddComponent<SpriteRenderer>();if(catalogSprite)Catalog.Apply(renderer,sprite);else renderer.sprite=sprite;renderer.sortingOrder=order;return renderer;
   }
   /// <summary>The growth picture of a kitchen crop or apple tree, exactly as the source chooses it.</summary>
   public static int GardenStage(FoundationValue entry)
@@ -247,69 +252,124 @@ namespace BlueMapMigration.Route
    if(entry.Require("crop").AsString()=="apple"&&established)return ratio<.55?4:frame;
    return established?Math.Max(1,frame):frame;
   }
-  string GardenSignature()
+  int GardenChannelMask(HomeCell cell,FoundationValue cells)
   {
-   var text=new System.Text.StringBuilder();text.Append(Farm.ShowWater&&Farm.Mode!=""?"w":"-");
-   foreach(var row in Farm.FarmView.Require("cells").Entries)
-   {
-    var cell=FarmModel.Cell(row.Key.AsString());text.Append(row.Key.AsString()).Append(':');
-    if(row.Value.Require("kind").AsString()=="channel"){text.Append(Farm.IsWet(cell)?"C":"c");}
-    else
-    {
-     text.Append(Farm.Watered(cell)?"S":"s");
-     if(row.Value.TryGet("crop",out var crop))
-     {
-      string id=crop.AsString();bool fertilized=row.Value.TryGet("fertilized",out var f)&&f.Kind=="bool"&&f.AsBool();
-      if(FarmModel.Named(id))text.Append(id).Append(GardenStage(row.Value));else{double seconds=FarmModel.Crop(id).Require("seconds").AsDouble();float ratio=Mathf.Clamp01((float)(row.Value.Require("growth").AsDouble()/seconds));text.Append(id).Append(Mathf.FloorToInt(ratio*18)).Append(ratio>=1?"r":"");}
-      text.Append(fertilized?"f":"");
-     }
-    }
-    text.Append(';');
-   }
-   return text.ToString();
+   int mask=0;
+   for(int bit=0;bit<4;bit++){var next=cell.Offset(GardenSides[bit*2],GardenSides[bit*2+1]);if((cells.TryGet(next.Key,out var other)&&other.Require("kind").AsString()=="channel")||FarmModel.IsSource(next))mask|=1<<bit;}
+   return mask;
   }
-  /// <summary>Draws the saved garden: soil, channels with their water, crops at their growth and the apple trees.</summary>
-  public void RefreshGardenWorld()
+  /// <summary>Everything one tile's picture depends on; the tile is redrawn only when this changes.</summary>
+  string GardenTileSignature(HomeCell cell,FoundationValue entry,FoundationValue cells,bool overview)
   {
-   if(Farm==null||World==null||Session?.Current==null)return;gardenBuiltFor=Session.Current;gardenDirty=false;ClearGardenWorld();GardenWorldVersion++;gardenSignature="";
-   if(Session.Current.MapId!="village")return;gardenSignature=GardenSignature();
-   gardenRoot=new GameObject("Saved garden");gardenRoot.transform.SetParent(World.transform,false);var cells=Farm.FarmView.Require("cells");bool overview=Farm.ShowWater&&Farm.Mode!="";
+   if(entry.Require("kind").AsString()=="channel")return (Farm.IsWet(cell)?"C":"c")+GardenChannelMask(cell,cells)+(overview?"o":"");
+   string text=(Farm.Watered(cell)?"S":"s")+(overview?"o":"");if(!entry.TryGet("crop",out var planted))return text;
+   string id=planted.AsString();bool fertilized=entry.TryGet("fertilized",out var f)&&f.Kind=="bool"&&f.AsBool();
+   if(id=="apple"||FarmModel.Named(id))text+=":"+id+":"+GardenStage(entry);
+   else{double seconds=FarmModel.Crop(id).Require("seconds").AsDouble();float ratio=Mathf.Clamp01((float)(entry.Require("growth").AsDouble()/seconds));text+=":"+id+":"+Mathf.FloorToInt(ratio*18)+(ratio>=.65f?"F":"")+(ratio>=1?"r":"");}
+   return text+(fertilized?"f":"");
+  }
+  /// <summary>Cheap test whether any tile would be drawn differently; an unchanged saved garden value is not walked at all.</summary>
+  bool GardenChanged(bool force)
+  {
+   var view=Farm.FarmView;bool overview=Farm.ShowWater&&Farm.Mode!="";
+   if(!force&&gardenRoot!=null&&ReferenceEquals(view,gardenCheckedView)&&overview==gardenCheckedOverview)return false;
+   var cells=view.Require("cells");int count=0;gardenSeen.Clear();
    foreach(var row in cells.Entries)
    {
-    string key=row.Key.AsString();var cell=FarmModel.Cell(key);var entry=row.Value;
+    string key=row.Key.AsString();count++;
+    if(!gardenTiles.TryGetValue(GardenSlot(key),out var tile)||tile.Signature!=GardenTileSignature(FarmModel.Cell(key),row.Value,cells,overview)){gardenSeen.Clear();return true;}
+   }
+   gardenSeen.Clear();if(count!=gardenTileCount)return true;
+   gardenCheckedView=view;gardenCheckedOverview=overview;return false;
+  }
+  /// <summary>A unique slot for a key; a key listed twice keeps a second, separately drawn slot as before.</summary>
+  string GardenSlot(string key){string slot=key;int n=1;while(!gardenSeen.Add(slot))slot=key+"#"+(++n);return slot;}
+  void DropGardenTile(GardenTile tile){foreach(var node in tile.Nodes)if(node!=null)UnityEngine.Object.Destroy(node);tile.Nodes.Clear();tile.Tree=null;}
+  GardenTile BuildGardenTile(string key,HomeCell cell,FoundationValue entry,FoundationValue cells,bool overview,string signature)
+  {
+   var tile=new GardenTile{Signature=signature};gardenSink=tile.Nodes;
+   try
+   {
     if(entry.Require("kind").AsString()=="channel")
     {
-     bool wet=Farm.IsWet(cell);int mask=0,bit=0;
-     foreach(var next in new[]{cell.Offset(-1,0),cell.Offset(1,0),cell.Offset(0,-1),cell.Offset(0,1)}){if((cells.TryGet(next.Key,out var other)&&other.Require("kind").AsString()=="channel")||FarmModel.IsSource(next))mask|=1<<bit;bit++;}
-     GardenNode("Channel "+key,cell,GardenArt.Channel(wet,mask),-18990);GardenChannelNodes++;if(wet)GardenWetChannels++;
+     bool wet=Farm.IsWet(cell);int mask=GardenChannelMask(cell,cells);
+     GardenNode("Channel "+key,cell,GardenArt.Channel(wet,mask),-18990);tile.Channel=1;if(wet)tile.Wet=1;
      if(overview)GardenNode("Water overview "+key,cell,GardenArt.WaterOutline(wet,true),-18970);
-     continue;
+     return tile;
     }
-    bool watered=Farm.Watered(cell);GardenNode("Soil "+key,cell,GardenArt.Soil(watered),-18990);GardenSoilNodes++;
+    bool watered=Farm.Watered(cell);GardenNode("Soil "+key,cell,GardenArt.Soil(watered),-18990);tile.Soil=1;
     if(overview)GardenNode("Water overview "+key,cell,GardenArt.WaterOutline(watered,false),-18970);
-    if(!entry.TryGet("crop",out var planted))continue;string crop=planted.AsString();bool fertilized=entry.TryGet("fertilized",out var mark)&&mark.Kind=="bool"&&mark.AsBool();
+    if(!entry.TryGet("crop",out var planted))return tile;string crop=planted.AsString();bool fertilized=entry.TryGet("fertilized",out var mark)&&mark.Kind=="bool"&&mark.AsBool();
     if(crop=="apple")
     {
      int frame=GardenStage(entry);var center=new Vector2(cell.X*32+16,cell.Y*32+16);var trunk=GardenNode("Apple tree "+key,cell,Catalog.GetSprite("orchard:trunks:"+frame),Mathf.RoundToInt(center.y),true);
      var crown=GardenNode("Apple crown "+key,cell,Catalog.GetSprite("orchard:canopies:"+frame),Mathf.RoundToInt(center.y)+1,true);
      trunk.gameObject.layer=FoundationCollision.Layer(1);var collider=trunk.gameObject.AddComponent<BoxCollider2D>();collider.size=new Vector2(10/32f,8/32f);collider.offset=new Vector2(0,-9/32f);
      if(fertilized){var dot=GardenNode("Apple fertilizer "+key,cell,GardenArt.Fertilized,Mathf.RoundToInt(center.y)+2);dot.transform.localPosition+=new Vector3(-2/32f,-1/32f,0);}
-     orchardTrees.Add(new OrchardTree{Cell=cell,Crown=crown});continue;
+     tile.Tree=new OrchardTree{Cell=cell,Crown=crown};return tile;
     }
     if(FarmModel.Named(crop)){GardenNode("Crop "+key,cell,Catalog.GetSprite("crop:"+crop+":"+GardenStage(entry)),-18980,true);if(fertilized)GardenNode("Fertilizer "+key,cell,GardenArt.Fertilized,-18975);}
     else{double seconds=FarmModel.Crop(crop).Require("seconds").AsDouble();GardenNode("Crop "+key,cell,GardenArt.Crop(crop,entry.Require("growth").AsDouble(),seconds,fertilized),-18980);}
-    GardenCropNodes++;
+    tile.Crop=1;return tile;
    }
-   foreach(var flower in Home.Yard.Require("wildFlowers").Items){var cell=new HomeCell((int)flower.Items[0].AsInt64(),(int)flower.Items[1].AsInt64());if(!cells.TryGet(cell.Key,out _))GardenNode("Wild flowers "+cell.Key,cell,GardenArt.WildFlowers,-18985);}
-   gardenPreview=GardenNode("Garden aim",new HomeCell(0,0),GardenArt.Preview(true,false,false),-18960);gardenPreview.enabled=false;
-   Physics2D.SyncTransforms();
+   finally{gardenSink=null;}
   }
+  /// <summary>
+  /// Draws the saved garden: soil, channels with their water, crops at their growth and the apple trees.
+  /// Within one visit only the tiles whose picture changed are replaced; a new visit draws everything afresh.
+  /// </summary>
+  public void RefreshGardenWorld()
+  {
+   if(Farm==null||World==null||Session?.Current==null)return;
+   bool keep=ReferenceEquals(gardenBuiltFor,Session.Current)&&gardenRoot!=null&&Session.Current.MapId=="village";
+   gardenBuiltFor=Session.Current;gardenDirty=false;GardenWorldVersion++;if(!keep)ClearGardenWorld();
+   if(Session.Current.MapId!="village")return;
+   if(gardenRoot==null){gardenRoot=new GameObject("Saved garden");gardenRoot.transform.SetParent(World.transform,false);}
+   var view=Farm.FarmView;var cells=view.Require("cells");bool overview=Farm.ShowWater&&Farm.Mode!="";bool changed=false;int count=0;
+   gardenSeen.Clear();orchardTrees.Clear();GardenSoilNodes=GardenChannelNodes=GardenWetChannels=GardenCropNodes=0;
+   void Place(string slot,string signature,Func<GardenTile> build)
+   {
+    if(!gardenTiles.TryGetValue(slot,out var tile)||tile.Signature!=signature)
+    {
+     var before=tile?.Tree;if(tile!=null)DropGardenTile(tile);tile=build();gardenTiles[slot]=tile;changed=true;
+     // A redrawn tree keeps how far its crown has faded while you stand under it.
+     if(before!=null&&tile.Tree!=null){tile.Tree.Alpha=before.Alpha;if(tile.Tree.Crown!=null)tile.Tree.Crown.color=new Color(1,1,1,before.Alpha);}
+    }
+    if(tile.Tree!=null)orchardTrees.Add(tile.Tree);GardenSoilNodes+=tile.Soil;GardenChannelNodes+=tile.Channel;GardenWetChannels+=tile.Wet;GardenCropNodes+=tile.Crop;
+   }
+   foreach(var row in cells.Entries)
+   {
+    string key=row.Key.AsString();var cell=FarmModel.Cell(key);var entry=row.Value;count++;
+    string signature=GardenTileSignature(cell,entry,cells,overview);Place(GardenSlot(key),signature,()=>BuildGardenTile(key,cell,entry,cells,overview,signature));
+   }
+   foreach(var flower in Home.Yard.Require("wildFlowers").Items)
+   {
+    var cell=new HomeCell((int)flower.Items[0].AsInt64(),(int)flower.Items[1].AsInt64());if(cells.TryGet(cell.Key,out _))continue;
+    Place(GardenSlot("~"+cell.Key),"w",()=>{var tile=new GardenTile{Signature="w"};gardenSink=tile.Nodes;try{GardenNode("Wild flowers "+cell.Key,cell,GardenArt.WildFlowers,-18985);}finally{gardenSink=null;}return tile;});
+   }
+   gardenGone.Clear();foreach(var slot in gardenTiles.Keys)if(!gardenSeen.Contains(slot))gardenGone.Add(slot);
+   foreach(var slot in gardenGone){DropGardenTile(gardenTiles[slot]);gardenTiles.Remove(slot);changed=true;}
+   gardenGone.Clear();gardenSeen.Clear();gardenTileCount=count;gardenCheckedView=view;gardenCheckedOverview=overview;
+   // The aim marks are one lasting piece, reset to how a fresh drawing starts: hidden until the next frame places them.
+   if(gardenPreview==null)gardenPreview=GardenNode("Garden aim",new HomeCell(0,0),GardenArt.Preview(true,false,false),-18960);
+   else{gardenPreview.sprite=GardenArt.Preview(true,false,false);gardenPreview.transform.localPosition=FoundationCoordinates.ToUnity(new Vector2(16,16));}
+   gardenPreview.enabled=false;
+   if(changed)Physics2D.SyncTransforms();
+  }
+  /// <summary>Draw the whole garden afresh on the next frame and forget the cached water text (for probes that change the world behind the route's back).</summary>
+  public void InvalidateGardenWorld(){gardenBuiltFor=null;gardenCheckedView=null;waterInfoKind=null;}
   public bool GardenChannelConnected(HomeCell at)=>new[]{at.Offset(-1,0),at.Offset(1,0),at.Offset(0,-1),at.Offset(0,1)}.Any(next=>FarmModel.IsSource(next)||Farm.IsWet(next));
   void UpdateGardenHint()
   {
    GardenHint="";WaterInfo="";if(Farm==null||Modal!=""||Gameplay.DialogueOpen||Gameplay.State.InputLocked)return;string map=Gameplay.State.MapId;
    var near=WaterModel.Nearest(map,World.Position);
-   if(near.Found&&CurrentTarget==null){var spec=WaterModel.Properties(near.Kind,map);WaterInfo=Translate(spec.Require("name").AsString())+" · "+Translate(spec.Require("detail").AsString());}
+   if(near.Found&&CurrentTarget==null)
+   {
+    // The water text only changes with the water kind, the area and the language; it is not rebuilt every frame.
+    string locale=Locale;
+    if(waterInfoKind!=near.Kind||waterInfoMap!=map||waterInfoLocale!=locale){var spec=WaterModel.Properties(near.Kind,map);waterInfoText=Translate(spec.Require("name").AsString())+" · "+Translate(spec.Require("detail").AsString());waterInfoKind=near.Kind;waterInfoMap=map;waterInfoLocale=locale;}
+    WaterInfo=waterInfoText;
+   }
    if(map!="village")return;var at=GardenAimCell();var here=new HomeCell(Mathf.FloorToInt(World.Position.x/32),Mathf.FloorToInt(World.Position.y/32));
    bool active=Farm.Mode!=""||Gameplay.State.Flag("hs_garden_help");
    if(!active||!(FarmModel.Garden(here)||FarmModel.Garden(at))||CurrentTarget!=null||Message!="")return;
@@ -325,15 +385,18 @@ namespace BlueMapMigration.Route
    if(Gameplay.State.Flag("hs_garden_help"))text+="\n"+Farm.GuideText();
    GardenHint=text;
   }
+  /// <summary>Loading stage: draws the saved garden of the current map now instead of on the first frame after arrival (same drawing as TickFarm).</summary>
+  public System.Collections.IEnumerator BuildGardenStage(){if(Farm!=null&&World!=null&&Session?.Current!=null&&!ReferenceEquals(gardenBuiltFor,Session.Current))RefreshGardenWorld();yield break;}
   void TickFarm(double delta)
   {
    if(Farm==null||Session?.Current==null)return;farmCooldown=Math.Max(0,farmCooldown-delta);
-   if(pendingFarmTime>=.2)FlushFarmTime();
+   // Garden time is written once a second; while the field text or the hoe is out it keeps the finer 0.2 s steps it shows.
+   if(pendingFarmTime>=1||(pendingFarmTime>=.2&&Session.Current.MapId=="village"&&(Farm.Mode!=""||Gameplay.State.Flag("hs_garden_help"))))FlushFarmTime();
    if(Modal=="garden_menu"&&gardenStation!=null&&Vector2.Distance(World.Position,gardenStation.Position)>68)CloseModal();
    if(Modal=="seed_book"&&SeedBook!=null&&!SeedBook.IsOpen)CloseModal();
    bool village=Session.Current.MapId=="village";
    if(!ReferenceEquals(gardenBuiltFor,Session.Current))RefreshGardenWorld();
-   else if(village){gardenCheck-=delta;if(gardenDirty||gardenCheck<=0){gardenCheck=.2;gardenDirty=false;if(GardenSignature()!=gardenSignature)RefreshGardenWorld();}}
+   else if(village){gardenCheck-=delta;if(gardenDirty||gardenCheck<=0){gardenCheck=.2;bool force=gardenDirty;gardenDirty=false;if(GardenChanged(force))RefreshGardenWorld();}}
    foreach(var tree in orchardTrees)
    {
     var offset=World.Position-new Vector2(tree.Cell.X*32+16,tree.Cell.Y*32+16);bool under=new Rect(-34,-50,68,54).Contains(offset);

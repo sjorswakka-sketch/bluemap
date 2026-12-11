@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using BlueMapMigration.Foundation;
@@ -169,7 +170,56 @@ namespace BlueMapMigration.Route
         // Parsed once: these values cannot be changed, and every map change used to read both files again.
         private static FoundationValue manifest,oracleData;
         public static FoundationValue Manifest {get{if(manifest==null){var file=Resources.Load<TextAsset>(ResourcePath);if(file==null)throw new FormatException("Original route art manifest is missing.");manifest=FoundationJson.ParsePlain(file.text);}return manifest;}}
-        private static FoundationValue Oracle=>oracleData??(oracleData=FoundationJson.ParsePlain(Resources.Load<TextAsset>("BlueMapRouteOracle").text));
+        private static FoundationValue Oracle=>oracleData??(oracleData=FoundationOracleCache.Plain(FoundationOracleCache.Route)??throw new FormatException("Missing original route reference."));
+        // The captured pictures loaded ahead (PreloadRoutine), by resource path; Unity keeps one copy of each, this only holds on to it.
+        private static readonly Dictionary<string,Texture2D> preloaded=new Dictionary<string,Texture2D>(StringComparer.Ordinal);
+        /// <summary>How many captured pictures were loaded ahead and are held.</summary>
+        public static int PreloadedTextures=>preloaded.Count;
+        /// <summary>Lets go of the pictures loaded ahead (probes between cases; Unity unloads them when nothing else uses them).</summary>
+        public static void ClearPreloaded()=>preloaded.Clear();
+        /// <summary>
+        /// Loading stage: loads the captured pictures of this map and scenario in the background (Resources.LoadAsync), all requests at
+        /// once, then waiting for each in turn, yielding the request (a coroutine waits for it) and a float between from and to. The synchronous driver
+        /// ignores those yields and reading the request's asset finishes the load in place, so the result is the same either way.
+        /// Also parses the art lists once. Errors are left to the presentation itself, which reports them exactly as before.
+        /// </summary>
+        public static IEnumerator PreloadRoutine(FoundationWorldSnapshot snapshot,float from=0,float to=1,BlueMapMigration.Route.LoadingRun.Slice slice=null)
+        {
+            var all=PreloadList(snapshot);
+            // Only the pictures of the map being entered stay held, so a long session does not keep every map's pictures in memory.
+            if(snapshot!=null&&preloaded.Count>0){var keep=new HashSet<string>(all,StringComparer.Ordinal);foreach(var path in preloaded.Keys.ToList())if(!keep.Contains(path))preloaded.Remove(path);}
+            var wanted=all.Where(path=>!(preloaded.TryGetValue(path,out var held)&&held!=null)).ToList();if(wanted.Count==0)yield break;
+            slice=slice??new BlueMapMigration.Route.LoadingRun.Slice();
+            // Every request is started first, so the files load side by side; then each is waited for in turn.
+            var requests=new ResourceRequest[wanted.Count];for(int index=0;index<wanted.Count;index++)requests[index]=Resources.LoadAsync<Texture2D>(wanted[index]);
+            for(int index=0;index<wanted.Count;index++)
+            {
+                string path=wanted[index];var request=requests[index];
+                if(!request.isDone){yield return request;slice.Restart();}
+                if(request.asset is Texture2D texture&&texture!=null)preloaded[path]=texture;
+                if(slice.Due&&index+1<wanted.Count){yield return from+(to-from)*(index+1f)/wanted.Count;slice.Restart();}
+            }
+        }
+        /// <summary>The resource paths of the captured pictures one map shows; empty when anything about the map is wrong.</summary>
+        private static List<string> PreloadList(FoundationWorldSnapshot snapshot)
+        {
+            var paths=new List<string>();if(snapshot==null)return paths;
+            try
+            {
+                var worldArt=WorldArtCatalog.For(snapshot);var selected=worldArt??Manifest;string folder=worldArt==null?"BlueMapRouteArt/":"BlueMapWorldArt/";
+                var seen=new HashSet<string>(StringComparer.Ordinal);
+                foreach(var entry in selected.Require("nodes").Items)
+                {
+                    if(entry.Require("mapId").AsString()!=snapshot.MapId||(entry.TryGet("scenarioId",out var scenario)&&scenario.AsString()!=snapshot.ScenarioId))continue;
+                    string name=entry.Require("file").AsString();if(name.Length<4)continue;
+                    string path=folder+name.Substring(0,name.Length-4);
+                    if(seen.Add(path))paths.Add(path);
+                }
+            }
+            catch(Exception){paths.Clear();}
+            return paths;
+        }
+        private static Texture2D CapturedTexture(string path)=>preloaded.TryGetValue(path,out var held)&&held!=null?held:Resources.Load<Texture2D>(path);
         public RouteSourcePresentation(Phase6Catalog catalog,FoundationWorldSnapshot snapshot,FoundationGameState state,Transform parent,WorldAccessModel access=null)
         {
             this.catalog=catalog;this.snapshot=snapshot;this.parent=parent;Access=access;residentState=state;
@@ -192,7 +242,7 @@ namespace BlueMapMigration.Route
                 string name=entry.Require("file").AsString();
                 if(!capturedSprites.TryGetValue(name,out Sprite sprite))
                 {
-                    Texture2D texture=Resources.Load<Texture2D>(artFolder+name.Substring(0,name.Length-4));
+                    Texture2D texture=CapturedTexture(artFolder+name.Substring(0,name.Length-4));
                     if(texture==null||texture.width!=entry.Require("width").AsInt64()||texture.height!=entry.Require("height").AsInt64())throw new FormatException("Original route texture missing or resized: "+name);
                     sprite=Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),new Vector2(0,1),32,0,SpriteMeshType.FullRect);owned.Add(sprite);capturedSprites.Add(name,sprite);
                 }

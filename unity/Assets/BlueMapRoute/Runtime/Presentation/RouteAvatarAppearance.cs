@@ -12,13 +12,12 @@ namespace BlueMapMigration.Route
         private readonly Transform parent;
         private readonly SpriteRenderer[] layers=new SpriteRenderer[12];
         private readonly FoundationValue palettes,gear;
-        private static FoundationValue gearData;
         public bool Visible { set{foreach(var renderer in layers)renderer.gameObject.SetActive(value&&renderer.sprite!=null);} }
         public RouteAvatarAppearance(Phase6Catalog catalog,Transform parent)
         {
             this.catalog=catalog;this.parent=parent;
             palettes=RouteSourcePresentation.Manifest.Require("palettes");
-            gear=(gearData??(gearData=FoundationJson.ParsePlain(Resources.Load<TextAsset>("BlueMapProgressionOracle").text))).Require("catalogs").Require("gear");
+            gear=(FoundationOracleCache.Plain(FoundationOracleCache.Progression)??throw new FormatException("Missing original progression oracle")).Require("catalogs").Require("gear");
             for(int i=0;i<layers.Length;i++){var node=new GameObject("Original appearance layer "+i);node.transform.SetParent(parent,false);layers[i]=node.AddComponent<SpriteRenderer>();}
         }
         private Color Palette(string id,long index)

@@ -31,6 +31,17 @@ namespace BlueMapMigration.Atmosphere
    {"kruipmoeras",new[]{"reedvault"}},{"river_mouth",new[]{"tidal_hollow"}},{"harbor",new[]{"coast_workshop"}},
   };
   static readonly string[] Dungeons={"ruins","cave","temple","depths1","depths2","prismamine","resonance","reedvault","tidal_hollow"};
+  // Lookups built once from the tables above (the panel asks them for every region on every GUI event).
+  static readonly HashSet<string> RegionIds=new HashSet<string>(Regions.Select(r=>r.Id),StringComparer.Ordinal),DungeonIds=new HashSet<string>(Dungeons,StringComparer.Ordinal);
+  static readonly Dictionary<string,string> PlaceRegion=BuildPlaceRegion();
+  static readonly Dictionary<string,IReadOnlyList<string>> RegionPlaces=Regions.ToDictionary(r=>r.Id,r=>(IReadOnlyList<string>)Array.AsReadOnly(new[]{r.Id}.Concat(Locales.TryGetValue(r.Id,out var more)?more:Array.Empty<string>()).ToArray()),StringComparer.Ordinal);
+  /// <summary>Every region and locale once, in atlas order (the places VisitedCount counts).</summary>
+  static readonly string[] Places=Regions.SelectMany(r=>RegionPlaces[r.Id]).Distinct().ToArray();
+  static Dictionary<string,string> BuildPlaceRegion()
+  {
+   var table=new Dictionary<string,string>(StringComparer.Ordinal);foreach(var r in Regions)table[r.Id]=r.Id;
+   foreach(var pair in Locales)foreach(string place in pair.Value)if(!table.ContainsKey(place))table.Add(place,pair.Key);return table;
+  }
   readonly Phase6Catalog catalog;readonly Func<string,string> translate,binding;readonly Func<string,string,string> bilingual;
   InputFrame lastHandled,openingFrame;bool controller;int region,travel;
   public static readonly Rect PanelRect=new Rect(96,40,960,568),MapRect=new Rect(120,116,560,410),InfoRect=new Rect(700,116,332,410),ListRect=new Rect(120,116,560,410);
@@ -41,20 +52,23 @@ namespace BlueMapMigration.Atmosphere
   public bool LayoutFits=>StoryUi.Contains(new Rect(0,0,1152,648),PanelRect)&&StoryUi.Contains(PanelRect,MapRect)&&StoryUi.Contains(PanelRect,InfoRect)&&MapRect.xMax<=InfoRect.x&&Regions.All(r=>StoryUi.Contains(MapRect,NodeRect(r)));
   public WorldMapPanel(Phase6Catalog sourceCatalog,Func<string,string> translator,Func<string,string,string> textTranslator,Func<string,string> bindingLabel)
   {catalog=sourceCatalog;translate=translator??(s=>s);bilingual=textTranslator??((nl,en)=>nl);binding=bindingLabel??(s=>s);}
-  public static string RegionFor(string map){if(Regions.Any(r=>r.Id==map))return map;foreach(var pair in Locales)if(pair.Value.Contains(map))return pair.Key;return "";}
-  public static IReadOnlyList<string> LocalesOf(string id)=>new[]{id}.Concat(Locales.TryGetValue(id,out var more)?more:Array.Empty<string>()).ToArray();
-  public bool RegionVisited(string id)=>LocalesOf(id).Any(Visited);
+  public static string RegionFor(string map)=>map!=null&&PlaceRegion.TryGetValue(map,out var region)?region:"";
+  /// <summary>The region itself, then its locales (read-only; shared).</summary>
+  public static IReadOnlyList<string> LocalesOf(string id)=>id!=null&&RegionPlaces.TryGetValue(id,out var places)?places:Array.AsReadOnly(new[]{id});
+  public bool RegionVisited(string id){foreach(string place in LocalesOf(id))if(Visited(place))return true;return false;}
   /// <summary>2 = you are here, 1 = visited, 0 = unknown.</summary>
   public int RegionState(string id)=>RegionFor(CurrentMap())==id?2:RegionVisited(id)?1:0;
   public string RegionTitle(string id)=>RegionState(id)>0?MapTitle(id):translate("Onbekend gebied");
   public string PlaceTitle(string id)=>Visited(id)||CurrentMap()==id?MapTitle(id):translate("Onbekende plek");
-  public string Kind(string id)=>Regions.Any(r=>r.Id==id)?translate("Streek"):Dungeons.Contains(id)?translate("Dungeon"):id=="arena"?translate("Arena"):translate("Gebouw");
-  public int VisitedCount=>Regions.SelectMany(r=>LocalesOf(r.Id)).Distinct().Count(Visited);
+  public string Kind(string id)=>id!=null&&RegionIds.Contains(id)?translate("Streek"):id!=null&&DungeonIds.Contains(id)?translate("Dungeon"):id=="arena"?translate("Arena"):translate("Gebouw");
+  public int VisitedCount{get{int count=0;foreach(string place in Places)if(Visited(place))count++;return count;}}
   public static Rect NodeRect(Region r){var p=new Vector2(MapRect.x+16+r.At.x*(MapRect.width-60)/560f,MapRect.y+18+r.At.y*(MapRect.height-50)/380f);return new Rect(p.x-14,p.y-14,28,28);}
   public void Open(string tab="map")
   {
-   IsOpen=true;Tab=tab=="travel"?"travel":"map";string here=RegionFor(CurrentMap());int index=Array.FindIndex(Regions,r=>r.Id==here);region=index<0?Array.FindIndex(Regions,r=>r.Id=="village"):index;travel=0;
+   IsOpen=true;Tab=tab=="travel"?"travel":"map";string here=RegionFor(CurrentMap());int index=Array.FindIndex(Regions,r=>r.Id==here);region=index<0?Array.FindIndex(Regions,r=>r.Id=="village"):index;travel=0;Invalidate();
   }
+  /// <summary>Forget the cached texts, fits and label places; the next draw reads everything again (opening does this too).</summary>
+  public void Invalidate(){viewKey=null;infoKey=null;labelKey=null;rowsKey=null;fits.Clear();fitsUi=Vector2.zero;}
   public void NotifyOpened(InputFrame frame){openingFrame=frame;lastHandled=null;}
   public void Close(){IsOpen=false;}
   public void SetControllerActive(bool active){controller=active;}
@@ -89,13 +103,69 @@ namespace BlueMapMigration.Atmosphere
     if(frame.Pressed("ui_accept")||frame.Pressed("interact"))ActivateTravel();
    }
   }
+  /// <summary>The info card text of the selected region, read fresh (Draw keeps its own cached copy).</summary>
   public string InfoText
   {
    get
    {
-    string id=RegionId;var lines=new List<string>{RegionTitle(id),Kind(id)};
-    foreach(string place in LocalesOf(id).Skip(1))lines.Add("· "+PlaceTitle(place)+(Visited(place)||CurrentMap()==place?" ("+Kind(place)+")":""));
+    string id=RegionId;var lines=new List<string>{RegionTitle(id),Kind(id)};var places=LocalesOf(id);
+    for(int i=1;i<places.Count;i++){string place=places[i];lines.Add("· "+PlaceTitle(place)+(Visited(place)||CurrentMap()==place?" ("+Kind(place)+")":""));}
     string hint=RouteHint(id);if(hint!="")lines.Add("\n"+hint);return String.Join("\n",lines);
+   }
+  }
+  // ---- per-event caches ----
+  // OnGUI runs several events per frame. Everything the panel shows depends on the selected region, where you are, which places
+  // you have visited, the language and the ui-px size, so texts, fitted tiers and label places are kept until one of those changes.
+  // The route hint also follows open passages (flags), so the info card is read again at most every InfoRefresh seconds as well.
+  const float InfoRefresh=.5f;
+  struct Stamp
+  {
+   public int Region,Here;public ulong Visits;public string Map,Locale;public Vector2 Ui;
+   public bool Same(Stamp o)=>Region==o.Region&&Here==o.Here&&Visits==o.Visits&&Map==o.Map&&Locale==o.Locale&&Ui==o.Ui;
+  }
+  Stamp now;Stamp? infoKey,labelKey;float infoAt;string infoText="";TextTier infoTier;bool infoFits=true;
+  sealed class Label{public Rect Spot;public string Text;public Color Ink;}
+  readonly List<Label> labels=new List<Label>();int labelsDrawn;bool selectedDrawn;
+  object rowsKey;string rowsLocale;Vector2 rowsUi;readonly List<string> rowLabels=new List<string>();readonly List<TextTier> rowTiers=new List<TextTier>();
+  string viewKey;bool viewController;string[] tabNames;string hintLine;string countLine;int countFor=-1;
+  readonly Dictionary<(string,float,float,int),TextTier> fits=new Dictionary<(string,float,float,int),TextTier>();Vector2 fitsUi;
+  /// <summary>Reads the facts of this event once: the region you are in, the visited places as bits, the language and the ui px.</summary>
+  void ReadView()
+  {
+   string map=CurrentMap();ulong visits=0;for(int i=0;i<Places.Length&&i<64;i++)if(Visited(Places[i]))visits|=1UL<<i;
+   string here=RegionFor(map);int hereIndex=-1;for(int i=0;i<Regions.Length;i++)if(Regions[i].Id==here){hereIndex=i;break;}
+   now=new Stamp{Region=region,Here=hereIndex,Visits=visits,Map=map,Locale=bilingual("nl","en"),Ui=PixelUi.UiPx};
+   if(fitsUi!=now.Ui||fits.Count>256){fits.Clear();fitsUi=now.Ui;}
+  }
+  /// <summary>Region state from this event's facts (same answer as RegionState).</summary>
+  int StateOf(int index)=>now.Here==index?2:RegionVisitedBits(Regions[index].Id)?1:0;
+  bool RegionVisitedBits(string id){foreach(string place in LocalesOf(id)){int bit=Array.IndexOf(Places,place);if(bit>=0&&bit<64?(now.Visits&(1UL<<bit))!=0:Visited(place))return true;}return false;}
+  TextTier Fit(string text,float width,float height,int mode,TextTier from)
+  {
+   var key=(text??"",width,height,mode*16+(int)from);if(fits.TryGetValue(key,out var tier))return tier;
+   tier=mode==0?FitLine(text,width,height,from):FitBlock(text,new Rect(0,0,width,height),out _);fits[key]=tier;return tier;
+  }
+  void RefreshInfo(Rect box)
+  {
+   float time=Time.realtimeSinceStartup;if(infoKey.HasValue&&infoKey.Value.Same(now)&&time-infoAt<InfoRefresh)return;
+   string text=InfoText;if(text!=infoText||!infoKey.HasValue||infoKey.Value.Ui!=now.Ui){infoTier=FitBlock(text,box,out infoFits);infoText=text;}
+   infoKey=now;infoAt=time;
+  }
+  void RefreshView()
+  {
+   if(viewKey==now.Locale&&viewController==controller)return;viewKey=now.Locale;viewController=controller;countFor=-1;
+   tabNames=new[]{translate("Kaart"),bilingual("Snelreizen","Fast travel")};
+   hintLine=binding("ui_prev_tab")+" / "+binding("ui_next_tab")+bilingual(" wisselen · "," switch · ")+binding("ui_cancel")+bilingual(" sluiten"," close");
+  }
+  string CountLine(){int count=0;for(int i=0;i<Places.Length;i++)if(i<64?(now.Visits&(1UL<<i))!=0:Visited(Places[i]))count++;if(count!=countFor||countLine==null){countFor=count;countLine=bilingual("Bezocht: ","Visited: ")+count+" / 37";}return countLine;}
+  void RefreshRows(IReadOnlyList<TravelPoint> points)
+  {
+   if(ReferenceEquals(rowsKey,points)&&rowsLocale==now.Locale&&rowsUi==now.Ui&&rowLabels.Count==Math.Min(points.Count,9))return;
+   rowsKey=points;rowsLocale=now.Locale;rowsUi=now.Ui;rowLabels.Clear();rowTiers.Clear();
+   for(int i=0;i<points.Count&&i<9;i++)
+   {
+    var r=TravelRow(i);string label=translate(points[i].Name)+" · "+MapTitle(points[i].Map);var tier=RowTier(r.height);var face=PixelUi.Inset("button_normal",r);
+    while(tier>TextTier.Small&&PixelText.Measure(label,tier).x>face.width)tier--;rowLabels.Add(label);rowTiers.Add(tier);
    }
   }
   /// <summary>Tabs stand on the window's top band: 16 ui px high (20 when selected) at PanelRect.y - 14 ui px.</summary>
@@ -115,12 +185,19 @@ namespace BlueMapMigration.Atmosphere
   /// </summary>
   void MapLabels(Rect inner)
   {
-   var ui=PixelUi.UiPx;var marks=new List<Rect>();var placed=new List<Rect>();int drawn=0;SelectedLabelDrawn=false;
+   if(!labelKey.HasValue||!labelKey.Value.Same(now)){PlaceLabels(inner);labelKey=now;}
+   foreach(var label in labels)PixelText.Draw(label.Spot,label.Text,TextTier.Small,label.Ink,null,TextAnchor.UpperCenter,false);
+   LabelsDrawn=labelsDrawn;SelectedLabelDrawn=selectedDrawn;
+  }
+  /// <summary>Finds the label places (MapLabels draws them until region, place, visits, language or ui px change).</summary>
+  void PlaceLabels(Rect inner)
+  {
+   var ui=PixelUi.UiPx;var marks=new List<Rect>();var placed=new List<Rect>();int drawn=0;selectedDrawn=false;labels.Clear();
    foreach(var r in Regions){var c=NodeRect(r).center;marks.Add(new Rect(c.x-6*ui.x,c.y-14*ui.y,12*ui.x,20*ui.y));}
-   int here=Array.FindIndex(Regions,r=>RegionState(r.Id)==2);var order=new List<int>{region};if(here>=0&&here!=region)order.Add(here);for(int i=0;i<Regions.Length;i++)if(!order.Contains(i))order.Add(i);
+   int here=now.Here;var order=new List<int>{region};if(here>=0&&here!=region)order.Add(here);for(int i=0;i<Regions.Length;i++)if(!order.Contains(i))order.Add(i);
    foreach(int i in order)
    {
-    var r=Regions[i];int state=RegionState(r.Id);string text=state==0?"?":MapTitle(r.Id);var c=NodeRect(r).center;
+    var r=Regions[i];int state=StateOf(i);string text=state==0?"?":MapTitle(r.Id);var c=NodeRect(r).center;
     var forms=new List<string>{text};int mid=text.Length/2,cut=-1;for(int s=0;s<text.Length;s++)if(text[s]==' '&&(cut<0||Math.Abs(s-mid)<Math.Abs(cut-mid)))cut=s;if(cut>0)forms.Add(text.Substring(0,cut)+"\n"+text.Substring(cut+1));
     Rect spot=Rect.zero;string chosen=null;
     foreach(var form in forms)
@@ -135,10 +212,10 @@ namespace BlueMapMigration.Atmosphere
      if(chosen!=null)break;
     }
     if(chosen==null){if(i!=region)continue;var size=PixelText.Measure(text,TextTier.Small);size.x+=2*ui.x;spot=new Rect(Mathf.Clamp(c.x-size.x/2,inner.x,Math.Max(inner.x,inner.xMax-size.x)),c.y+10*ui.y,size.x,size.y);chosen=text;}
-    placed.Add(spot);drawn++;if(i==region)SelectedLabelDrawn=true;
-    PixelText.Draw(spot,chosen,TextTier.Small,state==0?UiTones.InkQuiet:i==region?UiTones.GoldOnParchment:UiTones.Ink,null,TextAnchor.UpperCenter,false);
+    placed.Add(spot);drawn++;if(i==region)selectedDrawn=true;
+    labels.Add(new Label{Spot=spot,Text=chosen,Ink=state==0?UiTones.InkQuiet:i==region?UiTones.GoldOnParchment:UiTones.Ink});
    }
-   LabelsDrawn=drawn;
+   labelsDrawn=drawn;
   }
   static TextTier RowTier(float height)=>PixelText.LineHeight(TextTier.Body)+6*PixelUi.UiPx.y<=height+.1f?TextTier.Body:TextTier.Small;
   static TextTier FitLine(string text,float width,float height,TextTier from){var tier=from;while(tier>TextTier.Small&&(PixelText.LineHeight(tier)>height+.1f||PixelText.Measure(text,tier).x>width))tier--;return tier;}
@@ -163,33 +240,32 @@ namespace BlueMapMigration.Atmosphere
     e.Use();if(!IsOpen)return;
    }
    if(!controller&&e.type==EventType.MouseUp&&e.button==1){e.Use();CloseRequested?.Invoke();return;}
-   string[] tabs={translate("Kaart"),bilingual("Snelreizen","Fast travel")};int chosen=Tab=="map"?0:1;
+   ReadView();RefreshView();var tabs=tabNames;int chosen=Tab=="map"?0:1;
    for(int i=0;i<2;i++)if(i!=chosen)PixelUi.Tab(TabRect(i,false),tabs[i],false);
    PixelUi.Frame("window",PanelRect);PixelUi.Tab(TabRect(chosen,true),tabs[chosen],true);PixelUi.Close(PanelRect);
    var content=PixelUi.Inset("window",PanelRect);string title=Tab=="map"?translate("Wereldkaart"):bilingual("Snelreizen","Fast travel");
-   PixelText.Draw(new Rect(MapRect.x,content.y,MapRect.width,MapRect.y-content.y),title,FitLine(title,MapRect.width,MapRect.y-content.y,TextTier.Large),UiTones.Ink);
+   PixelText.Draw(new Rect(MapRect.x,content.y,MapRect.width,MapRect.y-content.y),title,Fit(title,MapRect.width,MapRect.y-content.y,0,TextTier.Large),UiTones.Ink);
    if(Tab=="map")
    {
     MapSheet();int markers=0;
     for(int i=0;i<Regions.Length;i++)
     {
-     var r=Regions[i];var node=NodeRect(r);int state=RegionState(r.Id);var at=node.center;
+     var r=Regions[i];var node=NodeRect(r);int state=StateOf(i);var at=node.center;
      PixelUi.Sprite(state==2?"map_here":state==1?"map_visited":"map_unknown",at);if(i==region)PixelUi.Sprite("map_selected",at);markers++;
     }
     if(e.type==EventType.Repaint){MarkersDrawn=markers;MapLabels(PixelUi.Inset("sign",MapRect));}
-    PixelUi.Frame("window_inner",InfoRect);var box=PixelUi.Inset("window_inner",InfoRect);string info=InfoText;var tier=FitBlock(info,box,out bool fits);InfoFits=fits;PixelText.Draw(box,info,tier,UiTones.Ink);
-    string count=bilingual("Bezocht: ","Visited: ")+VisitedCount+" / 37";PixelText.Draw(new Rect(MapRect.x,MapRect.yMax+6,MapRect.width,PixelText.LineHeight(TextTier.Small)),count,TextTier.Small,UiTones.InkQuiet,null,TextAnchor.UpperLeft,false);
+    PixelUi.Frame("window_inner",InfoRect);var box=PixelUi.Inset("window_inner",InfoRect);RefreshInfo(box);InfoFits=infoFits;PixelText.Draw(box,infoText,infoTier,UiTones.Ink);
+    PixelText.Draw(new Rect(MapRect.x,MapRect.yMax+6,MapRect.width,PixelText.LineHeight(TextTier.Small)),CountLine(),TextTier.Small,UiTones.InkQuiet,null,TextAnchor.UpperLeft,false);
    }
    else
    {
-    var points=TravelPoints();string blocked=TravelBlocked();
-    for(int i=0;i<points.Count&&i<9;i++){var r=TravelRow(i);string label=translate(points[i].Name)+" · "+MapTitle(points[i].Map);var tier=RowTier(r.height);var face=PixelUi.Inset("button_normal",r);while(tier>TextTier.Small&&PixelText.Measure(label,tier).x>face.width)tier--;PixelUi.ButtonFace(r,label,travel==i,true,tier,TextAnchor.MiddleLeft);}
+    var points=TravelPoints();string blocked=TravelBlocked();RefreshRows(points);
+    for(int i=0;i<rowLabels.Count;i++)PixelUi.ButtonFace(TravelRow(i),rowLabels[i],travel==i,true,rowTiers[i],TextAnchor.MiddleLeft);
     PixelUi.Frame("window_inner",InfoRect);var box=PixelUi.Inset("window_inner",InfoRect);
     string info=blocked!=""?blocked:points.Count==0?translate("Je hebt nog geen altaar ontdekt."):bilingual("Kies een ontdekt altaar en bevestig om erheen te reizen. Je spullen en gezondheid blijven zoals ze zijn.","Pick a discovered altar and confirm to travel there. Your items and health stay as they are.");
-    PixelText.Draw(box,info,FitBlock(info,box,out _),blocked!=""?UiTones.Warn:UiTones.Ink);
+    PixelText.Draw(box,info,Fit(info,box.width,box.height,1,TextTier.Body),blocked!=""?UiTones.Warn:UiTones.Ink);
    }
-   string hint=binding("ui_prev_tab")+" / "+binding("ui_next_tab")+bilingual(" wisselen · "," switch · ")+binding("ui_cancel")+bilingual(" sluiten"," close");
-   float small=PixelText.LineHeight(TextTier.Small);PixelText.Draw(new Rect(MapRect.x,content.yMax-small,InfoRect.xMax-MapRect.x,small),hint,TextTier.Small,UiTones.InkQuiet,null,TextAnchor.UpperLeft,false);
+   float small=PixelText.LineHeight(TextTier.Small);PixelText.Draw(new Rect(MapRect.x,content.yMax-small,InfoRect.xMax-MapRect.x,small),hintLine,TextTier.Small,UiTones.InkQuiet,null,TextAnchor.UpperLeft,false);
   }
  }
 }

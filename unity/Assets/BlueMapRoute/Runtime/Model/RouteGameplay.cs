@@ -65,9 +65,7 @@ namespace BlueMapMigration.Route
         {
             if(repository==null)throw new ArgumentNullException(nameof(repository));
             this.repository=repository;State=state??throw new ArgumentNullException(nameof(state));
-            var resource=UnityEngine.Resources.Load<TextAsset>("BlueMapRouteOracle");
-            if(resource==null)throw new FormatException("Missing original route reference.");
-            oracle=FoundationJson.ParsePlain(resource.text);
+            oracle=FoundationOracleCache.Plain(FoundationOracleCache.Route)??throw new FormatException("Missing original route reference.");
             if(oracle.Require("schema").AsString()!="bluemap.route.source-oracle.v1" || oracle.Require("personalSavesUsed").AsBool())throw new FormatException("Invalid route reference.");
             catalogs=oracle.Require("catalogs");
             Inventory=new InventoryModel(repository,State);
@@ -84,9 +82,8 @@ namespace BlueMapMigration.Route
         }
         public static RouteGameplay NewGame(FoundationWorldRepository repository)
         {
-            var resource=UnityEngine.Resources.Load<TextAsset>("BlueMapRouteOracle");
-            if(resource==null)throw new FormatException("Missing original new-game state.");
-            return new RouteGameplay(repository,new FoundationGameState(FoundationJson.ParsePlain(resource.text).Require("newGame")));
+            var oracle=FoundationOracleCache.Plain(FoundationOracleCache.Route)??throw new FormatException("Missing original new-game state.");
+            return new RouteGameplay(repository,new FoundationGameState(oracle.Require("newGame")));
         }
         public static FoundationValue Object(params (string name,FoundationValue value)[] entries)
         { var values=new Dictionary<string,FoundationValue>(StringComparer.Ordinal);foreach(var entry in entries)values.Add(entry.name,entry.value);return FoundationValue.Object(values); }

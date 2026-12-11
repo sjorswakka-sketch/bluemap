@@ -146,8 +146,7 @@ namespace BlueMapMigration.Route
   {
    var state=Gameplay.State;state.Hp=Gameplay.MaxHp;World.Motor.Stamina.Reset();state.SetFlag(arenaLostByDefeat?"arena_just_lost":"arena_just_quit",true);ReleaseArena();
    state.Transitioning=false;Combat.ResetTransient();ResetArena();
-   if(!TryTravel("arena_hall","from_arena"))ShowMessage(T("De hal is niet bereikbaar.","The hall cannot be reached."));
-   Save();World.RefreshRouteState();
+   TravelThen("arena_hall","from_arena",false,ok=>{if(!ok)ShowMessage(T("De hal is niet bereikbaar.","The hall cannot be reached."));Save();World.RefreshRouteState();});
   }
   void TickArena(double delta)
   {

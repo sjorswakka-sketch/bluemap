@@ -393,6 +393,8 @@ namespace BlueMapMigration.Route
    if(state.Hp<state.MaxHp){state.Hp=state.Hp+1;OnSaveRequested();}
   }
   void ResetAreas(){areaWork.Clear();pendingArea=null;pendingAreaMap="";RegionWater=3;RegionHeat=0;RegionExposure=0;RegionTime=0;regionShelter=new Vector2(4.5f,19.5f)*32;RegionStatus="";RegionGauge=0;EchoTrialActive=false;EchoWave=0;EchoCountdown=0;echoFoes.Clear();HotSpringRest=0;}
+  /// <summary>Loading stage: resets the area state for the current map now instead of on the first frame after arrival (same reset as TickAreas).</summary>
+  public System.Collections.IEnumerator BuildAreasStage(){if(Session?.Current!=null&&!ReferenceEquals(areasBuiltFor,Session.Current)){areasBuiltFor=Session.Current;ResetAreas();}yield break;}
   void TickAreas(double delta)
   {
    if(Session?.Current==null)return;

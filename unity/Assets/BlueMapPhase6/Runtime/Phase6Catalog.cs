@@ -133,6 +133,30 @@ namespace BlueMapMigration.Phase6
             return catalog;
         }
 
+        /// <summary>
+        /// LoadRequired for a loading screen: the catalog and everything it holds (textures, sprites, clips) is read on Unity's
+        /// loading thread while frames keep coming; it yields its progress as a float 0..1 (the loading stages read that as
+        /// "progress, then a frame", a plain StartCoroutine as "next frame") and hands the checked catalog to done.
+        /// Driven in place, without frames passing (the synchronous stage driver), it notices that no frame came and finishes
+        /// the load at once, so the result and the errors are the same as LoadRequired.
+        /// </summary>
+        public static System.Collections.IEnumerator LoadRequiredAsync(Action<Phase6Catalog> done, Action<float> progress = null)
+        {
+            ResourceRequest request = Resources.LoadAsync<Phase6Catalog>(ResourcePath);
+            while (!request.isDone)
+            {
+                float fraction = request.progress * .9f; progress?.Invoke(fraction);
+                int frame = Time.frameCount; yield return fraction;
+                if (Time.frameCount == frame) break;
+            }
+            // Reading asset finishes a load that is still under way in place.
+            Phase6Catalog catalog = request.asset as Phase6Catalog;
+            if (catalog == null) throw new InvalidOperationException("Original BlueMap presentation catalog is missing; import the presentation assets before building.");
+            catalog.Initialize();
+            progress?.Invoke(1f);
+            done?.Invoke(catalog);
+        }
+
         private void Initialize()
         {
             if (spriteLookup != null) return;

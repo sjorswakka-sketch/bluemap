@@ -22,8 +22,8 @@ namespace BlueMapMigration.Inventory
         public const int HomeSlots=144, HomeCap=999, CoastSlots=12, CoastCap=99;
         public const double HomeReach=176, CoastReach=96, PickupRange=16, MagnetBase=54, MagnetSpeed=170;
         public const long NoLimit=1000000;
-        static FoundationValue reference;
-        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FoundationWorldRepository,LegacySaveImporter> importers=new System.Runtime.CompilerServices.ConditionalWeakTable<FoundationWorldRepository,LegacySaveImporter>();
+        // Keyed by the repository's package identity: every resource-backed repository shares one importer.
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object,LegacySaveImporter> importers=new System.Runtime.CompilerServices.ConditionalWeakTable<object,LegacySaveImporter>();
         readonly LegacySaveImporter importer;
         readonly HashSet<string> claimedPickups=new HashSet<string>(StringComparer.Ordinal);
         bool busy;
@@ -59,12 +59,11 @@ namespace BlueMapMigration.Inventory
         public InventoryModel(FoundationWorldRepository repository,FoundationGameState state)
         {
             if(repository==null)throw new ArgumentNullException(nameof(repository));State=state??throw new ArgumentNullException(nameof(state));
-            if(reference==null){var asset=Resources.Load<TextAsset>("BlueMapInventoryOracle");if(asset==null)throw new FormatException("Missing original inventory oracle.");reference=FoundationJson.ParsePlain(asset.text);}
-            Oracle=reference;
+            Oracle=FoundationOracleCache.Plain(FoundationOracleCache.Inventory)??throw new FormatException("Missing original inventory oracle.");
             if(Oracle.Require("schema").AsString()!="bluemap.inventory-state.source-oracle.v1"||Oracle.Require("personalSavesUsed").AsBool())throw new FormatException("Invalid inventory source reference.");
             // This source normalizer is immutable; all model/probe instances in one world
             // repository share its checked rules rather than reparsing the save oracle.
-            importer=importers.GetValue(repository,key=>new LegacySaveImporter(key));
+            importer=importers.GetValue(repository.CacheIdentity,key=>new LegacySaveImporter(repository));
         }
         public void SetContext(string kind,string map,Vector2 storePosition,Vector2 playerPosition,bool live=true)
         {contextKind=kind??"";contextMap=map??"";this.storePosition=storePosition;this.playerPosition=playerPosition;liveContext=live;}
