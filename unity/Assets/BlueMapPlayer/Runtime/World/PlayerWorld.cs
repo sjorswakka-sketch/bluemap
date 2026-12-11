@@ -274,6 +274,16 @@ namespace BlueMapMigration.Player
         /// <summary>Pooled terrain nodes waiting for the next map, and how many were reused so far.</summary>
         public int PooledSprites=>nodePool==null?0:nodePool.Free;public int ReusedSprites=>nodePool==null?0:nodePool.Reused;
         /// <summary>Gives the pooled nodes of the shown map back and destroys the rest of it (colliders, object feet, pictures).</summary>
+        /// <summary>
+        /// Puts the shown map away while the world is switched off, so switching it on again does not first wake up thousands of old
+        /// tiles and colliders (about 20 s on the village) only to throw them away in the next step. The next present lays a new map.
+        /// </summary>
+        public void ReleaseShownMap()
+        {
+            if(Presenting)return;
+            RoutePresentation?.Dispose();RoutePresentation=null;PutTerrainAway();terrainRoot=null;
+            pixelGround=null;PixelGround=null;PixelTrees=0;treeCrowns.Clear();crowns.Clear();waters.Clear();
+        }
         private void PutTerrainAway()
         {
             if(PixelGround!=null)BlueMapMigration.Completion.PixelTerrain.Release(PixelGround);

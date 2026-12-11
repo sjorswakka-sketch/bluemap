@@ -275,7 +275,7 @@ namespace BlueMapMigration.Route
                 LoadingRun.Mark("ground:start");
                 if(!Session.TryEnterPrepared(source,spawn,safe))throw new InvalidOperationException(Session.LastDiagnostic);
                 LoadingRun.Mark("ground:entered");
-                RecordVisit(map);World.RouteMode=true;World.gameObject.SetActive(true);LoadingRun.Mark("ground:active");World.BindSession(Session);
+                RecordVisit(map);World.RouteMode=true;if(!World.gameObject.activeSelf)World.ReleaseShownMap();World.gameObject.SetActive(true);LoadingRun.Mark("ground:active");World.BindSession(Session);
                 LoadingRun.Mark("ground:bound");
                 yield return World.PresentCurrentRoutine(false,0,1,slice);
                 LoadingRun.Mark("ground:presented");
