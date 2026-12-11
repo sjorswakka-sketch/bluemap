@@ -218,14 +218,14 @@ namespace BlueMapMigration.Player
             {
             RoutePresentation?.Dispose(); RoutePresentation=null;
             if(!preserveMotion){Motor.StopForTransition();rollPending=false;Aim.DeviceChanged();}
-            PutTerrainAway();
+            LoadingRun.Mark("present:start");PutTerrainAway();LoadingRun.Mark("present:away");
             pixelGround=null;PixelGround=null;PixelTrees=0;treeCrowns.Clear();
             terrainRoot = new GameObject("Retained terrain and passive collision geometry"); terrainRoot.transform.SetParent(transform,false);
             crowns.Clear(); waters.Clear();routeColliderOwners.Clear();residentFootOffsets.Clear();residentMoveVelocities.Clear();dynamicResidentFeet.Clear(); SourceTileColliders=0; SourceObjectColliders=0;
             var cells=Snapshot.TerrainCells;
             for (int index=0;index<cells.Count;index++)
             {
-                if(index>0&&slice.Due){yield return from+span*.35f*index/cells.Count;slice.Restart();}
+                if(index>0&&slice.Due){LoadingRun.Mark("present:cells");yield return from+span*.35f*index/cells.Count;slice.Restart();LoadingRun.Mark("present:cells-resume");}
                 var cell=cells[index];
                 if(!terrainAtlas.TryGetValue(cell.AtlasX<<16|cell.AtlasY&0xffff,out CatalogSprite sprite))throw new KeyNotFoundException("Original terrain tile is missing: "+cell.AtlasX+":"+cell.AtlasY);
                 var node = SpriteNode(sprite.sprite,FoundationCoordinates.TileCenter(cell.X,cell.Y),-20000,terrainRoot.transform);
@@ -243,13 +243,13 @@ namespace BlueMapMigration.Player
                 int waterRow = name=="water" ? 0 : name=="ce_sea" ? 1 : name=="bog_water" ? 2 : name=="ce_shore" ? 3 : -1;
                 if (waterRow>=0) waters.Add(Tuple.Create(node,cell.X,cell.Y,waterRow));
             }
-            var ground=Inline(SyncPixelGroundRoutine(from+span*.35f,from+span*.7f,slice));while(ground.MoveNext())yield return ground.Current;
-            var objects=Inline(AddSourceObjects(slice,from+span*.7f,from+span*.8f));while(objects.MoveNext())yield return objects.Current;
+            LoadingRun.Mark("present:cells-done");var ground=Inline(SyncPixelGroundRoutine(from+span*.35f,from+span*.7f,slice));while(ground.MoveNext()){LoadingRun.Mark("present:ground-slice");yield return ground.Current;LoadingRun.Mark("present:ground-resume");}LoadingRun.Mark("present:ground-done");
+            var objects=Inline(AddSourceObjects(slice,from+span*.7f,from+span*.8f));while(objects.MoveNext()){LoadingRun.Mark("present:objects-slice");yield return objects.Current;LoadingRun.Mark("present:objects-resume");}LoadingRun.Mark("present:objects-done");
             if(RouteMode)
             {
                 // The captured pictures load in the background first; the presentation then finds them in memory.
-                var preload=Inline(RouteSourcePresentation.PreloadRoutine(Snapshot,from+span*.8f,from+span*.9f,slice));while(preload.MoveNext())yield return preload.Current;
-                RoutePresentation=new RouteSourcePresentation(catalog,Snapshot,Session.State,terrainRoot.transform,WorldAccess);
+                var preload=Inline(RouteSourcePresentation.PreloadRoutine(Snapshot,from+span*.8f,from+span*.9f,slice));while(preload.MoveNext()){LoadingRun.Mark("present:preload-slice");yield return preload.Current;LoadingRun.Mark("present:preload-resume");}
+                LoadingRun.Mark("present:preload-done");RoutePresentation=new RouteSourcePresentation(catalog,Snapshot,Session.State,terrainRoot.transform,WorldAccess);LoadingRun.Mark("present:presentation");
                 RoutePresentation.SetPixelLook(pixelGround!=null);
                 if(routeAppearance==null)routeAppearance=new RouteAvatarAppearance(catalog,visual.transform);
                 if(routeSort==null)routeSort=visual.AddComponent<UnityEngine.Rendering.SortingGroup>();
@@ -258,9 +258,9 @@ namespace BlueMapMigration.Player
             if(routeSort!=null)routeSort.enabled=RouteMode;
             if(preserveMotion){MoveBody(FoundationCoordinates.ToUnity(sourcePosition));Physics2D.SyncTransforms();}
             else{Teleport(sourcePosition);Aim.Update(Position,Motor.Facing,Vector2.zero,Vector2.zero,false,false,Vector2.zero,false);cameraPosition=PlayerCameraMath.Clamp(Position,Snapshot.Width,Snapshot.Height);}
-            ConfigureCamera(); UpdateAppearance();
+            LoadingRun.Mark("present:placed");ConfigureCamera(); UpdateAppearance();LoadingRun.Mark("present:appearance");
             if (!Frozen) stepAudio.PlayMusic(Snapshot.MapData.TryGet("music",out var music)?music.AsString():"forest");
-            SyncRouteFeet();Physics2D.SyncTransforms();
+            LoadingRun.Mark("present:music");SyncRouteFeet();Physics2D.SyncTransforms();LoadingRun.Mark("present:feet");
             // The frame after a map was put in place skips its physics catch-up: a long load frame must not become many steps at once.
             settleFrame=Time.frameCount+1;
             }

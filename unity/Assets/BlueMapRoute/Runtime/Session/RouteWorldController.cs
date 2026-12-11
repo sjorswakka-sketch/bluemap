@@ -272,9 +272,13 @@ namespace BlueMapMigration.Route
             }
             IEnumerator Ground()
             {
+                LoadingRun.Mark("ground:start");
                 if(!Session.TryEnterPrepared(source,spawn,safe))throw new InvalidOperationException(Session.LastDiagnostic);
-                RecordVisit(map);World.RouteMode=true;World.gameObject.SetActive(true);World.BindSession(Session);
+                LoadingRun.Mark("ground:entered");
+                RecordVisit(map);World.RouteMode=true;World.gameObject.SetActive(true);LoadingRun.Mark("ground:active");World.BindSession(Session);
+                LoadingRun.Mark("ground:bound");
                 yield return World.PresentCurrentRoutine(false,0,1,slice);
+                LoadingRun.Mark("ground:presented");
                 World.Motor.RollCooldown=0;World.ApplyEquipmentBonuses();World.Motor.Stamina.Reset();
             }
             IEnumerator People()

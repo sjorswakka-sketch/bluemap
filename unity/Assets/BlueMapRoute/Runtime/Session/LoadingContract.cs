@@ -115,6 +115,15 @@ namespace BlueMapMigration.Route
         /// <summary>True when the player runs the perf probe (--probe-perf); only then may the overlay draw in automated runs.</summary>
         public static bool PerfProbeRequested=>perfProbeRequested??(perfProbeRequested=Array.IndexOf(Environment.GetCommandLineArgs(),"--probe-perf")>=0).Value;
         private static bool? perfProbeRequested;
+        private static double lastMark;private static int lastMarkFrame=-1;private static string lastMarkLabel="";
+        /// <summary>Perf probe only: logs a step that took more than 100 ms within one frame, named by the marks around it.</summary>
+        public static void Mark(string label)
+        {
+            if(!PerfProbeRequested)return;
+            double now=Now;int frame=UnityEngine.Time.frameCount;
+            if(frame==lastMarkFrame&&now-lastMark>.1)UnityEngine.Debug.Log("Perf slow step "+lastMarkLabel+" -> "+label+" ms="+((now-lastMark)*1000).ToString("0.0",System.Globalization.CultureInfo.InvariantCulture));
+            lastMark=now;lastMarkFrame=frame;lastMarkLabel=label;
+        }
         /// <summary>Raised after every stage with (kind, stage name, milliseconds); the frame recorder listens.</summary>
         public static event Action<LoadingKind,string,double> StageTimed;
         /// <summary>Raised when a load starts and ends (the state is live; copy it to keep it).</summary>
