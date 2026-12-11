@@ -3,6 +3,6 @@
   "launcherVersion": "2.0.0",
   "packageName": "BlueMapLauncher.exe",
   "packageUrl": "https://github.com/sjorswakka-sketch/bluemap/releases/download/launcher-v2.0.0/BlueMapLauncher.exe",
-  "packageSha256": "0000000000000000000000000000000000000000000000000000000000000000",
-  "packageBytes": 1
+  "packageSha256": "207a5633e2bde1746030768afc7290599c94df5f428053983da5637b043f1883",
+  "packageBytes": 473088
 }
